@@ -43,6 +43,13 @@ set(_luce_jpeg_cmake_args
     # missed on them once a day. Only the encoder's version banner reads it;
     # name the pinned archive instead (the URL_HASH prefix below).
     -DBUILD=sha256-ecae8008)
+if(MSVC OR CMAKE_C_SIMULATE_ID STREQUAL "MSVC")
+    # Link the C run-time DLL like every other target here (CMake's default)
+    # instead of libjpeg-turbo's default static CRT, which put two C run-times
+    # in one binary. Its static-CRT clang flags were also ones sccache cannot
+    # cache, so all ~100 of its sources recompiled on every HIP CI run.
+    list(APPEND _luce_jpeg_cmake_args -DWITH_CRT_DLL=ON)
+endif()
 if(CMAKE_C_COMPILER_LAUNCHER)
     list(APPEND _luce_jpeg_cmake_args
         "-DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}")
