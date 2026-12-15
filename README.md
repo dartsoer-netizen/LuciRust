@@ -15,7 +15,7 @@ LuciRust is fast with:
 - Speculative decoding on every model: DFlash2 for Qwen 3.8 27B, MTP for Flash-Next and LuceQwen4 35B Fast, DSpark for DeepSeek and Inkling 2 Mini
 - Two chips as one machine: attention, KV cache and the busiest experts on the R9700, the other experts on the Ryzen AI MAX+
 - Paged attention and continuous batching for several users
-- A prefix cache built for agents, up to 92.2% hit rate on [AgentX](https://github.com/Luce-Org/lucebox/pull/989)
+- A prefix cache built for agents, up to 92.2% hit rate on AgentX
 - [PFlash](#long-prompts): long prompts compressed before prefill, first token 3.7x sooner on average
 - [KVFlash](#long-prompts): KV cache paged to system memory, decode speed flat from 64K to 256K tokens
 - HIP kernels tuned for RDNA4 (`gfx1201`) and RDNA3.5 (`gfx1151`), plus a CUDA build for NVIDIA
@@ -66,7 +66,7 @@ The R9700 can sit in a PCIe slot or an OCuLink dock; a x4 link is enough.
 |:---:|:---:|:---:|:---:|
 | R9700, ROCm 7.2 | Ryzen AI MAX+ 395 / 495, ROCm 7.2 | DGX Spark (GB10), CUDA 12.9 | RTX 3090, CUDA 12+ |
 
-The CUDA build runs on NVIDIA GPUs from Volta onward, and upstream CI tests it on a DGX Spark. The HIP build also runs on the RX 7900 XT and XTX. Community results: [RTX 4090 and 2080 Ti](server/RESULTS.md), [RTX 5090 and two RTX 3090s](https://github.com/Luce-Org/lucebox/pull/637).
+The CUDA build runs on NVIDIA GPUs from Volta onward, and upstream CI tests it on a DGX Spark. The HIP build also runs on the RX 7900 XT and XTX. Community results: [RTX 4090 and 2080 Ti](server/RESULTS.md), RTX 5090 and two RTX 3090s.
 
 ## Quick start
 
@@ -189,11 +189,11 @@ For more than one user, add:
 
 On an R9700 alone, run the 27B as above. On a Ryzen AI MAX+ alone, run Flash-Next without `--profile` and DeepSeek V4 as above; DeepSeek V4.1 fits on the iGPU alone with 192 GB. [Recommended setups](server/docs/RECOMMENDED_SETUPS.md) has every single-chip launch.
 
-With an RX 7900 XT or XTX next to the iGPU, add `gfx1100` to the build and set the devices yourself (`--target-device hip:0 --expert-device hip:1`); DeepSeek V4 has a [tested recipe](https://github.com/Luce-Org/lucebox/pull/604) for this pair. An NVIDIA card can split a model's layers with the iGPU through the [mixed CUDA and HIP build](server/docs/MIXED_BACKEND.md).
+With an RX 7900 XT or XTX next to the iGPU, add `gfx1100` to the build and set the devices yourself (`--target-device hip:0 --expert-device hip:1`); DeepSeek V4 has been tested on this pair. An NVIDIA card can split a model's layers with the iGPU through the [mixed CUDA and HIP build](server/docs/MIXED_BACKEND.md).
 
 ### Docker
 
-Upstream's prebuilt images track Luce-Org/lucebox `main`: `:rocm` for AMD, `:cuda12` for NVIDIA. Put the model in `server/models/` and its drafter in `server/models/draft/`; `luce_server` flags like `--profile` go after the image name.
+Upstream's prebuilt images track upstream's `main`: `:rocm` for AMD, `:cuda12` for NVIDIA. Put the model in `server/models/` and its drafter in `server/models/draft/`; `luce_server` flags like `--profile` go after the image name.
 
 ```bash
 docker run --rm --device /dev/kfd --device /dev/dri \

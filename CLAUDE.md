@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 LuciRust is a fork of [Luce-Org/lucebox](https://github.com/Luce-Org/lucebox) at `8dacf50`: a C++/HIP/CUDA LLM inference engine (`luce_server`) for the AMD R9700 (`gfx1201`) and Ryzen AI MAX+ iGPU (`gfx1151`), alone or together, with a CUDA build for NVIDIA. It serves the OpenAI Chat Completions / Responses and Anthropic Messages APIs on port 8080.
 
-Nearly all code is in `server/`. The root is a thin uv workspace + Docker + CI hub; `optimizations/` holds research prototypes. Only the project name changed in the fork: keep upstream's code-level names (`luce_server`, `LUCE_*`, CMake options, paths, model names, `lucebox` in docs and clone commands).
+Nearly all code is in `server/`. The root is a thin uv workspace + Docker + CI hub; `optimizations/` holds research prototypes. Only the project name changed in the fork: keep upstream's code-level names (`luce_server`, `LUCE_*`, CMake options, paths, model names, the upstream repo name in docs and clone commands).
 
 ## Build
 
@@ -65,7 +65,7 @@ Read `server/docs/ENGINE_COMPONENTS.md` before touching serving. `ARCHITECTURE.m
 ## Workflow rules
 
 - **Signed commits**: `main` requires verified signatures, pull requests, and code-owner review. Make commits with a signing key registered on GitHub, or through GitHub's GraphQL `createCommitOnBranch`, which GitHub signs.
-- **`gh`**: always pass `-R dartsoer-netizen/LuciRust`. The `upstream` remote points at Luce-Org/lucebox, and a bare `gh` command can resolve there.
+- **`gh`**: always pass `-R dartsoer-netizen/LuciRust`. The `upstream` remote points at the upstream repo, and a bare `gh` command can resolve there.
 - **Commit messages**: `type(scope): summary` with a lowercase scope; types `feat fix refactor perf docs test bench build chore ci revert`. Checked by `.github/ci/check_commit_messages.py`.
 - **Env vars**: new features are CLI flags or defaults. A new `LUCE_*` / `GGML_*` env var must be documented in `server/docs/ENVIRONMENT.md`; `KILL SWITCH` / `BURN-IN` entries need `remove-by: YYYY-MM-DD` (`.github/ci/check_env_flags.py`).
 - **CI plan**: when removing a workflow or moving a path, update `RULES` in `.github/ci/ci_plan.py`; a test checks every rule names an existing path.
