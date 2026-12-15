@@ -345,6 +345,9 @@ jobs:
       - name: Configure (cmake)
         working-directory: server
         shell: cmd
+        # CUDA goes through .github/ci/sccache_launcher.py: sccache for every
+        # source except mmvq.cu, which hangs in the sccache server on this
+        # runner and is compiled by nvcc directly (about 8 minutes, uncached).
         run: |
           cmake -B build -G Ninja ^
             -DCMAKE_BUILD_TYPE=Release ^
@@ -354,7 +357,7 @@ jobs:
             -DGGML_CCACHE=OFF ^
             -DCMAKE_C_COMPILER_LAUNCHER=sccache ^
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache ^
-            -DCMAKE_CUDA_COMPILER_LAUNCHER=sccache ^
+            -DCMAKE_CUDA_COMPILER_LAUNCHER="python;%GITHUB_WORKSPACE%\.github\ci\sccache_launcher.py" ^
             -DCMAKE_CUDA_COMPILER="%CUDA_PATH%\bin\nvcc.exe"
 
       - name: Build Windows targets
