@@ -199,15 +199,16 @@ jobs:
           {
             echo "### sccache lookups"
             echo
-            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in'), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
+            cu_miss=$(grep -cE '\.cu\.o(bj)?\]: Cache miss in' "$log" || true)
+            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in') ($cu_miss of them .cu objects, whose nvcc steps are looked up separately), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
             echo "seconds summed over objects: hashing (runs the preprocessor) $(secs 'generate_hash_key took'), hit lookups $(secs 'Cache hit in'), miss lookups $(secs 'Cache miss in')"
             echo
             echo
             echo "non-cacheable calls, by reason and -Xclang argument:"
-            grep -oE 'CannotCache\([^)]*\)' "$log" | sort | uniq -c
-            grep -E 'CannotCache' "$log" | grep -oE '"-Xclang", "[^"]*"' | sort | uniq -c
+            { grep -oE 'CannotCache\([^)]*\)' "$log" || true; } | sort | uniq -c
+            { grep -E 'CannotCache' "$log" || true; } | { grep -oE '"-Xclang", "[^"]*"' || true; } | sort | uniq -c
             echo '```'
-            grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" \
+            { grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" || true; } \
               | tail -n 500
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -403,15 +404,16 @@ jobs:
           {
             echo "### sccache lookups"
             echo
-            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in'), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
+            cu_miss=$(grep -cE '\.cu\.o(bj)?\]: Cache miss in' "$log" || true)
+            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in') ($cu_miss of them .cu objects, whose nvcc steps are looked up separately), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
             echo "seconds summed over objects: hashing (runs the preprocessor) $(secs 'generate_hash_key took'), hit lookups $(secs 'Cache hit in'), miss lookups $(secs 'Cache miss in')"
             echo
             echo
             echo "non-cacheable calls, by reason and -Xclang argument:"
-            grep -oE 'CannotCache\([^)]*\)' "$log" | sort | uniq -c
-            grep -E 'CannotCache' "$log" | grep -oE '"-Xclang", "[^"]*"' | sort | uniq -c
+            { grep -oE 'CannotCache\([^)]*\)' "$log" || true; } | sort | uniq -c
+            { grep -E 'CannotCache' "$log" || true; } | { grep -oE '"-Xclang", "[^"]*"' || true; } | sort | uniq -c
             echo '```'
-            grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" \
+            { grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" || true; } \
               | tail -n 500
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -550,15 +552,16 @@ jobs:
           {
             echo "### sccache lookups"
             echo
-            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in'), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
+            cu_miss=$(grep -cE '\.cu\.o(bj)?\]: Cache miss in' "$log" || true)
+            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in') ($cu_miss of them .cu objects, whose nvcc steps are looked up separately), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
             echo "seconds summed over objects: hashing (runs the preprocessor) $(secs 'generate_hash_key took'), hit lookups $(secs 'Cache hit in'), miss lookups $(secs 'Cache miss in')"
             echo
             echo
             echo "non-cacheable calls, by reason and -Xclang argument:"
-            grep -oE 'CannotCache\([^)]*\)' "$log" | sort | uniq -c
-            grep -E 'CannotCache' "$log" | grep -oE '"-Xclang", "[^"]*"' | sort | uniq -c
+            { grep -oE 'CannotCache\([^)]*\)' "$log" || true; } | sort | uniq -c
+            { grep -E 'CannotCache' "$log" || true; } | { grep -oE '"-Xclang", "[^"]*"' || true; } | sort | uniq -c
             echo '```'
-            grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" \
+            { grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" || true; } \
               | tail -n 500
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
