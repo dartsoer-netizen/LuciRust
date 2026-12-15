@@ -32,8 +32,10 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def _repo_names() -> set[str]:
-    """Names a checkout may have: the workspace (CI) and the clone directory."""
-    names = {REPO.name}
+    """Names a checkout may have: the workspace (CI), the clone directory, and
+    the upstream repository the docs tell readers to clone (Luce-Org/lucebox),
+    whose tree matches this one whatever this fork or its checkout is called."""
+    names = {REPO.name, "lucebox"}
     remote = subprocess.run(
         ["git", "remote", "get-url", "origin"], cwd=REPO, capture_output=True, text=True
     )
