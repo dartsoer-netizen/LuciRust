@@ -28,6 +28,13 @@ These changes are limited to `ggml/`. Keep their public declarations in
 `ggml/include`, avoid DeepSeek-specific policy in generic kernels, and update
 this provenance when the patch set is moved to `lucebox-ggml`.
 
+## Hub-local build change: GGML_COMMIT on ggml.c only
+
+`ggml/CMakeLists.txt` defines `GGML_COMMIT` (the git commit, read by
+`ggml_commit()`) for `src/ggml.c` alone instead of for all of `ggml-base`. The
+value is unchanged; a new commit no longer changes the compile flags of the
+other ggml-base sources, so compiler caches keep hitting for them.
+
 ## Hub-local DS4V HIP vision ops
 
 Four inference-only ops are appended after the existing ones, so every earlier
