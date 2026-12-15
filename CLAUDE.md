@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 LuciRust is a fork of [Luce-Org/lucebox](https://github.com/Luce-Org/lucebox) at `8dacf50`: a C++/HIP/CUDA LLM inference engine (`luce_server`) for the AMD R9700 (`gfx1201`) and Ryzen AI MAX+ iGPU (`gfx1151`), alone or together, with a CUDA build for NVIDIA. It serves the OpenAI Chat Completions / Responses and Anthropic Messages APIs on port 8080.
 
-Nearly all code is in `server/`. The root is a thin uv workspace + Docker + CI hub; `optimizations/` holds research prototypes. Only the project name changed in the fork: keep upstream's code-level names (`luce_server`, `LUCE_*`, CMake options, paths, model names, the upstream repo name in docs and clone commands).
+Nearly all code is in `server/`. The root is a thin uv workspace + Docker + CI hub; `optimizations/` holds research prototypes. Only the project name changed in the fork: keep upstream's code-level names (`luce_server`, `LUCE_*`, CMake options, paths, model names, Hugging Face repos, Docker image names).
 
 ## Build
 

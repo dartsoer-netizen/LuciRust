@@ -80,7 +80,6 @@ RULES = [
     ("*.md", PY, "documentation, whose quick-start paths the Python lane checks"),
     ("docs/", NONE, "documentation"),
     ("server/docs/", NONE, "documentation"),
-    ("assets/", NONE, "images"),
     ("server/hero.png", NONE, "images"),
     ("server/hero.raw.png", NONE, "images"),
     ("server/demo.gif", NONE, "images"),
