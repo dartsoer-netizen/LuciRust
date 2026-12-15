@@ -44,7 +44,7 @@ REPO = Path(__file__).resolve().parents[2]
         (["share/model_cards/gemma-4-31b-it.json", "share/model_cards/_schema.json"], CARD_OTHER),
         # Markdown runs the Python lane, which holds the quick-start path check.
         (["README.md", "server/docs/DS41.md", "docs/guide.md"], PY),
-        ([".github/workflows/docker.yml", "Dockerfile"], NONE),
+        ([".github/workflows/commit-style.yml", "Dockerfile"], NONE),
         (["server/scripts/entrypoint.sh"], PY_CPP),
         (["server/tools/export_ds4v_mmproj.py"], PY),
         (["server/tools/ds4_mix_converter/ds4_mix_converter.cpp"], CPP),

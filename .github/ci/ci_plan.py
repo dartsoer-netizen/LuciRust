@@ -52,12 +52,7 @@ CARD_OTHER = frozenset({"python", "cpp"})
 RULES = [
     (".github/workflows/ci.yml", ALL, "the CI workflow"),
     (".github/ci/", ALL, "the CI helper scripts"),
-    (".github/workflows/docker.yml", NONE, "unrelated workflow (Docker prebuilds)"),
-    (".github/workflows/code-review.yml", NONE, "unrelated workflow (code review bot)"),
-    (".github/workflows/compact-commits.yml", NONE, "unrelated workflow (commit compaction bot)"),
-    (".github/workflows/ci-fix.yml", NONE, "unrelated workflow (CI fix bot)"),
     (".github/workflows/commit-style.yml", NONE, "unrelated workflow (commit style)"),
-    (".github/workflows/speed-profile.yml", NONE, "unrelated workflow (speed profile)"),
     (".github/", ALL, "other GitHub configuration"),
     # Each model's own code. qwen35 and deepseek4 include none of each other's
     # headers, and at link level (nm over a luce_server build, 2026-10-29) DeepSeek
@@ -104,10 +99,10 @@ RULES = [
     ("server/tools/", NONE, "standalone engine tools CI does not build"),
     ("server/examples/chat.py", PY, "chat CLI example (covered by test_chat_stream.py)"),
     ("server/examples/", NONE, "example programs CI does not build"),
-    ("Dockerfile", NONE, "container files (covered by docker.yml)"),
-    ("Dockerfile.rocm", NONE, "container files (covered by docker.yml)"),
-    ("docker-bake.hcl", NONE, "container files (covered by docker.yml)"),
-    (".dockerignore", NONE, "container files (covered by docker.yml)"),
+    ("Dockerfile", NONE, "container files (no workflow builds them here)"),
+    ("Dockerfile.rocm", NONE, "container files (no workflow builds them here)"),
+    ("docker-bake.hcl", NONE, "container files (no workflow builds them here)"),
+    (".dockerignore", NONE, "container files (no workflow builds them here)"),
     (".gitignore", NONE, "repository metadata"),
     ("LICENSE", NONE, "repository metadata"),
     ("Makefile", PY, "Makefile"),
