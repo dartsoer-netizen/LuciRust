@@ -2367,6 +2367,20 @@ if(LUCE_TESTS)
         add_test(NAME inkling2_ops COMMAND test_inkling2_ops)
         set_tests_properties(inkling2_ops PROPERTIES LABELS gpu SKIP_RETURN_CODE 77)
     endif()
+    # Inkling2 graph fingerprint support: synthetic model writer, recording
+    # backend (graph_compute serializes instead of computing) and the
+    # fingerprint format. CPU only; see test/unit/inkling2_fingerprint.h.
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/inkling2_recording_backend.cpp")
+        add_library(inkling2_fingerprint_support STATIC
+            test/unit/inkling2_fingerprint.cpp
+            test/unit/inkling2_recording_backend.cpp
+            test/unit/inkling2_synthetic_model.cpp)
+        target_include_directories(inkling2_fingerprint_support PUBLIC
+            ${LUCE_SRC_INCLUDE_DIRS}
+            ${CMAKE_CURRENT_SOURCE_DIR}/test/unit
+            PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/deps/llama.cpp/ggml/src)
+        target_link_libraries(inkling2_fingerprint_support PUBLIC luce_common ggml)
+    endif()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/smoke/smoke_inkling2_forward.cpp")
         add_executable(smoke_inkling2_forward test/smoke/smoke_inkling2_forward.cpp)
         target_include_directories(smoke_inkling2_forward PRIVATE ${LUCE_SRC_INCLUDE_DIRS})
