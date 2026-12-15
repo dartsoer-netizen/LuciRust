@@ -37,7 +37,12 @@ set(_luce_jpeg_cmake_args
     -DWITH_TOOLS=OFF
     -DWITH_TESTS=OFF
     -DWITH_SIMD=OFF
-    -DWITH_TURBOJPEG=OFF)
+    -DWITH_TURBOJPEG=OFF
+    # libjpeg-turbo defaults BUILD to today's date and writes it into
+    # jconfigint.h, which ~70 of its sources include: every compiler cache
+    # missed on them once a day. Only the encoder's version banner reads it;
+    # name the pinned archive instead (the URL_HASH prefix below).
+    -DBUILD=sha256-ecae8008)
 if(CMAKE_C_COMPILER_LAUNCHER)
     list(APPEND _luce_jpeg_cmake_args
         "-DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}")
