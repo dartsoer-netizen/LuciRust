@@ -1,0 +1,73 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+LuciRust is a fork of [Luce-Org/lucebox](https://github.com/Luce-Org/lucebox) at `8dacf50`: a C++/HIP/CUDA LLM inference engine (`luce_server`) for the AMD R9700 (`gfx1201`) and Ryzen AI MAX+ iGPU (`gfx1151`), alone or together, with a CUDA build for NVIDIA. It serves the OpenAI Chat Completions / Responses and Anthropic Messages APIs on port 8080.
+
+Nearly all code is in `server/`. The root is a thin uv workspace + Docker + CI hub; `optimizations/` holds research prototypes. Only the project name changed in the fork: keep upstream's code-level names (`luce_server`, `LUCE_*`, CMake options, paths, model names, `lucebox` in docs and clone commands).
+
+## Build
+
+```bash
+git submodule update --init --recursive
+
+# AMD, both chips (add -DGGML_HIP_GRAPHS=ON for Flash-Next, LuceLoop, LuceQwen4)
+cmake -S server -B server/build-hip -DCMAKE_BUILD_TYPE=Release \
+  -DLUCE_GPU_BACKEND=hip -DLUCE_HIP_ARCHITECTURES="gfx1201;gfx1151"
+cmake --build server/build-hip --target luce_server -j"$(nproc)"
+
+# NVIDIA, fast dev build
+cmake -B server/build -S server -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CUDA_ARCHITECTURES=86 -DLUCE_ENABLE_BSA=OFF -DLUCE_FA_ALL_QUANTS=OFF
+cmake --build server/build --target luce_server -j
+```
+
+Main CMake options: `LUCE_GPU_BACKEND` (`cuda`|`hip`), `LUCE_ENABLE_MIXED_CUDA_HIP`, `LUCE_CLUSTER`, `LUCE_FA_ALL_QUANTS` (3× compile time), `LUCE_ENABLE_BSA`, `LUCE_TESTS`, `LUCE_SERVER`. `luce_server --list-devices` shows GPU order; profiles expect R9700 = `hip:0`, iGPU = `hip:1`.
+
+## Lint and tests
+
+```bash
+make sync                 # uv sync --extra dev
+make lint                 # ruff check + format check; `make fix` to apply
+make install-hooks        # pre-push: commit style, ruff, workflow YAML
+bash scripts/check_uv_workspace.sh
+
+uv run pytest -q -m "not server and not model and not slow"   # what CI runs
+uv run pytest server/test/python/test_run_cli.py::<test_name> -v
+uv run pytest server/test/python/test_server_integration.py --base-url http://localhost:8080
+uv run pytest server/test/python/test_server_integration.py --launch <model.gguf>
+
+cmake --build server/build --target check-cpu                        # CPU C++ tests, what CI runs
+ctest --test-dir server/build -R <test> --output-on-failure          # one C++ test (77 = skip)
+```
+
+- Ruff covers only `scripts/`, `conftest.py`, `server/test/python/`, `.github/ci/`. Don't reformat other Python.
+- Pytest markers: `server` (needs a running `luce_server`), `model` (needs GGUF files), `slow`.
+- A new CPU-safe C++ test goes in `_luce_cpu_ctest_names` or `_luce_cpu_cppunit_targets` in `server/CMakeLists.txt`. Some ctest names differ from target names (`test_paged_kv_pool` → `paged_kv_pool`).
+- CI runs only on GitHub-hosted runners, so GPU and model tests are run by hand.
+
+## Architecture (server/src)
+
+Read `server/docs/ENGINE_COMPONENTS.md` before touching serving. `ARCHITECTURE.md` and `DEVELOPER.md` describe an older design and are partly stale.
+
+- **Startup**: `server/server_main.cpp` parses flags, applies a launch profile, builds a `BackendPlan` (`common/backend_plan.cpp`); `common/backend_factory.cpp` picks the backend from the GGUF arch.
+- **`ModelBackend`** (`common/model_backend.h`): one per model family (`qwen35`, `qwen35moe`, `qwen4exp`, `deepseek4`, `inkling2`, `gemma4`, `laguna`, `qwen3`, `bailingmoe3`, `moss_image`), owning weights, KV caches, snapshots and generation.
+- **`LuceEngine`** (`engine/`): owns the backend and serving thread; runs the serial loop, or the batched `HttpServer::scheduler_loop` when the backend exposes a `BatchEngine` (`common/batching/`).
+- **`HttpServer`** (`server/`): sockets, SSE, API adapters, chat templates, tool parsing, tokenizer, prefix cache, scheduler.
+- **Speculative decoding**: `common/dflash/` (`DFlashTarget`), `common/ddtree.*`, MTP and DSpark heads in `common/`.
+- **Placement**: `placement/`, `common/layer_split_*`, `common/moe_hybrid_*` (hot experts on the R9700, the rest on the iGPU or SSD), `common/backend_ipc.*` + `ipc/`, `cluster/`.
+- **Long context**: PFlash (`pflash/`, `server/pflash_unified.*`) and KVFlash (`common/kvflash_*`).
+- **Launch profiles**: model cards in `share/model_cards/`, read by `server/launch_profiles.h`. Profile values are defaults; CLI flags and set env vars win.
+- **ggml**: `server/deps/llama.cpp/` is vendored with local kernel patches. Follow `VENDOR.md`: public declarations in `ggml/include`, no model-specific policy in generic kernels, new ops appended at the end.
+
+## Workflow rules
+
+- **Signed commits**: `main` requires verified signatures, pull requests, and code-owner review. Make commits with a signing key registered on GitHub, or through GitHub's GraphQL `createCommitOnBranch`, which GitHub signs.
+- **`gh`**: always pass `-R dartsoer-netizen/LuciRust`. The `upstream` remote points at Luce-Org/lucebox, and a bare `gh` command can resolve there.
+- **Commit messages**: `type(scope): summary` with a lowercase scope; types `feat fix refactor perf docs test bench build chore ci revert`. Checked by `.github/ci/check_commit_messages.py`.
+- **Env vars**: new features are CLI flags or defaults. A new `LUCE_*` / `GGML_*` env var must be documented in `server/docs/ENVIRONMENT.md`; `KILL SWITCH` / `BURN-IN` entries need `remove-by: YYYY-MM-DD` (`.github/ci/check_env_flags.py`).
+- **CI plan**: when removing a workflow or moving a path, update `RULES` in `.github/ci/ci_plan.py`; a test checks every rule names an existing path.
+- **Performance PRs**: before/after benchmarks on the same hardware plus an output-parity check. Keep kernel changes bit-identical to the path they replace, or say they are not.
+- One concern per PR; kernels, docs and build config in separate commits.
