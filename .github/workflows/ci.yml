@@ -24,8 +24,7 @@ permissions:
 # Cancel superseded PR runs (opened/synchronize/reopened, attempt 1) so pushes
 # don't pile up on the same PR, while giving main pushes, merge_group, manual
 # dispatches, and reruns their own workflow group. Sharing one workflow group
-# across main pushes blocked hosted sccache-seeding builds for 8-24h whenever
-# lucebox3 had a queue backlog or went offline.
+# across main pushes could block hosted sccache-seeding builds for hours.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && contains(fromJSON('["opened","synchronize","reopened"]'), github.event.action) && format('pr-latest-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && contains(fromJSON('["opened","synchronize","reopened"]'), github.event.action) }}

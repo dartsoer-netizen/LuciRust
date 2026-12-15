@@ -69,7 +69,7 @@ REPO = Path(__file__).resolve().parents[2]
         (["server/src/laguna/laguna_internal.h"], ALL),
         (["server/deps/llama.cpp/ggml/src/ggml-cuda/mmq.cu"], ALL),
         (["server/CMakeLists.txt"], ALL),
-        ([".github/ci/serve_smoke.sh"], ALL),
+        ([".github/ci/check_env_flags.py"], ALL),
         ([".github/workflows/ci.yml", "README.md"], ALL),
         (["server/share/status.html"], ALL),
         (["a/new/top/level/dir.cpp"], ALL),

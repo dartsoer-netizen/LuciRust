@@ -89,8 +89,7 @@ def main(argv: list[str] | None = None) -> int:
                 "",
                 *report,
                 "",
-                "Fix them with `git rebase -i` (reword), or add the `compact-commits` label: the bot "
-                "folds the commits and rewrites every message in this style.",
+                "Fix them with `git rebase -i` (reword).",
             ]
         )
         print(text)
