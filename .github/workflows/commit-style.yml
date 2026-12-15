@@ -2,7 +2,7 @@ name: Commit style
 
 # Every non-merge commit in a pull request must follow the conventional commit
 # style: `type(scope): summary`. See .github/ci/check_commit_messages.py for the
-# rules. The `compact-commits` label (compact-commits.yml) rewrites messages to match.
+# rules.
 
 on:
   pull_request:

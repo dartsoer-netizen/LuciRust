@@ -94,11 +94,9 @@ group "all" {
     targets = ["cuda12-local", "rocm-local"]
 }
 
-# CI integration. docker/metadata-action in .github/workflows/docker.yml
-# emits a bake-file that defines a `docker-metadata-action` target carrying
-# tags + labels derived from the ref. Both build targets inherit from it.
-# Local `docker buildx bake` invocations do not provide the metadata-action
-# file, so this empty target keeps inheritance valid.
+# Both build targets inherit from `docker-metadata-action`, which a CI run of
+# docker/metadata-action would fill with tags and labels. This fork has no such
+# workflow, so this empty target keeps inheritance valid for local bakes.
 target "docker-metadata-action" {}
 
 # ── CUDA 12.8 ───────────────────────────────────────────────────────────────

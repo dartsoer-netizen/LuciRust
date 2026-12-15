@@ -70,11 +70,6 @@ stop:  ## Stop a running lucebox-gemma container.
 shell:  ## Drop into a bash shell inside the image (debug).
 	docker run --rm -it --gpus all $(IMAGE) shell
 
-.PHONY: ci-trigger-build
-ci-trigger-build:  ## Trigger GH Actions docker build+push for the current branch.
-	gh workflow run docker.yml --ref "$$(git branch --show-current)" -f push=true
-	@echo "view: gh run watch"
-
 .PHONY: clean
 clean:  ## Drop stopped containers, dangling images, build cache (~10 GB+).
 	-docker container prune -f
