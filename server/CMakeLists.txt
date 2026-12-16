@@ -1173,7 +1173,8 @@ if(LUCE_TESTS)
     # that subset, list it here: its ctest name for a plain test, or its
     # target for a CppUnit binary (every discovered case is labeled). Tests
     # registered by hand (test_server_unit, batched_gdn_cpu, the server_unit_*
-    # script tests) set the label at their add_test site.
+    # script tests, inkling2_graph_fingerprint*) set the label at their add_test
+    # site.
     set(_luce_cpu_ctest_names
         deepseek4_unit
         test_batch_slot_manager
@@ -2366,6 +2367,39 @@ if(LUCE_TESTS)
         target_link_libraries(test_inkling2_ops PRIVATE luce_common ggml ggml-cpu ${LUCE_GGML_BACKEND_TARGET})
         add_test(NAME inkling2_ops COMMAND test_inkling2_ops)
         set_tests_properties(inkling2_ops PROPERTIES LABELS gpu SKIP_RETURN_CODE 77)
+    endif()
+    # Inkling2 graph fingerprint support: synthetic model writer, recording
+    # backend (graph_compute serializes instead of computing) and the
+    # fingerprint format. CPU only; see test/unit/inkling2_fingerprint.h.
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/inkling2_recording_backend.cpp")
+        add_library(inkling2_fingerprint_support STATIC
+            test/unit/inkling2_fingerprint.cpp
+            test/unit/inkling2_recording_backend.cpp
+            test/unit/inkling2_synthetic_model.cpp
+            test/unit/inkling2_tensor_names.cpp)
+        target_include_directories(inkling2_fingerprint_support PUBLIC
+            ${LUCE_SRC_INCLUDE_DIRS}
+            ${CMAKE_CURRENT_SOURCE_DIR}/test/unit
+            PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/deps/llama.cpp/ggml/src)
+        target_link_libraries(inkling2_fingerprint_support PUBLIC luce_common ggml)
+    endif()
+    if(TARGET inkling2_fingerprint_support AND
+       EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/test_inkling2_graph_fingerprint.cpp")
+        add_executable(test_inkling2_graph_fingerprint test/unit/test_inkling2_graph_fingerprint.cpp)
+        target_compile_definitions(test_inkling2_graph_fingerprint PRIVATE
+            LUCE_INKLING2_FINGERPRINT_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures/inkling2_fingerprint")
+        target_link_libraries(test_inkling2_graph_fingerprint PRIVATE
+            inkling2_fingerprint_support luce_common ggml ${LUCE_GGML_BACKEND_TARGET})
+        add_test(NAME inkling2_graph_fingerprint COMMAND test_inkling2_graph_fingerprint)
+        set_tests_properties(inkling2_graph_fingerprint PROPERTIES LABELS cpu TIMEOUT 120)
+        # Passes only while the `mixed` wavefront prefill dies by SIGSEGV (#1114);
+        # runs it in a fork()ed child, so not on Windows.
+        if(NOT WIN32)
+            add_test(NAME inkling2_graph_fingerprint_mixed
+                     COMMAND test_inkling2_graph_fingerprint --mixed-wavefront-segv)
+            set_tests_properties(inkling2_graph_fingerprint_mixed PROPERTIES LABELS cpu TIMEOUT 120)
+        endif()
+        list(APPEND _luce_cpu_test_targets test_inkling2_graph_fingerprint)
     endif()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/smoke/smoke_inkling2_forward.cpp")
         add_executable(smoke_inkling2_forward test/smoke/smoke_inkling2_forward.cpp)

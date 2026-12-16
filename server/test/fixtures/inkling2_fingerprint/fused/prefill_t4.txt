@@ -1,0 +1,2381 @@
+# inkling2 graph fingerprint v1: fused/prefill_t4
+graph 0 leafs 657 nodes 1656
+L0 blk.4.ffn_down_exps.weight iq4_nl 64,128,8,1
+L1 blk.4.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L2 blk.4.attn_output.weight q8_0 128,128,1,1
+L3 blk.4.wqkvgrs q8_0 128,452,1,1
+L4 blk.3.ffn_down_exps.weight iq4_nl 64,128,8,1
+L5 blk.3.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L6 blk.3.attn_output.weight q8_0 128,128,1,1
+L7 blk.3.wqkvgrs q8_0 128,452,1,1
+L8 blk.2.ffn_down_exps.weight iq4_nl 64,128,8,1
+L9 blk.2.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L10 blk.2.attn_output.weight q8_0 128,128,1,1
+L11 blk.2.wqkvgrs q8_0 128,452,1,1
+L12 blk.1.ffn_down_exps.weight iq4_nl 64,128,8,1
+L13 blk.1.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L14 blk.1.attn_output.weight q8_0 128,128,1,1
+L15 blk.1.wqkvgrs q8_0 128,452,1,1
+L16 blk.0.ffn_down_exps.weight iq4_nl 64,128,8,1
+L17 blk.0.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L18 blk.0.attn_output.weight q8_0 128,128,1,1
+L19 blk.0.wqkvgrs q8_0 128,452,1,1
+L20 token_embd.weight q8_0 128,1088,1,1
+L21 leaf_21 i32 4,1,1,1
+L22 token_embd_norm.weight f32 128,1,1,1
+L23 blk.0.attn_norm.weight f32 128,1,1,1
+L24 blk.0.attn_q_clip.weight f32 32,4,1,1
+L25 blk.0.attn_rel_clip.weight f32 16,4,1,1
+L26 blk.0.attn_rel_bias.weight f32 16,1024,1,1
+L27 cache.k.0 q8_0 32,2568,2,1
+L28 cache.v.0 q8_0 32,2568,2,1
+L29 leaf_29 i32 4,1,1,1
+L30 blk.0.attn_k_conv.weight f32 4,64,1,1
+L31 blk.0.attn_v_conv.weight f32 4,64,1,1
+L32 cache.conv.0 f32 3,384,1,1
+L33 leaf_33 i32 4,1,1,1
+L34 blk.0.attn_post_conv.weight f32 4,128,1,1
+L35 blk.0.ffn_res_query.weight f32 128,1,1,1
+L36 blk.0.ffn_norm.weight f32 128,1,1,1
+L37 blk.0.ffn_gate_inp_q8 q8_0 128,8,1,1
+L38 blk.0.exp_probs_b.bias f32 8,1,1,1
+L39 blk.0.ffn_post_conv.weight f32 4,128,1,1
+L40 blk.1.attn_res_query.weight f32 128,1,1,1
+L41 blk.1.attn_norm.weight f32 128,1,1,1
+L42 blk.1.attn_q_clip.weight f32 32,4,1,1
+L43 blk.1.attn_rel_clip.weight f32 16,4,1,1
+L44 blk.1.attn_rel_bias.weight f32 16,1024,1,1
+L45 cache.k.1 q8_0 32,2568,2,1
+L46 cache.v.1 q8_0 32,2568,2,1
+L47 blk.1.attn_k_conv.weight f32 4,64,1,1
+L48 blk.1.attn_v_conv.weight f32 4,64,1,1
+L49 cache.conv.1 f32 3,384,1,1
+L50 blk.1.attn_post_conv.weight f32 4,128,1,1
+L51 blk.1.ffn_res_query.weight f32 128,1,1,1
+L52 blk.1.ffn_norm.weight f32 128,1,1,1
+L53 blk.1.ffn_gate_inp_q8 q8_0 128,8,1,1
+L54 blk.1.exp_probs_b.bias f32 8,1,1,1
+L55 blk.1.ffn_post_conv.weight f32 4,128,1,1
+L56 blk.2.attn_res_query.weight f32 128,1,1,1
+L57 blk.2.attn_norm.weight f32 128,1,1,1
+L58 blk.2.attn_q_clip.weight f32 32,4,1,1
+L59 blk.2.attn_rel_clip.weight f32 16,4,1,1
+L60 blk.2.attn_rel_bias.weight f32 16,1024,1,1
+L61 cache.k.2 q8_0 32,2568,2,1
+L62 cache.v.2 q8_0 32,2568,2,1
+L63 blk.2.attn_k_conv.weight f32 4,64,1,1
+L64 blk.2.attn_v_conv.weight f32 4,64,1,1
+L65 cache.conv.2 f32 3,384,1,1
+L66 blk.2.attn_post_conv.weight f32 4,128,1,1
+L67 blk.2.ffn_res_query.weight f32 128,1,1,1
+L68 blk.2.ffn_norm.weight f32 128,1,1,1
+L69 blk.2.ffn_gate_inp_q8 q8_0 128,8,1,1
+L70 blk.2.exp_probs_b.bias f32 8,1,1,1
+L71 blk.2.ffn_post_conv.weight f32 4,128,1,1
+L72 blk.3.attn_res_query.weight f32 128,1,1,1
+L73 blk.3.attn_norm.weight f32 128,1,1,1
+L74 blk.3.attn_q_clip.weight f32 32,4,1,1
+L75 blk.3.attn_rel_clip.weight f32 16,4,1,1
+L76 blk.3.attn_rel_bias.weight f32 16,1024,1,1
+L77 cache.k.3 q8_0 32,2568,2,1
+L78 cache.v.3 q8_0 32,2568,2,1
+L79 blk.3.attn_k_conv.weight f32 4,64,1,1
+L80 blk.3.attn_v_conv.weight f32 4,64,1,1
+L81 cache.conv.3 f32 3,384,1,1
+L82 blk.3.attn_post_conv.weight f32 4,128,1,1
+L83 blk.3.ffn_res_query.weight f32 128,1,1,1
+L84 blk.3.ffn_norm.weight f32 128,1,1,1
+L85 blk.3.ffn_gate_inp_q8 q8_0 128,8,1,1
+L86 blk.3.exp_probs_b.bias f32 8,1,1,1
+L87 blk.3.ffn_post_conv.weight f32 4,128,1,1
+L88 blk.4.attn_res_query.weight f32 128,1,1,1
+L89 blk.4.attn_norm.weight f32 128,1,1,1
+L90 blk.4.attn_q_clip.weight f32 32,4,1,1
+L91 blk.4.attn_rel_clip.weight f32 16,4,1,1
+L92 blk.4.attn_rel_bias.weight f32 16,1024,1,1
+L93 cache.k.4 q8_0 32,2568,2,1
+L94 cache.v.4 q8_0 32,2568,2,1
+L95 blk.4.attn_k_conv.weight f32 4,64,1,1
+L96 blk.4.attn_v_conv.weight f32 4,64,1,1
+L97 cache.conv.4 f32 3,384,1,1
+L98 blk.4.attn_post_conv.weight f32 4,128,1,1
+L99 blk.4.ffn_res_query.weight f32 128,1,1,1
+L100 blk.4.ffn_norm.weight f32 128,1,1,1
+L101 blk.4.ffn_gate_inp_q8 q8_0 128,8,1,1
+L102 blk.4.exp_probs_b.bias f32 8,1,1,1
+L103 blk.4.ffn_post_conv.weight f32 4,128,1,1
+L104 blk.10.ffn_down_exps.weight iq4_nl 64,128,8,1
+L105 blk.10.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L106 blk.10.attn_output.weight q8_0 128,128,1,1
+L107 blk.10.wqgrs q8_0 128,324,1,1
+L108 blk.9.ffn_down_exps.weight iq4_nl 64,128,8,1
+L109 blk.9.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L110 blk.9.attn_output.weight q8_0 128,128,1,1
+L111 blk.9.wqgrs q8_0 128,324,1,1
+L112 blk.8.ffn_down_exps.weight iq4_nl 64,128,8,1
+L113 blk.8.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L114 blk.8.attn_output.weight q8_0 128,128,1,1
+L115 blk.8.wqgrs q8_0 128,324,1,1
+L116 blk.7.ffn_down_exps.weight iq4_nl 64,128,8,1
+L117 blk.7.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L118 blk.7.attn_output.weight q8_0 128,128,1,1
+L119 blk.7.wqgrs q8_0 128,324,1,1
+L120 blk.6.ffn_down_exps.weight iq4_nl 64,128,8,1
+L121 blk.6.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L122 blk.6.attn_output.weight q8_0 128,128,1,1
+L123 blk.6.wqgrs q8_0 128,324,1,1
+L124 blk.5.ffn_down_exps.weight iq4_nl 64,128,8,1
+L125 blk.5.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L126 blk.5.attn_output.weight q8_0 128,128,1,1
+L127 blk.5.wqgrs q8_0 128,324,1,1
+L128 blk.5.attn_res_query.weight f32 128,3,1,1
+L129 blk.5.attn_qkv_norm f32 128,3,1,1
+L130 blk.5.attn_q_clip.weight f32 32,4,1,1
+L131 blk.5.attn_rel_clip.weight f32 16,4,1,1
+L132 blk.5.attn_rel_bias.weight f32 16,1024,1,1
+L133 cache.k.5 q8_0 32,2048,2,1
+L134 cache.v.5 q8_0 32,2048,2,1
+L135 blk.5.wk_dyn q8_0 128,72,1,1
+L136 blk.5.attn_k_conv.weight f32 4,64,1,1
+L137 cache.conv.5 f32 3,384,1,1
+L138 blk.5.wv_dyn q8_0 128,72,1,1
+L139 blk.5.attn_v_conv.weight f32 4,64,1,1
+L140 blk.5.attn_post_conv.weight f32 4,128,1,1
+L141 blk.5.ffn_res_query.weight f32 128,1,1,1
+L142 blk.5.ffn_norm.weight f32 128,1,1,1
+L143 blk.5.ffn_gate_inp_q8 q8_0 128,8,1,1
+L144 blk.5.exp_probs_b.bias f32 8,1,1,1
+L145 blk.5.ffn_post_conv.weight f32 4,128,1,1
+L146 blk.6.attn_res_query.weight f32 128,1,1,1
+L147 blk.17.ffn_down_exps.weight iq4_nl 64,128,8,1
+L148 blk.17.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L149 blk.17.attn_output.weight q8_0 128,128,1,1
+L150 blk.17.wqgrs q8_0 128,324,1,1
+L151 blk.16.ffn_down_exps.weight iq4_nl 64,128,8,1
+L152 blk.16.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L153 blk.16.attn_output.weight q8_0 128,128,1,1
+L154 blk.16.wqkvgrs q8_0 128,452,1,1
+L155 blk.15.ffn_down_exps.weight iq4_nl 64,128,8,1
+L156 blk.15.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L157 blk.15.attn_output.weight q8_0 128,128,1,1
+L158 blk.15.wqkvgrs q8_0 128,452,1,1
+L159 blk.14.ffn_down_exps.weight iq4_nl 64,128,8,1
+L160 blk.14.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L161 blk.14.attn_output.weight q8_0 128,128,1,1
+L162 blk.14.wqkvgrs q8_0 128,452,1,1
+L163 blk.13.ffn_down_exps.weight iq4_nl 64,128,8,1
+L164 blk.13.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L165 blk.13.attn_output.weight q8_0 128,128,1,1
+L166 blk.13.wqkvgrs q8_0 128,452,1,1
+L167 blk.12.ffn_down_exps.weight iq4_nl 64,128,8,1
+L168 blk.12.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L169 blk.12.attn_output.weight q8_0 128,128,1,1
+L170 blk.12.wqkvgrs q8_0 128,452,1,1
+L171 blk.11.ffn_down_exps.weight iq4_nl 64,128,8,1
+L172 blk.11.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L173 blk.11.attn_output.weight q8_0 128,128,1,1
+L174 blk.11.wqgrs q8_0 128,324,1,1
+L175 blk.10.wqkvgrs q8_0 128,452,1,1
+L176 blk.9.wqkvgrs q8_0 128,452,1,1
+L177 blk.8.wqkvgrs q8_0 128,452,1,1
+L178 blk.7.wqkvgrs q8_0 128,452,1,1
+L179 blk.6.wqkvgrs q8_0 128,452,1,1
+L180 blk.6.attn_norm.weight f32 128,1,1,1
+L181 blk.6.attn_q_clip.weight f32 32,4,1,1
+L182 blk.6.attn_rel_clip.weight f32 16,4,1,1
+L183 blk.6.attn_rel_bias.weight f32 16,1024,1,1
+L184 cache.k.6 q8_0 32,2568,2,1
+L185 cache.v.6 q8_0 32,2568,2,1
+L186 blk.6.attn_k_conv.weight f32 4,64,1,1
+L187 blk.6.attn_v_conv.weight f32 4,64,1,1
+L188 cache.conv.6 f32 3,384,1,1
+L189 blk.6.attn_post_conv.weight f32 4,128,1,1
+L190 blk.6.ffn_res_query.weight f32 128,1,1,1
+L191 blk.6.ffn_norm.weight f32 128,1,1,1
+L192 blk.6.ffn_gate_inp_q8 q8_0 128,8,1,1
+L193 blk.6.exp_probs_b.bias f32 8,1,1,1
+L194 blk.6.ffn_post_conv.weight f32 4,128,1,1
+L195 blk.7.attn_res_query.weight f32 128,1,1,1
+L196 blk.7.attn_norm.weight f32 128,1,1,1
+L197 blk.7.attn_q_clip.weight f32 32,4,1,1
+L198 blk.7.attn_rel_clip.weight f32 16,4,1,1
+L199 blk.7.attn_rel_bias.weight f32 16,1024,1,1
+L200 cache.k.7 q8_0 32,2568,2,1
+L201 cache.v.7 q8_0 32,2568,2,1
+L202 blk.7.attn_k_conv.weight f32 4,64,1,1
+L203 blk.7.attn_v_conv.weight f32 4,64,1,1
+L204 cache.conv.7 f32 3,384,1,1
+L205 blk.7.attn_post_conv.weight f32 4,128,1,1
+L206 blk.7.ffn_res_query.weight f32 128,1,1,1
+L207 blk.7.ffn_norm.weight f32 128,1,1,1
+L208 blk.7.ffn_gate_inp_q8 q8_0 128,8,1,1
+L209 blk.7.exp_probs_b.bias f32 8,1,1,1
+L210 blk.7.ffn_post_conv.weight f32 4,128,1,1
+L211 blk.8.attn_res_query.weight f32 128,1,1,1
+L212 blk.8.attn_norm.weight f32 128,1,1,1
+L213 blk.8.attn_q_clip.weight f32 32,4,1,1
+L214 blk.8.attn_rel_clip.weight f32 16,4,1,1
+L215 blk.8.attn_rel_bias.weight f32 16,1024,1,1
+L216 cache.k.8 q8_0 32,2568,2,1
+L217 cache.v.8 q8_0 32,2568,2,1
+L218 blk.8.attn_k_conv.weight f32 4,64,1,1
+L219 blk.8.attn_v_conv.weight f32 4,64,1,1
+L220 cache.conv.8 f32 3,384,1,1
+L221 blk.8.attn_post_conv.weight f32 4,128,1,1
+L222 blk.8.ffn_res_query.weight f32 128,1,1,1
+L223 blk.8.ffn_norm.weight f32 128,1,1,1
+L224 blk.8.ffn_gate_inp_q8 q8_0 128,8,1,1
+L225 blk.8.exp_probs_b.bias f32 8,1,1,1
+L226 blk.8.ffn_post_conv.weight f32 4,128,1,1
+L227 blk.9.attn_res_query.weight f32 128,1,1,1
+L228 blk.9.attn_norm.weight f32 128,1,1,1
+L229 blk.9.attn_q_clip.weight f32 32,4,1,1
+L230 blk.9.attn_rel_clip.weight f32 16,4,1,1
+L231 blk.9.attn_rel_bias.weight f32 16,1024,1,1
+L232 cache.k.9 q8_0 32,2568,2,1
+L233 cache.v.9 q8_0 32,2568,2,1
+L234 blk.9.attn_k_conv.weight f32 4,64,1,1
+L235 blk.9.attn_v_conv.weight f32 4,64,1,1
+L236 cache.conv.9 f32 3,384,1,1
+L237 blk.9.attn_post_conv.weight f32 4,128,1,1
+L238 blk.9.ffn_res_query.weight f32 128,1,1,1
+L239 blk.9.ffn_norm.weight f32 128,1,1,1
+L240 blk.9.ffn_gate_inp_q8 q8_0 128,8,1,1
+L241 blk.9.exp_probs_b.bias f32 8,1,1,1
+L242 blk.9.ffn_post_conv.weight f32 4,128,1,1
+L243 blk.10.attn_res_query.weight f32 128,1,1,1
+L244 blk.10.attn_norm.weight f32 128,1,1,1
+L245 blk.10.attn_q_clip.weight f32 32,4,1,1
+L246 blk.10.attn_rel_clip.weight f32 16,4,1,1
+L247 blk.10.attn_rel_bias.weight f32 16,1024,1,1
+L248 cache.k.10 q8_0 32,2568,2,1
+L249 cache.v.10 q8_0 32,2568,2,1
+L250 blk.10.attn_k_conv.weight f32 4,64,1,1
+L251 blk.10.attn_v_conv.weight f32 4,64,1,1
+L252 cache.conv.10 f32 3,384,1,1
+L253 blk.10.attn_post_conv.weight f32 4,128,1,1
+L254 blk.10.ffn_res_query.weight f32 128,1,1,1
+L255 blk.10.ffn_norm.weight f32 128,1,1,1
+L256 blk.10.ffn_gate_inp_q8 q8_0 128,8,1,1
+L257 blk.10.exp_probs_b.bias f32 8,1,1,1
+L258 blk.10.ffn_post_conv.weight f32 4,128,1,1
+L259 blk.11.attn_res_query.weight f32 128,3,1,1
+L260 blk.11.attn_qkv_norm f32 128,3,1,1
+L261 blk.11.attn_q_clip.weight f32 32,4,1,1
+L262 blk.11.attn_rel_clip.weight f32 16,4,1,1
+L263 blk.11.attn_rel_bias.weight f32 16,1024,1,1
+L264 cache.k.11 q8_0 32,2048,2,1
+L265 cache.v.11 q8_0 32,2048,2,1
+L266 blk.11.wk_dyn q8_0 128,72,1,1
+L267 blk.11.attn_k_conv.weight f32 4,64,1,1
+L268 cache.conv.11 f32 3,384,1,1
+L269 blk.11.wv_dyn q8_0 128,72,1,1
+L270 blk.11.attn_v_conv.weight f32 4,64,1,1
+L271 blk.11.attn_post_conv.weight f32 4,128,1,1
+L272 blk.11.ffn_res_query.weight f32 128,1,1,1
+L273 blk.11.ffn_norm.weight f32 128,1,1,1
+L274 blk.11.ffn_gate_inp_q8 q8_0 128,8,1,1
+L275 blk.11.exp_probs_b.bias f32 8,1,1,1
+L276 blk.11.ffn_post_conv.weight f32 4,128,1,1
+L277 blk.12.attn_res_query.weight f32 128,1,1,1
+L278 blk.12.attn_norm.weight f32 128,1,1,1
+L279 blk.12.attn_q_clip.weight f32 32,4,1,1
+L280 blk.12.attn_rel_clip.weight f32 16,4,1,1
+L281 blk.12.attn_rel_bias.weight f32 16,1024,1,1
+L282 cache.k.12 q8_0 32,2568,2,1
+L283 cache.v.12 q8_0 32,2568,2,1
+L284 blk.12.attn_k_conv.weight f32 4,64,1,1
+L285 blk.12.attn_v_conv.weight f32 4,64,1,1
+L286 cache.conv.12 f32 3,384,1,1
+L287 blk.12.attn_post_conv.weight f32 4,128,1,1
+L288 blk.12.ffn_res_query.weight f32 128,1,1,1
+L289 blk.12.ffn_norm.weight f32 128,1,1,1
+L290 blk.12.ffn_gate_inp_q8 q8_0 128,8,1,1
+L291 blk.12.exp_probs_b.bias f32 8,1,1,1
+L292 blk.12.ffn_post_conv.weight f32 4,128,1,1
+L293 blk.13.attn_res_query.weight f32 128,1,1,1
+L294 blk.13.attn_norm.weight f32 128,1,1,1
+L295 blk.13.attn_q_clip.weight f32 32,4,1,1
+L296 blk.13.attn_rel_clip.weight f32 16,4,1,1
+L297 blk.13.attn_rel_bias.weight f32 16,1024,1,1
+L298 cache.k.13 q8_0 32,2568,2,1
+L299 cache.v.13 q8_0 32,2568,2,1
+L300 blk.13.attn_k_conv.weight f32 4,64,1,1
+L301 blk.13.attn_v_conv.weight f32 4,64,1,1
+L302 cache.conv.13 f32 3,384,1,1
+L303 blk.13.attn_post_conv.weight f32 4,128,1,1
+L304 blk.13.ffn_res_query.weight f32 128,1,1,1
+L305 blk.13.ffn_norm.weight f32 128,1,1,1
+L306 blk.13.ffn_gate_inp_q8 q8_0 128,8,1,1
+L307 blk.13.exp_probs_b.bias f32 8,1,1,1
+L308 blk.13.ffn_post_conv.weight f32 4,128,1,1
+L309 blk.14.attn_res_query.weight f32 128,1,1,1
+L310 blk.14.attn_norm.weight f32 128,1,1,1
+L311 blk.14.attn_q_clip.weight f32 32,4,1,1
+L312 blk.14.attn_rel_clip.weight f32 16,4,1,1
+L313 blk.14.attn_rel_bias.weight f32 16,1024,1,1
+L314 cache.k.14 q8_0 32,2568,2,1
+L315 cache.v.14 q8_0 32,2568,2,1
+L316 blk.14.attn_k_conv.weight f32 4,64,1,1
+L317 blk.14.attn_v_conv.weight f32 4,64,1,1
+L318 cache.conv.14 f32 3,384,1,1
+L319 blk.14.attn_post_conv.weight f32 4,128,1,1
+L320 blk.14.ffn_res_query.weight f32 128,1,1,1
+L321 blk.14.ffn_norm.weight f32 128,1,1,1
+L322 blk.14.ffn_gate_inp_q8 q8_0 128,8,1,1
+L323 blk.14.exp_probs_b.bias f32 8,1,1,1
+L324 blk.14.ffn_post_conv.weight f32 4,128,1,1
+L325 blk.15.attn_res_query.weight f32 128,1,1,1
+L326 blk.15.attn_norm.weight f32 128,1,1,1
+L327 blk.15.attn_q_clip.weight f32 32,4,1,1
+L328 blk.15.attn_rel_clip.weight f32 16,4,1,1
+L329 blk.15.attn_rel_bias.weight f32 16,1024,1,1
+L330 cache.k.15 q8_0 32,2568,2,1
+L331 cache.v.15 q8_0 32,2568,2,1
+L332 blk.15.attn_k_conv.weight f32 4,64,1,1
+L333 blk.15.attn_v_conv.weight f32 4,64,1,1
+L334 cache.conv.15 f32 3,384,1,1
+L335 blk.15.attn_post_conv.weight f32 4,128,1,1
+L336 blk.15.ffn_res_query.weight f32 128,1,1,1
+L337 blk.15.ffn_norm.weight f32 128,1,1,1
+L338 blk.15.ffn_gate_inp_q8 q8_0 128,8,1,1
+L339 blk.15.exp_probs_b.bias f32 8,1,1,1
+L340 blk.15.ffn_post_conv.weight f32 4,128,1,1
+L341 blk.16.attn_res_query.weight f32 128,1,1,1
+L342 blk.16.attn_norm.weight f32 128,1,1,1
+L343 blk.16.attn_q_clip.weight f32 32,4,1,1
+L344 blk.16.attn_rel_clip.weight f32 16,4,1,1
+L345 blk.16.attn_rel_bias.weight f32 16,1024,1,1
+L346 cache.k.16 q8_0 32,2568,2,1
+L347 cache.v.16 q8_0 32,2568,2,1
+L348 blk.16.attn_k_conv.weight f32 4,64,1,1
+L349 blk.16.attn_v_conv.weight f32 4,64,1,1
+L350 cache.conv.16 f32 3,384,1,1
+L351 blk.16.attn_post_conv.weight f32 4,128,1,1
+L352 blk.16.ffn_res_query.weight f32 128,1,1,1
+L353 blk.16.ffn_norm.weight f32 128,1,1,1
+L354 blk.16.ffn_gate_inp_q8 q8_0 128,8,1,1
+L355 blk.16.exp_probs_b.bias f32 8,1,1,1
+L356 blk.16.ffn_post_conv.weight f32 4,128,1,1
+L357 blk.17.attn_res_query.weight f32 128,3,1,1
+L358 blk.17.attn_qkv_norm f32 128,3,1,1
+L359 blk.17.attn_q_clip.weight f32 32,4,1,1
+L360 blk.17.attn_rel_clip.weight f32 16,4,1,1
+L361 blk.17.attn_rel_bias.weight f32 16,1024,1,1
+L362 cache.k.17 q8_0 32,2048,2,1
+L363 cache.v.17 q8_0 32,2048,2,1
+L364 blk.17.wk_dyn q8_0 128,72,1,1
+L365 blk.17.attn_k_conv.weight f32 4,64,1,1
+L366 cache.conv.17 f32 3,384,1,1
+L367 blk.17.wv_dyn q8_0 128,72,1,1
+L368 blk.17.attn_v_conv.weight f32 4,64,1,1
+L369 blk.17.attn_post_conv.weight f32 4,128,1,1
+L370 blk.17.ffn_res_query.weight f32 128,1,1,1
+L371 blk.17.ffn_norm.weight f32 128,1,1,1
+L372 blk.17.ffn_gate_inp_q8 q8_0 128,8,1,1
+L373 blk.17.exp_probs_b.bias f32 8,1,1,1
+L374 blk.17.ffn_post_conv.weight f32 4,128,1,1
+L375 blk.6.loop_msg_query.weight f32 128,4,1,1
+L376 loop.0.ctrl_gf_qkv q8_0 64,256,3,1
+L377 loop.0.ctrl_down_qkv q8_0 256,64,3,1
+L378 cache.k.24 q8_0 32,2568,2,1
+L379 cache.v.24 q8_0 32,2568,2,1
+L380 blk.6.attn_k.weight q8_0 128,64,1,1
+L381 blk.6.attn_v.weight q8_0 128,64,1,1
+L382 cache.conv.24 f32 3,384,1,1
+L383 loop.0.ctrl_gf.ffn q8_0 64,256,1,1
+L384 loop.0.ctrl_down_f16.ffn q8_0 256,64,1,1
+L385 blk.7.loop_msg_query.weight f32 128,4,1,1
+L386 loop.1.ctrl_gf_qkv q8_0 64,256,3,1
+L387 loop.1.ctrl_down_qkv q8_0 256,64,3,1
+L388 cache.k.25 q8_0 32,2568,2,1
+L389 cache.v.25 q8_0 32,2568,2,1
+L390 blk.7.attn_k.weight q8_0 128,64,1,1
+L391 blk.7.attn_v.weight q8_0 128,64,1,1
+L392 cache.conv.25 f32 3,384,1,1
+L393 loop.1.ctrl_gf.ffn q8_0 64,256,1,1
+L394 loop.1.ctrl_down_f16.ffn q8_0 256,64,1,1
+L395 blk.8.loop_msg_query.weight f32 128,4,1,1
+L396 loop.2.ctrl_gf_qkv q8_0 64,256,3,1
+L397 loop.2.ctrl_down_qkv q8_0 256,64,3,1
+L398 cache.k.26 q8_0 32,2568,2,1
+L399 cache.v.26 q8_0 32,2568,2,1
+L400 blk.8.attn_k.weight q8_0 128,64,1,1
+L401 blk.8.attn_v.weight q8_0 128,64,1,1
+L402 cache.conv.26 f32 3,384,1,1
+L403 loop.2.ctrl_gf.ffn q8_0 64,256,1,1
+L404 loop.2.ctrl_down_f16.ffn q8_0 256,64,1,1
+L405 blk.9.loop_msg_query.weight f32 128,4,1,1
+L406 loop.3.ctrl_gf_qkv q8_0 64,256,3,1
+L407 loop.3.ctrl_down_qkv q8_0 256,64,3,1
+L408 cache.k.27 q8_0 32,2568,2,1
+L409 cache.v.27 q8_0 32,2568,2,1
+L410 blk.9.attn_k.weight q8_0 128,64,1,1
+L411 blk.9.attn_v.weight q8_0 128,64,1,1
+L412 cache.conv.27 f32 3,384,1,1
+L413 loop.3.ctrl_gf.ffn q8_0 64,256,1,1
+L414 loop.3.ctrl_down_f16.ffn q8_0 256,64,1,1
+L415 blk.10.loop_msg_query.weight f32 128,4,1,1
+L416 loop.4.ctrl_gf_qkv q8_0 64,256,3,1
+L417 loop.4.ctrl_down_qkv q8_0 256,64,3,1
+L418 cache.k.28 q8_0 32,2568,2,1
+L419 cache.v.28 q8_0 32,2568,2,1
+L420 blk.10.attn_k.weight q8_0 128,64,1,1
+L421 blk.10.attn_v.weight q8_0 128,64,1,1
+L422 cache.conv.28 f32 3,384,1,1
+L423 loop.4.ctrl_gf.ffn q8_0 64,256,1,1
+L424 loop.4.ctrl_down_f16.ffn q8_0 256,64,1,1
+L425 blk.16.wqgrs q8_0 128,324,1,1
+L426 blk.15.wqgrs q8_0 128,324,1,1
+L427 blk.14.wqgrs q8_0 128,324,1,1
+L428 blk.13.wqgrs q8_0 128,324,1,1
+L429 blk.12.wqgrs q8_0 128,324,1,1
+L430 blk.11.loop_msg_query.weight f32 128,4,1,1
+L431 loop.5.ctrl_gf_qkv q8_0 64,256,3,1
+L432 loop.5.ctrl_down_qkv q8_0 256,64,3,1
+L433 cache.k.29 q8_0 32,2048,2,1
+L434 cache.v.29 q8_0 32,2048,2,1
+L435 cache.conv.29 f32 3,384,1,1
+L436 loop.5.ctrl_gf.ffn q8_0 64,256,1,1
+L437 loop.5.ctrl_down_f16.ffn q8_0 256,64,1,1
+L438 blk.12.loop_msg_query.weight f32 128,4,1,1
+L439 loop.6.ctrl_gf_qkv q8_0 64,256,3,1
+L440 loop.6.ctrl_down_qkv q8_0 256,64,3,1
+L441 cache.k.30 q8_0 32,2568,2,1
+L442 cache.v.30 q8_0 32,2568,2,1
+L443 blk.12.attn_k.weight q8_0 128,64,1,1
+L444 blk.12.attn_v.weight q8_0 128,64,1,1
+L445 cache.conv.30 f32 3,384,1,1
+L446 loop.6.ctrl_gf.ffn q8_0 64,256,1,1
+L447 loop.6.ctrl_down_f16.ffn q8_0 256,64,1,1
+L448 blk.13.loop_msg_query.weight f32 128,4,1,1
+L449 loop.7.ctrl_gf_qkv q8_0 64,256,3,1
+L450 loop.7.ctrl_down_qkv q8_0 256,64,3,1
+L451 cache.k.31 q8_0 32,2568,2,1
+L452 cache.v.31 q8_0 32,2568,2,1
+L453 blk.13.attn_k.weight q8_0 128,64,1,1
+L454 blk.13.attn_v.weight q8_0 128,64,1,1
+L455 cache.conv.31 f32 3,384,1,1
+L456 loop.7.ctrl_gf.ffn q8_0 64,256,1,1
+L457 loop.7.ctrl_down_f16.ffn q8_0 256,64,1,1
+L458 blk.14.loop_msg_query.weight f32 128,4,1,1
+L459 loop.8.ctrl_gf_qkv q8_0 64,256,3,1
+L460 loop.8.ctrl_down_qkv q8_0 256,64,3,1
+L461 cache.k.32 q8_0 32,2568,2,1
+L462 cache.v.32 q8_0 32,2568,2,1
+L463 blk.14.attn_k.weight q8_0 128,64,1,1
+L464 blk.14.attn_v.weight q8_0 128,64,1,1
+L465 cache.conv.32 f32 3,384,1,1
+L466 loop.8.ctrl_gf.ffn q8_0 64,256,1,1
+L467 loop.8.ctrl_down_f16.ffn q8_0 256,64,1,1
+L468 blk.15.loop_msg_query.weight f32 128,4,1,1
+L469 loop.9.ctrl_gf_qkv q8_0 64,256,3,1
+L470 loop.9.ctrl_down_qkv q8_0 256,64,3,1
+L471 cache.k.33 q8_0 32,2568,2,1
+L472 cache.v.33 q8_0 32,2568,2,1
+L473 blk.15.attn_k.weight q8_0 128,64,1,1
+L474 blk.15.attn_v.weight q8_0 128,64,1,1
+L475 cache.conv.33 f32 3,384,1,1
+L476 loop.9.ctrl_gf.ffn q8_0 64,256,1,1
+L477 loop.9.ctrl_down_f16.ffn q8_0 256,64,1,1
+L478 blk.16.loop_msg_query.weight f32 128,4,1,1
+L479 loop.10.ctrl_gf_qkv q8_0 64,256,3,1
+L480 loop.10.ctrl_down_qkv q8_0 256,64,3,1
+L481 cache.k.34 q8_0 32,2568,2,1
+L482 cache.v.34 q8_0 32,2568,2,1
+L483 blk.16.attn_k.weight q8_0 128,64,1,1
+L484 blk.16.attn_v.weight q8_0 128,64,1,1
+L485 cache.conv.34 f32 3,384,1,1
+L486 loop.10.ctrl_gf.ffn q8_0 64,256,1,1
+L487 loop.10.ctrl_down_f16.ffn q8_0 256,64,1,1
+L488 blk.17.loop_msg_query.weight f32 128,4,1,1
+L489 loop.11.ctrl_gf_qkv q8_0 64,256,3,1
+L490 loop.11.ctrl_down_qkv q8_0 256,64,3,1
+L491 cache.k.35 q8_0 32,2048,2,1
+L492 cache.v.35 q8_0 32,2048,2,1
+L493 cache.conv.35 f32 3,384,1,1
+L494 loop.11.ctrl_gf.ffn q8_0 64,256,1,1
+L495 loop.11.ctrl_down_f16.ffn q8_0 256,64,1,1
+L496 cache.k.36 q8_0 32,2568,2,1
+L497 cache.v.36 q8_0 32,2568,2,1
+L498 cache.conv.36 f32 3,384,1,1
+L499 cache.k.37 q8_0 32,2568,2,1
+L500 cache.v.37 q8_0 32,2568,2,1
+L501 cache.conv.37 f32 3,384,1,1
+L502 cache.k.38 q8_0 32,2568,2,1
+L503 cache.v.38 q8_0 32,2568,2,1
+L504 cache.conv.38 f32 3,384,1,1
+L505 cache.k.39 q8_0 32,2568,2,1
+L506 cache.v.39 q8_0 32,2568,2,1
+L507 cache.conv.39 f32 3,384,1,1
+L508 cache.k.40 q8_0 32,2568,2,1
+L509 cache.v.40 q8_0 32,2568,2,1
+L510 cache.conv.40 f32 3,384,1,1
+L511 cache.k.41 q8_0 32,2048,2,1
+L512 cache.v.41 q8_0 32,2048,2,1
+L513 cache.conv.41 f32 3,384,1,1
+L514 cache.k.42 q8_0 32,2568,2,1
+L515 cache.v.42 q8_0 32,2568,2,1
+L516 cache.conv.42 f32 3,384,1,1
+L517 cache.k.43 q8_0 32,2568,2,1
+L518 cache.v.43 q8_0 32,2568,2,1
+L519 cache.conv.43 f32 3,384,1,1
+L520 cache.k.44 q8_0 32,2568,2,1
+L521 cache.v.44 q8_0 32,2568,2,1
+L522 cache.conv.44 f32 3,384,1,1
+L523 cache.k.45 q8_0 32,2568,2,1
+L524 cache.v.45 q8_0 32,2568,2,1
+L525 cache.conv.45 f32 3,384,1,1
+L526 cache.k.46 q8_0 32,2568,2,1
+L527 cache.v.46 q8_0 32,2568,2,1
+L528 cache.conv.46 f32 3,384,1,1
+L529 blk.23.ffn_down_exps.weight iq4_nl 64,128,8,1
+L530 blk.23.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L531 blk.23.attn_output.weight q8_0 128,128,1,1
+L532 blk.23.wqgrs q8_0 128,324,1,1
+L533 blk.22.ffn_down_exps.weight iq4_nl 64,128,8,1
+L534 blk.22.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L535 blk.22.attn_output.weight q8_0 128,128,1,1
+L536 blk.22.wqkvgrs q8_0 128,452,1,1
+L537 blk.21.ffn_down_exps.weight iq4_nl 64,128,8,1
+L538 blk.21.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L539 blk.21.attn_output.weight q8_0 128,128,1,1
+L540 blk.21.wqkvgrs q8_0 128,452,1,1
+L541 blk.20.ffn_down_exps.weight iq4_nl 64,128,8,1
+L542 blk.20.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L543 blk.20.attn_output.weight q8_0 128,128,1,1
+L544 blk.20.wqkvgrs q8_0 128,452,1,1
+L545 blk.19.ffn_down_exps.weight iq4_nl 64,128,8,1
+L546 blk.19.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L547 blk.19.attn_output.weight q8_0 128,128,1,1
+L548 blk.19.wqkvgrs q8_0 128,452,1,1
+L549 blk.18.ffn_down_exps.weight iq4_nl 64,128,8,1
+L550 blk.18.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
+L551 blk.18.attn_output.weight q8_0 128,128,1,1
+L552 blk.18.wqkvgrs q8_0 128,452,1,1
+L553 cache.k.47 q8_0 32,2048,2,1
+L554 cache.v.47 q8_0 32,2048,2,1
+L555 cache.conv.47 f32 3,384,1,1
+L556 blk.18.attn_res_query.weight f32 128,1,1,1
+L557 blk.18.attn_norm.weight f32 128,1,1,1
+L558 blk.18.attn_q_clip.weight f32 32,4,1,1
+L559 blk.18.attn_rel_clip.weight f32 16,4,1,1
+L560 blk.18.attn_rel_bias.weight f32 16,1024,1,1
+L561 cache.k.18 q8_0 32,2568,2,1
+L562 cache.v.18 q8_0 32,2568,2,1
+L563 blk.18.attn_k_conv.weight f32 4,64,1,1
+L564 blk.18.attn_v_conv.weight f32 4,64,1,1
+L565 cache.conv.18 f32 3,384,1,1
+L566 blk.18.attn_post_conv.weight f32 4,128,1,1
+L567 blk.18.ffn_res_query.weight f32 128,1,1,1
+L568 blk.18.ffn_norm.weight f32 128,1,1,1
+L569 blk.18.ffn_gate_inp_q8 q8_0 128,8,1,1
+L570 blk.18.exp_probs_b.bias f32 8,1,1,1
+L571 blk.18.ffn_post_conv.weight f32 4,128,1,1
+L572 blk.19.attn_res_query.weight f32 128,1,1,1
+L573 blk.19.attn_norm.weight f32 128,1,1,1
+L574 blk.19.attn_q_clip.weight f32 32,4,1,1
+L575 blk.19.attn_rel_clip.weight f32 16,4,1,1
+L576 blk.19.attn_rel_bias.weight f32 16,1024,1,1
+L577 cache.k.19 q8_0 32,2568,2,1
+L578 cache.v.19 q8_0 32,2568,2,1
+L579 blk.19.attn_k_conv.weight f32 4,64,1,1
+L580 blk.19.attn_v_conv.weight f32 4,64,1,1
+L581 cache.conv.19 f32 3,384,1,1
+L582 blk.19.attn_post_conv.weight f32 4,128,1,1
+L583 blk.19.ffn_res_query.weight f32 128,1,1,1
+L584 blk.19.ffn_norm.weight f32 128,1,1,1
+L585 blk.19.ffn_gate_inp_q8 q8_0 128,8,1,1
+L586 blk.19.exp_probs_b.bias f32 8,1,1,1
+L587 blk.19.ffn_post_conv.weight f32 4,128,1,1
+L588 blk.20.attn_res_query.weight f32 128,1,1,1
+L589 blk.20.attn_norm.weight f32 128,1,1,1
+L590 blk.20.attn_q_clip.weight f32 32,4,1,1
+L591 blk.20.attn_rel_clip.weight f32 16,4,1,1
+L592 blk.20.attn_rel_bias.weight f32 16,1024,1,1
+L593 cache.k.20 q8_0 32,2568,2,1
+L594 cache.v.20 q8_0 32,2568,2,1
+L595 blk.20.attn_k_conv.weight f32 4,64,1,1
+L596 blk.20.attn_v_conv.weight f32 4,64,1,1
+L597 cache.conv.20 f32 3,384,1,1
+L598 blk.20.attn_post_conv.weight f32 4,128,1,1
+L599 blk.20.ffn_res_query.weight f32 128,1,1,1
+L600 blk.20.ffn_norm.weight f32 128,1,1,1
+L601 blk.20.ffn_gate_inp_q8 q8_0 128,8,1,1
+L602 blk.20.exp_probs_b.bias f32 8,1,1,1
+L603 blk.20.ffn_post_conv.weight f32 4,128,1,1
+L604 blk.21.attn_res_query.weight f32 128,1,1,1
+L605 blk.21.attn_norm.weight f32 128,1,1,1
+L606 blk.21.attn_q_clip.weight f32 32,4,1,1
+L607 blk.21.attn_rel_clip.weight f32 16,4,1,1
+L608 blk.21.attn_rel_bias.weight f32 16,1024,1,1
+L609 cache.k.21 q8_0 32,2568,2,1
+L610 cache.v.21 q8_0 32,2568,2,1
+L611 blk.21.attn_k_conv.weight f32 4,64,1,1
+L612 blk.21.attn_v_conv.weight f32 4,64,1,1
+L613 cache.conv.21 f32 3,384,1,1
+L614 blk.21.attn_post_conv.weight f32 4,128,1,1
+L615 blk.21.ffn_res_query.weight f32 128,1,1,1
+L616 blk.21.ffn_norm.weight f32 128,1,1,1
+L617 blk.21.ffn_gate_inp_q8 q8_0 128,8,1,1
+L618 blk.21.exp_probs_b.bias f32 8,1,1,1
+L619 blk.21.ffn_post_conv.weight f32 4,128,1,1
+L620 blk.22.attn_res_query.weight f32 128,1,1,1
+L621 blk.22.attn_norm.weight f32 128,1,1,1
+L622 blk.22.attn_q_clip.weight f32 32,4,1,1
+L623 blk.22.attn_rel_clip.weight f32 16,4,1,1
+L624 blk.22.attn_rel_bias.weight f32 16,1024,1,1
+L625 cache.k.22 q8_0 32,2568,2,1
+L626 cache.v.22 q8_0 32,2568,2,1
+L627 blk.22.attn_k_conv.weight f32 4,64,1,1
+L628 blk.22.attn_v_conv.weight f32 4,64,1,1
+L629 cache.conv.22 f32 3,384,1,1
+L630 blk.22.attn_post_conv.weight f32 4,128,1,1
+L631 blk.22.ffn_res_query.weight f32 128,1,1,1
+L632 blk.22.ffn_norm.weight f32 128,1,1,1
+L633 blk.22.ffn_gate_inp_q8 q8_0 128,8,1,1
+L634 blk.22.exp_probs_b.bias f32 8,1,1,1
+L635 blk.22.ffn_post_conv.weight f32 4,128,1,1
+L636 blk.23.attn_res_query.weight f32 128,3,1,1
+L637 blk.23.attn_qkv_norm f32 128,3,1,1
+L638 blk.23.attn_q_clip.weight f32 32,4,1,1
+L639 blk.23.attn_rel_clip.weight f32 16,4,1,1
+L640 blk.23.attn_rel_bias.weight f32 16,1024,1,1
+L641 cache.k.23 q8_0 32,2048,2,1
+L642 cache.v.23 q8_0 32,2048,2,1
+L643 blk.23.wk_dyn q8_0 128,72,1,1
+L644 blk.23.attn_k_conv.weight f32 4,64,1,1
+L645 cache.conv.23 f32 3,384,1,1
+L646 blk.23.wv_dyn q8_0 128,72,1,1
+L647 blk.23.attn_v_conv.weight f32 4,64,1,1
+L648 blk.23.attn_post_conv.weight f32 4,128,1,1
+L649 blk.23.ffn_res_query.weight f32 128,1,1,1
+L650 blk.23.ffn_norm.weight f32 128,1,1,1
+L651 blk.23.ffn_gate_inp_q8 q8_0 128,8,1,1
+L652 blk.23.exp_probs_b.bias f32 8,1,1,1
+L653 blk.23.ffn_post_conv.weight f32 4,128,1,1
+L654 output_res_query.weight f32 128,1,1,1
+L655 output_norm.weight f32 128,1,1,1
+L656 output.weight q8_0 128,1088,1,1
+N0 GET_ROWS p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L20,L21
+N1 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N0,L22
+N2 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1 src=N1
+N3 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N2,L23
+N4 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N3 src=N3
+N5 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L19,N4
+N6 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N5 src=N5
+N7 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N5 src=N5
+N8 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N5 src=N5
+N9 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N6,L24,N7,L25,-,L26,N8
+N10 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N9 src=N9
+N11 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N9 src=N9
+N12 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N5 src=N5
+N13 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N5 src=N5
+N14 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N12,N13,L30,L31,L32,L32,L27,L28,L33
+N15 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N5 src=N5
+N16 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N10,L27,L28,N11,L29,N14,N14,N15
+N17 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L18,N16
+N18 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N17,L34,L32,L32
+N19 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N18,L35,L36,N2
+N20 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N19 src=N19
+N21 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L37,N19
+N22 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N21,-,L38
+N23 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N22 src=N22
+N24 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L17,N20,N23
+N25 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N24
+N26 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L16,N25,N23
+N27 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N22 src=N22
+N28 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N26,N27,N23
+N29 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N28,L39,L32,L32,-,N18
+N30 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N29,L40,L41,N2
+N31 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L15,N30
+N32 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N31 src=N31
+N33 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N31 src=N31
+N34 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N31 src=N31
+N35 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N32,L42,N33,L43,-,L44,N34
+N36 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N35 src=N35
+N37 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N35 src=N35
+N38 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N31 src=N31
+N39 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N31 src=N31
+N40 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N38,N39,L47,L48,L49,L49,L45,L46,L33
+N41 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N31 src=N31
+N42 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N36,L45,L46,N37,L29,N40,N40,N41
+N43 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L14,N42
+N44 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N43,L50,L49,L49,-,N29
+N45 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N44,L51,L52,N2
+N46 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N45 src=N45
+N47 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L53,N45
+N48 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N47,-,L54
+N49 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N48 src=N48
+N50 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L13,N46,N49
+N51 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N50
+N52 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L12,N51,N49
+N53 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N48 src=N48
+N54 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N52,N53,N49
+N55 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N54,L55,L49,L49,-,N44
+N56 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N55,L56,L57,N2
+N57 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L11,N56
+N58 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N57 src=N57
+N59 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N57 src=N57
+N60 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N57 src=N57
+N61 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N58,L58,N59,L59,-,L60,N60
+N62 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N61 src=N61
+N63 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N61 src=N61
+N64 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N57 src=N57
+N65 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N57 src=N57
+N66 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N64,N65,L63,L64,L65,L65,L61,L62,L33
+N67 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N57 src=N57
+N68 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N62,L61,L62,N63,L29,N66,N66,N67
+N69 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L10,N68
+N70 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N69,L66,L65,L65,-,N55
+N71 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N70,L67,L68,N2
+N72 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N71 src=N71
+N73 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L69,N71
+N74 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N73,-,L70
+N75 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N74 src=N74
+N76 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L9,N72,N75
+N77 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N76
+N78 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L8,N77,N75
+N79 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N74 src=N74
+N80 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N78,N79,N75
+N81 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N80,L71,L65,L65,-,N70
+N82 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N81,L72,L73,N2
+N83 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L7,N82
+N84 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N83 src=N83
+N85 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N83 src=N83
+N86 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N83 src=N83
+N87 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N84,L74,N85,L75,-,L76,N86
+N88 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N87 src=N87
+N89 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N87 src=N87
+N90 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N83 src=N83
+N91 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N83 src=N83
+N92 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N90,N91,L79,L80,L81,L81,L77,L78,L33
+N93 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N83 src=N83
+N94 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N88,L77,L78,N89,L29,N92,N92,N93
+N95 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L6,N94
+N96 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N95,L82,L81,L81,-,N81
+N97 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N96,L83,L84,N2
+N98 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N97 src=N97
+N99 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L85,N97
+N100 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N99,-,L86
+N101 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N100 src=N100
+N102 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L5,N98,N101
+N103 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N102
+N104 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L4,N103,N101
+N105 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N100 src=N100
+N106 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N104,N105,N101
+N107 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N106,L87,L81,L81,-,N96
+N108 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N107,L88,L89,N2
+N109 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L3,N108
+N110 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N109 src=N109
+N111 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N109 src=N109
+N112 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N109 src=N109
+N113 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N110,L90,N111,L91,-,L92,N112
+N114 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N113 src=N113
+N115 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N113 src=N113
+N116 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N109 src=N109
+N117 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N109 src=N109
+N118 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N116,N117,L95,L96,L97,L97,L93,L94,L33
+N119 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N109 src=N109
+N120 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N114,L93,L94,N115,L29,N118,N118,N119
+N121 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L2,N120
+N122 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N121,L98,L97,L97,-,N107
+N123 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N122,L99,L100,N2
+N124 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N123 src=N123
+N125 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L101,N123
+N126 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N125,-,L102
+N127 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N126 src=N126
+N128 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L1,N124,N127
+N129 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N128
+N130 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L0,N129,N127
+N131 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N126 src=N126
+N132 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N130,N131,N127
+N133 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N132,L103,L97,L97,-,N122
+N134 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N133 src=N133
+N135 INKLING2_OP p=00000000.00000001.00000003.358637bd f32 ne=128,3,4,1 nb=4,512,1536,6144 offs=0 vs=- src=N133,L128,L129,N2
+N136 VIEW p=- f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=0 vs=N135 src=N135
+N137 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L127,N136
+N138 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N137 src=N137
+N139 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N137 src=N137
+N140 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N137 src=N137
+N141 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd.00002000.3dcccccd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N138,L130,N139,L131,L33,L132,N140
+N142 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N141 src=N141
+N143 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N141 src=N141
+N144 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=512 vs=N135 src=N135
+N145 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L135,N144
+N146 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N145 src=N145
+N147 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N145 src=N145
+N148 INKLING2_OP p=00000016.00000000.00000020.00000002.00000000.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N146,L136,L137,L137,N147,L133,L33
+N149 VIEW p=00000400 f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=1024 vs=N135 src=N135
+N150 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L138,N149
+N151 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N150 src=N150
+N152 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N150 src=N150
+N153 INKLING2_OP p=00000016.00000040.00000020.00000002.00000001.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N151,L139,L137,L137,N152,L134,L33
+N154 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N137 src=N137
+N155 INKLING2_OP p=00000007.00000000.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N142,L133,L134,N143,L29,N148,N153,N154
+N156 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L126,N155
+N157 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N156,L140,L137,L137,-,N133
+N158 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N157,L141,L142,N2
+N159 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N158 src=N158
+N160 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L143,N158
+N161 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N160,-,L144
+N162 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N161 src=N161
+N163 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L125,N159,N162
+N164 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N163
+N165 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L124,N164,N162
+N166 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N161 src=N161
+N167 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N165,N166,N162
+N168 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N167,L145,L137,L137,-,N157
+N169 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N168,L146,-,N2
+N170 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N168,L146,L180,N2
+N171 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L179,N170
+N172 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N171 src=N171
+N173 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N171 src=N171
+N174 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N171 src=N171
+N175 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N172,L181,N173,L182,-,L183,N174
+N176 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N175 src=N175
+N177 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N175 src=N175
+N178 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N171 src=N171
+N179 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N171 src=N171
+N180 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N178,N179,L186,L187,L188,L188,L184,L185,L33
+N181 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N171 src=N171
+N182 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N176,L184,L185,N177,L29,N180,N180,N181
+N183 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L122,N182
+N184 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N183,L189,L188,L188
+N185 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N184,L190,L191,N2,N168
+N186 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N185 src=N185
+N187 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L192,N185
+N188 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N187,-,L193
+N189 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N188 src=N188
+N190 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L121,N186,N189
+N191 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N190
+N192 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L120,N191,N189
+N193 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N188 src=N188
+N194 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N192,N193,N189
+N195 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N194,L194,L188,L188,-,N184
+N196 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N195,L195,L196,N2,N168
+N197 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L178,N196
+N198 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N197 src=N197
+N199 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N197 src=N197
+N200 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N197 src=N197
+N201 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N198,L197,N199,L198,-,L199,N200
+N202 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N201 src=N201
+N203 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N201 src=N201
+N204 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N197 src=N197
+N205 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N197 src=N197
+N206 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N204,N205,L202,L203,L204,L204,L200,L201,L33
+N207 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N197 src=N197
+N208 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N202,L200,L201,N203,L29,N206,N206,N207
+N209 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L118,N208
+N210 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N209,L205,L204,L204,-,N195
+N211 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N210,L206,L207,N2,N168
+N212 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N211 src=N211
+N213 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L208,N211
+N214 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N213,-,L209
+N215 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N214 src=N214
+N216 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L117,N212,N215
+N217 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N216
+N218 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L116,N217,N215
+N219 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N214 src=N214
+N220 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N218,N219,N215
+N221 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N220,L210,L204,L204,-,N210
+N222 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N221,L211,L212,N2,N168
+N223 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L177,N222
+N224 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N223 src=N223
+N225 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N223 src=N223
+N226 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N223 src=N223
+N227 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N224,L213,N225,L214,-,L215,N226
+N228 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N227 src=N227
+N229 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N227 src=N227
+N230 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N223 src=N223
+N231 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N223 src=N223
+N232 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N230,N231,L218,L219,L220,L220,L216,L217,L33
+N233 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N223 src=N223
+N234 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N228,L216,L217,N229,L29,N232,N232,N233
+N235 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L114,N234
+N236 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N235,L221,L220,L220,-,N221
+N237 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N236,L222,L223,N2,N168
+N238 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N237 src=N237
+N239 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L224,N237
+N240 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N239,-,L225
+N241 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N240 src=N240
+N242 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L113,N238,N241
+N243 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N242
+N244 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L112,N243,N241
+N245 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N240 src=N240
+N246 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N244,N245,N241
+N247 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N246,L226,L220,L220,-,N236
+N248 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N247,L227,L228,N2,N168
+N249 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L176,N248
+N250 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N249 src=N249
+N251 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N249 src=N249
+N252 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N249 src=N249
+N253 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N250,L229,N251,L230,-,L231,N252
+N254 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N253 src=N253
+N255 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N253 src=N253
+N256 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N249 src=N249
+N257 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N249 src=N249
+N258 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N256,N257,L234,L235,L236,L236,L232,L233,L33
+N259 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N249 src=N249
+N260 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N254,L232,L233,N255,L29,N258,N258,N259
+N261 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L110,N260
+N262 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N261,L237,L236,L236,-,N247
+N263 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N262,L238,L239,N2,N168
+N264 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N263 src=N263
+N265 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L240,N263
+N266 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N265,-,L241
+N267 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N266 src=N266
+N268 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L109,N264,N267
+N269 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N268
+N270 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L108,N269,N267
+N271 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N266 src=N266
+N272 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N270,N271,N267
+N273 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N272,L242,L236,L236,-,N262
+N274 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N273,L243,L244,N2,N168
+N275 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L175,N274
+N276 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N275 src=N275
+N277 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N275 src=N275
+N278 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N275 src=N275
+N279 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N276,L245,N277,L246,-,L247,N278
+N280 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N279 src=N279
+N281 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N279 src=N279
+N282 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N275 src=N275
+N283 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N275 src=N275
+N284 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N282,N283,L250,L251,L252,L252,L248,L249,L33
+N285 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N275 src=N275
+N286 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N280,L248,L249,N281,L29,N284,N284,N285
+N287 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L106,N286
+N288 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N287,L253,L252,L252,-,N273
+N289 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N288,L254,L255,N2,N168
+N290 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N289 src=N289
+N291 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L256,N289
+N292 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N291,-,L257
+N293 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N292 src=N292
+N294 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L105,N290,N293
+N295 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N294
+N296 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L104,N295,N293
+N297 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N292 src=N292
+N298 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N296,N297,N293
+N299 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N298,L258,L252,L252,-,N288
+N300 INKLING2_OP p=00000000.00000002.00000003.358637bd f32 ne=128,3,4,1 nb=4,512,1536,6144 offs=0 vs=- src=N299,L259,L260,N2,N168
+N301 VIEW p=- f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=0 vs=N300 src=N300
+N302 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L174,N301
+N303 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N302 src=N302
+N304 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N302 src=N302
+N305 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N302 src=N302
+N306 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd.00002000.3dcccccd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N303,L261,N304,L262,L33,L263,N305
+N307 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N306 src=N306
+N308 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N306 src=N306
+N309 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=512 vs=N300 src=N300
+N310 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L266,N309
+N311 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N310 src=N310
+N312 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N310 src=N310
+N313 INKLING2_OP p=00000016.00000000.00000020.00000002.00000000.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N311,L267,L268,L268,N312,L264,L33
+N314 VIEW p=00000400 f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=1024 vs=N300 src=N300
+N315 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L269,N314
+N316 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N315 src=N315
+N317 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N315 src=N315
+N318 INKLING2_OP p=00000016.00000040.00000020.00000002.00000001.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N316,L270,L268,L268,N317,L265,L33
+N319 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N302 src=N302
+N320 INKLING2_OP p=00000007.00000000.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N307,L264,L265,N308,L29,N313,N318,N319
+N321 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L173,N320
+N322 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N321,L271,L268,L268,-,N299
+N323 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N322,L272,L273,N2,N168
+N324 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N323 src=N323
+N325 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L274,N323
+N326 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N325,-,L275
+N327 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N326 src=N326
+N328 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L172,N324,N327
+N329 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N328
+N330 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L171,N329,N327
+N331 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N326 src=N326
+N332 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N330,N331,N327
+N333 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N332,L276,L268,L268,-,N322
+N334 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N333,L277,L278,N2,N168
+N335 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L170,N334
+N336 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N335 src=N335
+N337 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N335 src=N335
+N338 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N335 src=N335
+N339 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N336,L279,N337,L280,-,L281,N338
+N340 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N339 src=N339
+N341 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N339 src=N339
+N342 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N335 src=N335
+N343 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N335 src=N335
+N344 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N342,N343,L284,L285,L286,L286,L282,L283,L33
+N345 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N335 src=N335
+N346 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N340,L282,L283,N341,L29,N344,N344,N345
+N347 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L169,N346
+N348 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N347,L287,L286,L286
+N349 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N348,L288,L289,N2,N168,N333
+N350 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N349 src=N349
+N351 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L290,N349
+N352 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N351,-,L291
+N353 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N352 src=N352
+N354 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L168,N350,N353
+N355 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N354
+N356 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L167,N355,N353
+N357 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N352 src=N352
+N358 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N356,N357,N353
+N359 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N358,L292,L286,L286,-,N348
+N360 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N359,L293,L294,N2,N168,N333
+N361 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L166,N360
+N362 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N361 src=N361
+N363 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N361 src=N361
+N364 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N361 src=N361
+N365 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N362,L295,N363,L296,-,L297,N364
+N366 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N365 src=N365
+N367 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N365 src=N365
+N368 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N361 src=N361
+N369 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N361 src=N361
+N370 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N368,N369,L300,L301,L302,L302,L298,L299,L33
+N371 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N361 src=N361
+N372 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N366,L298,L299,N367,L29,N370,N370,N371
+N373 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L165,N372
+N374 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N373,L303,L302,L302,-,N359
+N375 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N374,L304,L305,N2,N168,N333
+N376 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N375 src=N375
+N377 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L306,N375
+N378 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N377,-,L307
+N379 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N378 src=N378
+N380 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L164,N376,N379
+N381 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N380
+N382 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L163,N381,N379
+N383 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N378 src=N378
+N384 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N382,N383,N379
+N385 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N384,L308,L302,L302,-,N374
+N386 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N385,L309,L310,N2,N168,N333
+N387 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L162,N386
+N388 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N387 src=N387
+N389 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N387 src=N387
+N390 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N387 src=N387
+N391 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N388,L311,N389,L312,-,L313,N390
+N392 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N391 src=N391
+N393 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N391 src=N391
+N394 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N387 src=N387
+N395 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N387 src=N387
+N396 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N394,N395,L316,L317,L318,L318,L314,L315,L33
+N397 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N387 src=N387
+N398 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N392,L314,L315,N393,L29,N396,N396,N397
+N399 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L161,N398
+N400 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N399,L319,L318,L318,-,N385
+N401 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N400,L320,L321,N2,N168,N333
+N402 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N401 src=N401
+N403 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L322,N401
+N404 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N403,-,L323
+N405 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N404 src=N404
+N406 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L160,N402,N405
+N407 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N406
+N408 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L159,N407,N405
+N409 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N404 src=N404
+N410 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N408,N409,N405
+N411 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N410,L324,L318,L318,-,N400
+N412 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N411,L325,L326,N2,N168,N333
+N413 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L158,N412
+N414 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N413 src=N413
+N415 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N413 src=N413
+N416 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N413 src=N413
+N417 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N414,L327,N415,L328,-,L329,N416
+N418 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N417 src=N417
+N419 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N417 src=N417
+N420 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N413 src=N413
+N421 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N413 src=N413
+N422 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N420,N421,L332,L333,L334,L334,L330,L331,L33
+N423 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N413 src=N413
+N424 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N418,L330,L331,N419,L29,N422,N422,N423
+N425 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L157,N424
+N426 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N425,L335,L334,L334,-,N411
+N427 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N426,L336,L337,N2,N168,N333
+N428 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N427 src=N427
+N429 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L338,N427
+N430 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N429,-,L339
+N431 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N430 src=N430
+N432 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L156,N428,N431
+N433 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N432
+N434 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L155,N433,N431
+N435 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N430 src=N430
+N436 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N434,N435,N431
+N437 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N436,L340,L334,L334,-,N426
+N438 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N437,L341,L342,N2,N168,N333
+N439 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L154,N438
+N440 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N439 src=N439
+N441 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N439 src=N439
+N442 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N439 src=N439
+N443 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N440,L343,N441,L344,-,L345,N442
+N444 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N443 src=N443
+N445 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N443 src=N443
+N446 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N439 src=N439
+N447 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N439 src=N439
+N448 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N446,N447,L348,L349,L350,L350,L346,L347,L33
+N449 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N439 src=N439
+N450 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N444,L346,L347,N445,L29,N448,N448,N449
+N451 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L153,N450
+N452 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N451,L351,L350,L350,-,N437
+N453 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N452,L352,L353,N2,N168,N333
+N454 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N453 src=N453
+N455 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L354,N453
+N456 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N455,-,L355
+N457 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N456 src=N456
+N458 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L152,N454,N457
+N459 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N458
+N460 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L151,N459,N457
+N461 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N456 src=N456
+N462 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N460,N461,N457
+N463 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N462,L356,L350,L350,-,N452
+N464 INKLING2_OP p=00000000.00000003.00000003.358637bd f32 ne=128,3,4,1 nb=4,512,1536,6144 offs=0 vs=- src=N463,L357,L358,N2,N168,N333
+N465 VIEW p=- f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=0 vs=N464 src=N464
+N466 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L150,N465
+N467 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N466 src=N466
+N468 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N466 src=N466
+N469 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N466 src=N466
+N470 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd.00002000.3dcccccd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N467,L359,N468,L360,L33,L361,N469
+N471 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N470 src=N470
+N472 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N470 src=N470
+N473 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=512 vs=N464 src=N464
+N474 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L364,N473
+N475 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N474 src=N474
+N476 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N474 src=N474
+N477 INKLING2_OP p=00000016.00000000.00000020.00000002.00000000.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N475,L365,L366,L366,N476,L362,L33
+N478 VIEW p=00000400 f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=1024 vs=N464 src=N464
+N479 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L367,N478
+N480 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N479 src=N479
+N481 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N479 src=N479
+N482 INKLING2_OP p=00000016.00000040.00000020.00000002.00000001.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N480,L368,L366,L366,N481,L363,L33
+N483 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N466 src=N466
+N484 INKLING2_OP p=00000007.00000000.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N471,L362,L363,N472,L29,N477,N482,N483
+N485 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L149,N484
+N486 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N485,L369,L366,L366,-,N463
+N487 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N486,L370,L371,N2,N168,N333
+N488 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N487 src=N487
+N489 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L372,N487
+N490 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N489,-,L373
+N491 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N490 src=N490
+N492 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L148,N488,N491
+N493 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N492
+N494 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L147,N493,N491
+N495 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N490 src=N490
+N496 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N494,N495,N491
+N497 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N496,L374,L366,L366,-,N486
+N498 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L375,-,N333
+N499 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N498 src=N498
+N500 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N498 src=N499
+N501 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N169,N500,L377
+N502 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N169,N500,L376,N501
+N503 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N502,L180
+N504 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N503 src=N503
+N505 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L123,N504
+N506 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N505 src=N505
+N507 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N505 src=N505
+N508 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N505 src=N505
+N509 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N506,L181,N507,L182,-,L183,N508
+N510 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N509 src=N509
+N511 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N509 src=N509
+N512 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N503 src=N503
+N513 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L380,N512
+N514 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N503 src=N503
+N515 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L381,N514
+N516 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N513,N515,L186,L187,L382,L382,L378,L379,L33
+N517 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N505 src=N505
+N518 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N510,L378,L379,N511,L29,N516,N516,N517
+N519 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L122,N518
+N520 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N519,L189,L382,L382
+N521 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N520,L190,-,N2,N168
+N522 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N498 src=N498
+N523 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N521,N522,L384
+N524 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N521,N522,L383,N523
+N525 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N524,L191
+N526 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N525 src=N525
+N527 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N525 src=N526
+N528 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L192,N526
+N529 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N528,-,L193
+N530 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N529 src=N529
+N531 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L121,N527,N530
+N532 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N531
+N533 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L120,N532,N530
+N534 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N529 src=N529
+N535 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N533,N534,N530
+N536 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N535,L194,L382,L382,-,N520
+N537 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N536,L195,-,N2,N168
+N538 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L385,-,N333
+N539 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N538 src=N538
+N540 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N538 src=N539
+N541 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N537,N540,L387
+N542 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N537,N540,L386,N541
+N543 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N542,L196
+N544 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N543 src=N543
+N545 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L119,N544
+N546 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N545 src=N545
+N547 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N545 src=N545
+N548 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N545 src=N545
+N549 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N546,L197,N547,L198,-,L199,N548
+N550 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N549 src=N549
+N551 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N549 src=N549
+N552 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N543 src=N543
+N553 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L390,N552
+N554 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N543 src=N543
+N555 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L391,N554
+N556 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N553,N555,L202,L203,L392,L392,L388,L389,L33
+N557 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N545 src=N545
+N558 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N550,L388,L389,N551,L29,N556,N556,N557
+N559 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L118,N558
+N560 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N559,L205,L392,L392,-,N536
+N561 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N560,L206,-,N2,N168
+N562 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N538 src=N538
+N563 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N561,N562,L394
+N564 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N561,N562,L393,N563
+N565 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N564,L207
+N566 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N565 src=N565
+N567 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N565 src=N566
+N568 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L208,N566
+N569 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N568,-,L209
+N570 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N569 src=N569
+N571 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L117,N567,N570
+N572 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N571
+N573 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L116,N572,N570
+N574 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N569 src=N569
+N575 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N573,N574,N570
+N576 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N575,L210,L392,L392,-,N560
+N577 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N576,L211,-,N2,N168
+N578 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L395,-,N333
+N579 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N578 src=N578
+N580 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N578 src=N579
+N581 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N577,N580,L397
+N582 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N577,N580,L396,N581
+N583 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N582,L212
+N584 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N583 src=N583
+N585 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L115,N584
+N586 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N585 src=N585
+N587 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N585 src=N585
+N588 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N585 src=N585
+N589 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N586,L213,N587,L214,-,L215,N588
+N590 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N589 src=N589
+N591 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N589 src=N589
+N592 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N583 src=N583
+N593 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L400,N592
+N594 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N583 src=N583
+N595 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L401,N594
+N596 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N593,N595,L218,L219,L402,L402,L398,L399,L33
+N597 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N585 src=N585
+N598 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N590,L398,L399,N591,L29,N596,N596,N597
+N599 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L114,N598
+N600 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N599,L221,L402,L402,-,N576
+N601 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N600,L222,-,N2,N168
+N602 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N578 src=N578
+N603 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N601,N602,L404
+N604 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N601,N602,L403,N603
+N605 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N604,L223
+N606 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N605 src=N605
+N607 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N605 src=N606
+N608 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L224,N606
+N609 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N608,-,L225
+N610 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N609 src=N609
+N611 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L113,N607,N610
+N612 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N611
+N613 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L112,N612,N610
+N614 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N609 src=N609
+N615 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N613,N614,N610
+N616 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N615,L226,L402,L402,-,N600
+N617 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N616,L227,-,N2,N168
+N618 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L405,-,N333
+N619 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N618 src=N618
+N620 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N618 src=N619
+N621 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N617,N620,L407
+N622 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N617,N620,L406,N621
+N623 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N622,L228
+N624 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N623 src=N623
+N625 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L111,N624
+N626 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N625 src=N625
+N627 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N625 src=N625
+N628 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N625 src=N625
+N629 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N626,L229,N627,L230,-,L231,N628
+N630 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N629 src=N629
+N631 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N629 src=N629
+N632 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N623 src=N623
+N633 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L410,N632
+N634 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N623 src=N623
+N635 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L411,N634
+N636 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N633,N635,L234,L235,L412,L412,L408,L409,L33
+N637 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N625 src=N625
+N638 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N630,L408,L409,N631,L29,N636,N636,N637
+N639 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L110,N638
+N640 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N639,L237,L412,L412,-,N616
+N641 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N640,L238,-,N2,N168
+N642 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N618 src=N618
+N643 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N641,N642,L414
+N644 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N641,N642,L413,N643
+N645 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N644,L239
+N646 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N645 src=N645
+N647 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N645 src=N646
+N648 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L240,N646
+N649 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N648,-,L241
+N650 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N649 src=N649
+N651 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L109,N647,N650
+N652 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N651
+N653 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L108,N652,N650
+N654 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N649 src=N649
+N655 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N653,N654,N650
+N656 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N655,L242,L412,L412,-,N640
+N657 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N656,L243,-,N2,N168
+N658 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L415,-,N333
+N659 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N658 src=N658
+N660 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N658 src=N659
+N661 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N657,N660,L417
+N662 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N657,N660,L416,N661
+N663 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N662,L244
+N664 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N663 src=N663
+N665 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L107,N664
+N666 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N665 src=N665
+N667 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N665 src=N665
+N668 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N665 src=N665
+N669 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N666,L245,N667,L246,-,L247,N668
+N670 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N669 src=N669
+N671 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N669 src=N669
+N672 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N663 src=N663
+N673 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L420,N672
+N674 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N663 src=N663
+N675 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L421,N674
+N676 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N673,N675,L250,L251,L422,L422,L418,L419,L33
+N677 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N665 src=N665
+N678 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N670,L418,L419,N671,L29,N676,N676,N677
+N679 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L106,N678
+N680 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N679,L253,L422,L422,-,N656
+N681 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N680,L254,-,N2,N168
+N682 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N658 src=N658
+N683 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N681,N682,L424
+N684 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N681,N682,L423,N683
+N685 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N684,L255
+N686 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N685 src=N685
+N687 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N685 src=N686
+N688 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L256,N686
+N689 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N688,-,L257
+N690 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N689 src=N689
+N691 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L105,N687,N690
+N692 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N691
+N693 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L104,N692,N690
+N694 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N689 src=N689
+N695 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N693,N694,N690
+N696 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N695,L258,L422,L422,-,N680
+N697 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N696 src=N696
+N698 CONCAT p=00000001 f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=N134,N697
+N699 INKLING2_OP p=00000000.00000001.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N168,L146,-,N2
+N700 INKLING2_OP p=00000000.00000002.00000003.358637bd f32 ne=128,3,4,1 nb=4,512,1536,6144 offs=0 vs=- src=N696,L259,-,N2,N168
+N701 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,1536,512,6144 offs=0 vs=N700 src=N700
+N702 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L430,-,N333
+N703 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N702 src=N702
+N704 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N702 src=N703
+N705 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N701,N704,L432
+N706 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N701,N704,L431,N705
+N707 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N706,L260
+N708 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N707 src=N707
+N709 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L174,N708
+N710 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N709 src=N709
+N711 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N709 src=N709
+N712 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N709 src=N709
+N713 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd.00002000.3dcccccd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N710,L261,N711,L262,L33,L263,N712
+N714 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N713 src=N713
+N715 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N713 src=N713
+N716 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N707 src=N707
+N717 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L266,N716
+N718 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N717 src=N717
+N719 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N717 src=N717
+N720 INKLING2_OP p=00000016.00000000.00000020.00000002.00000000.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N718,L267,L435,L435,N719,L433,L33
+N721 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N707 src=N707
+N722 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L269,N721
+N723 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N722 src=N722
+N724 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N722 src=N722
+N725 INKLING2_OP p=00000016.00000040.00000020.00000002.00000001.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N723,L270,L435,L435,N724,L434,L33
+N726 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N709 src=N709
+N727 INKLING2_OP p=00000007.00000000.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N714,L433,L434,N715,L29,N720,N725,N726
+N728 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L173,N727
+N729 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N728,L271,L435,L435,-,N696
+N730 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N729,L272,-,N2,N168
+N731 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N702 src=N702
+N732 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N730,N731,L437
+N733 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N730,N731,L436,N732
+N734 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N733,L273
+N735 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N734 src=N734
+N736 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N734 src=N735
+N737 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L274,N735
+N738 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N737,-,L275
+N739 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N738 src=N738
+N740 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L172,N736,N739
+N741 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N740
+N742 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L171,N741,N739
+N743 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N738 src=N738
+N744 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N742,N743,N739
+N745 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N744,L276,L435,L435,-,N729
+N746 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N745,L277,-,N2,N168
+N747 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L438,-,N333
+N748 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N747 src=N747
+N749 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N747 src=N748
+N750 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N746,N749,L440
+N751 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N746,N749,L439,N750
+N752 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N751,L278
+N753 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N752 src=N752
+N754 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L429,N753
+N755 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N754 src=N754
+N756 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N754 src=N754
+N757 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N754 src=N754
+N758 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N755,L279,N756,L280,-,L281,N757
+N759 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N758 src=N758
+N760 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N758 src=N758
+N761 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N752 src=N752
+N762 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L443,N761
+N763 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N752 src=N752
+N764 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L444,N763
+N765 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N762,N764,L284,L285,L445,L445,L441,L442,L33
+N766 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N754 src=N754
+N767 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N759,L441,L442,N760,L29,N765,N765,N766
+N768 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L169,N767
+N769 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N768,L287,L445,L445
+N770 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N769,L288,-,N2,N168,N745
+N771 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N747 src=N747
+N772 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N770,N771,L447
+N773 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N770,N771,L446,N772
+N774 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N773,L289
+N775 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N774 src=N774
+N776 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N774 src=N775
+N777 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L290,N775
+N778 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N777,-,L291
+N779 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N778 src=N778
+N780 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L168,N776,N779
+N781 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N780
+N782 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L167,N781,N779
+N783 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N778 src=N778
+N784 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N782,N783,N779
+N785 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N784,L292,L445,L445,-,N769
+N786 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N785,L293,-,N2,N168,N745
+N787 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L448,-,N333
+N788 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N787 src=N787
+N789 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N787 src=N788
+N790 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N786,N789,L450
+N791 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N786,N789,L449,N790
+N792 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N791,L294
+N793 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N792 src=N792
+N794 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L428,N793
+N795 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N794 src=N794
+N796 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N794 src=N794
+N797 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N794 src=N794
+N798 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N795,L295,N796,L296,-,L297,N797
+N799 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N798 src=N798
+N800 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N798 src=N798
+N801 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N792 src=N792
+N802 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L453,N801
+N803 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N792 src=N792
+N804 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L454,N803
+N805 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N802,N804,L300,L301,L455,L455,L451,L452,L33
+N806 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N794 src=N794
+N807 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N799,L451,L452,N800,L29,N805,N805,N806
+N808 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L165,N807
+N809 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N808,L303,L455,L455,-,N785
+N810 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N809,L304,-,N2,N168,N745
+N811 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N787 src=N787
+N812 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N810,N811,L457
+N813 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N810,N811,L456,N812
+N814 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N813,L305
+N815 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N814 src=N814
+N816 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N814 src=N815
+N817 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L306,N815
+N818 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N817,-,L307
+N819 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N818 src=N818
+N820 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L164,N816,N819
+N821 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N820
+N822 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L163,N821,N819
+N823 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N818 src=N818
+N824 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N822,N823,N819
+N825 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N824,L308,L455,L455,-,N809
+N826 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N825,L309,-,N2,N168,N745
+N827 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L458,-,N333
+N828 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N827 src=N827
+N829 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N827 src=N828
+N830 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N826,N829,L460
+N831 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N826,N829,L459,N830
+N832 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N831,L310
+N833 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N832 src=N832
+N834 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L427,N833
+N835 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N834 src=N834
+N836 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N834 src=N834
+N837 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N834 src=N834
+N838 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N835,L311,N836,L312,-,L313,N837
+N839 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N838 src=N838
+N840 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N838 src=N838
+N841 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N832 src=N832
+N842 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L463,N841
+N843 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N832 src=N832
+N844 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L464,N843
+N845 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N842,N844,L316,L317,L465,L465,L461,L462,L33
+N846 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N834 src=N834
+N847 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N839,L461,L462,N840,L29,N845,N845,N846
+N848 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L161,N847
+N849 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N848,L319,L465,L465,-,N825
+N850 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N849,L320,-,N2,N168,N745
+N851 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N827 src=N827
+N852 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N850,N851,L467
+N853 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N850,N851,L466,N852
+N854 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N853,L321
+N855 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N854 src=N854
+N856 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N854 src=N855
+N857 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L322,N855
+N858 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N857,-,L323
+N859 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N858 src=N858
+N860 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L160,N856,N859
+N861 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N860
+N862 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L159,N861,N859
+N863 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N858 src=N858
+N864 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N862,N863,N859
+N865 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N864,L324,L465,L465,-,N849
+N866 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N865,L325,-,N2,N168,N745
+N867 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L468,-,N333
+N868 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N867 src=N867
+N869 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N867 src=N868
+N870 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N866,N869,L470
+N871 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N866,N869,L469,N870
+N872 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N871,L326
+N873 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N872 src=N872
+N874 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L426,N873
+N875 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N874 src=N874
+N876 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N874 src=N874
+N877 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N874 src=N874
+N878 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N875,L327,N876,L328,-,L329,N877
+N879 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N878 src=N878
+N880 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N878 src=N878
+N881 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N872 src=N872
+N882 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L473,N881
+N883 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N872 src=N872
+N884 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L474,N883
+N885 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N882,N884,L332,L333,L475,L475,L471,L472,L33
+N886 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N874 src=N874
+N887 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N879,L471,L472,N880,L29,N885,N885,N886
+N888 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L157,N887
+N889 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N888,L335,L475,L475,-,N865
+N890 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N889,L336,-,N2,N168,N745
+N891 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N867 src=N867
+N892 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N890,N891,L477
+N893 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N890,N891,L476,N892
+N894 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N893,L337
+N895 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N894 src=N894
+N896 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N894 src=N895
+N897 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L338,N895
+N898 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N897,-,L339
+N899 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N898 src=N898
+N900 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L156,N896,N899
+N901 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N900
+N902 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L155,N901,N899
+N903 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N898 src=N898
+N904 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N902,N903,N899
+N905 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N904,L340,L475,L475,-,N889
+N906 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N905,L341,-,N2,N168,N745
+N907 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L478,-,N333
+N908 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N907 src=N907
+N909 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N907 src=N908
+N910 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N906,N909,L480
+N911 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N906,N909,L479,N910
+N912 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N911,L342
+N913 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N912 src=N912
+N914 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L425,N913
+N915 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N914 src=N914
+N916 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N914 src=N914
+N917 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N914 src=N914
+N918 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N915,L343,N916,L344,-,L345,N917
+N919 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N918 src=N918
+N920 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N918 src=N918
+N921 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N912 src=N912
+N922 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L483,N921
+N923 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N912 src=N912
+N924 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L484,N923
+N925 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N922,N924,L348,L349,L485,L485,L481,L482,L33
+N926 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N914 src=N914
+N927 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N919,L481,L482,N920,L29,N925,N925,N926
+N928 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L153,N927
+N929 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N928,L351,L485,L485,-,N905
+N930 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N929,L352,-,N2,N168,N745
+N931 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N907 src=N907
+N932 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N930,N931,L487
+N933 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N930,N931,L486,N932
+N934 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N933,L353
+N935 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N934 src=N934
+N936 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N934 src=N935
+N937 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L354,N935
+N938 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N937,-,L355
+N939 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N938 src=N938
+N940 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L152,N936,N939
+N941 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N940
+N942 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L151,N941,N939
+N943 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N938 src=N938
+N944 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N942,N943,N939
+N945 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N944,L356,L485,L485,-,N929
+N946 INKLING2_OP p=00000000.00000003.00000003.358637bd f32 ne=128,3,4,1 nb=4,512,1536,6144 offs=0 vs=- src=N945,L357,-,N2,N168,N745
+N947 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,1536,512,6144 offs=0 vs=N946 src=N946
+N948 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N497,L488,-,N333
+N949 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N948 src=N948
+N950 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N948 src=N949
+N951 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N947,N950,L490
+N952 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N947,N950,L489,N951
+N953 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N952,L358
+N954 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N953 src=N953
+N955 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L150,N954
+N956 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N955 src=N955
+N957 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N955 src=N955
+N958 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N955 src=N955
+N959 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd.00002000.3dcccccd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N956,L359,N957,L360,L33,L361,N958
+N960 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N959 src=N959
+N961 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N959 src=N959
+N962 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N953 src=N953
+N963 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L364,N962
+N964 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N963 src=N963
+N965 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N963 src=N963
+N966 INKLING2_OP p=00000016.00000000.00000020.00000002.00000000.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N964,L365,L493,L493,N965,L491,L33
+N967 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N953 src=N953
+N968 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L367,N967
+N969 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N968 src=N968
+N970 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N968 src=N968
+N971 INKLING2_OP p=00000016.00000040.00000020.00000002.00000001.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N969,L368,L493,L493,N970,L492,L33
+N972 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N955 src=N955
+N973 INKLING2_OP p=00000007.00000000.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N960,L491,L492,N961,L29,N966,N971,N972
+N974 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L149,N973
+N975 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N974,L369,L493,L493,-,N945
+N976 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N975,L370,-,N2,N168,N745
+N977 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N948 src=N948
+N978 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N976,N977,L495
+N979 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N976,N977,L494,N978
+N980 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N979,L371
+N981 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N980 src=N980
+N982 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N980 src=N981
+N983 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L372,N981
+N984 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N983,-,L373
+N985 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N984 src=N984
+N986 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L148,N982,N985
+N987 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N986
+N988 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L147,N987,N985
+N989 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N984 src=N984
+N990 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N988,N989,N985
+N991 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N990,L374,L493,L493,-,N975
+N992 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L375,-,N745
+N993 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N992 src=N992
+N994 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N992 src=N993
+N995 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N699,N994,L377
+N996 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N699,N994,L376,N995
+N997 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N996,L180
+N998 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N997 src=N997
+N999 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L123,N998
+N1000 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N999 src=N999
+N1001 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N999 src=N999
+N1002 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N999 src=N999
+N1003 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1000,L181,N1001,L182,-,L183,N1002
+N1004 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1003 src=N1003
+N1005 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1003 src=N1003
+N1006 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N997 src=N997
+N1007 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L380,N1006
+N1008 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N997 src=N997
+N1009 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L381,N1008
+N1010 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1007,N1009,L186,L187,L498,L498,L496,L497,L33
+N1011 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N999 src=N999
+N1012 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1004,L496,L497,N1005,L29,N1010,N1010,N1011
+N1013 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L122,N1012
+N1014 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1013,L189,L498,L498
+N1015 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1014,L190,-,N2,N168
+N1016 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N992 src=N992
+N1017 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1015,N1016,L384
+N1018 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1015,N1016,L383,N1017
+N1019 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1018,L191
+N1020 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1019 src=N1019
+N1021 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1019 src=N1020
+N1022 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L192,N1020
+N1023 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1022,-,L193
+N1024 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1023 src=N1023
+N1025 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L121,N1021,N1024
+N1026 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1025
+N1027 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L120,N1026,N1024
+N1028 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1023 src=N1023
+N1029 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1027,N1028,N1024
+N1030 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1029,L194,L498,L498,-,N1014
+N1031 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1030,L195,-,N2,N168
+N1032 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L385,-,N745
+N1033 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1032 src=N1032
+N1034 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1032 src=N1033
+N1035 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1031,N1034,L387
+N1036 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1031,N1034,L386,N1035
+N1037 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1036,L196
+N1038 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1037 src=N1037
+N1039 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L119,N1038
+N1040 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1039 src=N1039
+N1041 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1039 src=N1039
+N1042 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1039 src=N1039
+N1043 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1040,L197,N1041,L198,-,L199,N1042
+N1044 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1043 src=N1043
+N1045 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1043 src=N1043
+N1046 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1037 src=N1037
+N1047 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L390,N1046
+N1048 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1037 src=N1037
+N1049 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L391,N1048
+N1050 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1047,N1049,L202,L203,L501,L501,L499,L500,L33
+N1051 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1039 src=N1039
+N1052 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1044,L499,L500,N1045,L29,N1050,N1050,N1051
+N1053 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L118,N1052
+N1054 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1053,L205,L501,L501,-,N1030
+N1055 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1054,L206,-,N2,N168
+N1056 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1032 src=N1032
+N1057 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1055,N1056,L394
+N1058 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1055,N1056,L393,N1057
+N1059 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1058,L207
+N1060 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1059 src=N1059
+N1061 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1059 src=N1060
+N1062 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L208,N1060
+N1063 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1062,-,L209
+N1064 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1063 src=N1063
+N1065 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L117,N1061,N1064
+N1066 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1065
+N1067 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L116,N1066,N1064
+N1068 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1063 src=N1063
+N1069 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1067,N1068,N1064
+N1070 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1069,L210,L501,L501,-,N1054
+N1071 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1070,L211,-,N2,N168
+N1072 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L395,-,N745
+N1073 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1072 src=N1072
+N1074 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1072 src=N1073
+N1075 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1071,N1074,L397
+N1076 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1071,N1074,L396,N1075
+N1077 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1076,L212
+N1078 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1077 src=N1077
+N1079 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L115,N1078
+N1080 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1079 src=N1079
+N1081 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1079 src=N1079
+N1082 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1079 src=N1079
+N1083 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1080,L213,N1081,L214,-,L215,N1082
+N1084 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1083 src=N1083
+N1085 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1083 src=N1083
+N1086 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1077 src=N1077
+N1087 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L400,N1086
+N1088 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1077 src=N1077
+N1089 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L401,N1088
+N1090 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1087,N1089,L218,L219,L504,L504,L502,L503,L33
+N1091 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1079 src=N1079
+N1092 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1084,L502,L503,N1085,L29,N1090,N1090,N1091
+N1093 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L114,N1092
+N1094 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1093,L221,L504,L504,-,N1070
+N1095 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1094,L222,-,N2,N168
+N1096 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1072 src=N1072
+N1097 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1095,N1096,L404
+N1098 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1095,N1096,L403,N1097
+N1099 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1098,L223
+N1100 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1099 src=N1099
+N1101 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1099 src=N1100
+N1102 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L224,N1100
+N1103 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1102,-,L225
+N1104 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1103 src=N1103
+N1105 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L113,N1101,N1104
+N1106 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1105
+N1107 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L112,N1106,N1104
+N1108 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1103 src=N1103
+N1109 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1107,N1108,N1104
+N1110 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1109,L226,L504,L504,-,N1094
+N1111 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1110,L227,-,N2,N168
+N1112 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L405,-,N745
+N1113 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1112 src=N1112
+N1114 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1112 src=N1113
+N1115 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1111,N1114,L407
+N1116 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1111,N1114,L406,N1115
+N1117 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1116,L228
+N1118 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1117 src=N1117
+N1119 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L111,N1118
+N1120 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1119 src=N1119
+N1121 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1119 src=N1119
+N1122 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1119 src=N1119
+N1123 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1120,L229,N1121,L230,-,L231,N1122
+N1124 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1123 src=N1123
+N1125 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1123 src=N1123
+N1126 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1117 src=N1117
+N1127 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L410,N1126
+N1128 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1117 src=N1117
+N1129 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L411,N1128
+N1130 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1127,N1129,L234,L235,L507,L507,L505,L506,L33
+N1131 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1119 src=N1119
+N1132 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1124,L505,L506,N1125,L29,N1130,N1130,N1131
+N1133 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L110,N1132
+N1134 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1133,L237,L507,L507,-,N1110
+N1135 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1134,L238,-,N2,N168
+N1136 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1112 src=N1112
+N1137 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1135,N1136,L414
+N1138 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1135,N1136,L413,N1137
+N1139 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1138,L239
+N1140 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1139 src=N1139
+N1141 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1139 src=N1140
+N1142 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L240,N1140
+N1143 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1142,-,L241
+N1144 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1143 src=N1143
+N1145 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L109,N1141,N1144
+N1146 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1145
+N1147 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L108,N1146,N1144
+N1148 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1143 src=N1143
+N1149 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1147,N1148,N1144
+N1150 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1149,L242,L507,L507,-,N1134
+N1151 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1150,L243,-,N2,N168
+N1152 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L415,-,N745
+N1153 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1152 src=N1152
+N1154 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1152 src=N1153
+N1155 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1151,N1154,L417
+N1156 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1151,N1154,L416,N1155
+N1157 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1156,L244
+N1158 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1157 src=N1157
+N1159 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L107,N1158
+N1160 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1159 src=N1159
+N1161 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1159 src=N1159
+N1162 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1159 src=N1159
+N1163 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1160,L245,N1161,L246,-,L247,N1162
+N1164 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1163 src=N1163
+N1165 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1163 src=N1163
+N1166 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1157 src=N1157
+N1167 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L420,N1166
+N1168 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1157 src=N1157
+N1169 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L421,N1168
+N1170 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1167,N1169,L250,L251,L510,L510,L508,L509,L33
+N1171 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1159 src=N1159
+N1172 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1164,L508,L509,N1165,L29,N1170,N1170,N1171
+N1173 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L106,N1172
+N1174 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1173,L253,L510,L510,-,N1150
+N1175 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1174,L254,-,N2,N168
+N1176 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1152 src=N1152
+N1177 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1175,N1176,L424
+N1178 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1175,N1176,L423,N1177
+N1179 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1178,L255
+N1180 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1179 src=N1179
+N1181 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1179 src=N1180
+N1182 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L256,N1180
+N1183 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1182,-,L257
+N1184 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1183 src=N1183
+N1185 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L105,N1181,N1184
+N1186 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1185
+N1187 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L104,N1186,N1184
+N1188 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1183 src=N1183
+N1189 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1187,N1188,N1184
+N1190 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1189,L258,L510,L510,-,N1174
+N1191 INKLING2_OP p=00000000.00000002.00000003.358637bd f32 ne=128,3,4,1 nb=4,512,1536,6144 offs=0 vs=- src=N1190,L259,-,N2,N168
+N1192 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,1536,512,6144 offs=0 vs=N1191 src=N1191
+N1193 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L430,-,N745
+N1194 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1193 src=N1193
+N1195 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1193 src=N1194
+N1196 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1192,N1195,L432
+N1197 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1192,N1195,L431,N1196
+N1198 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1197,L260
+N1199 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1198 src=N1198
+N1200 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L174,N1199
+N1201 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1200 src=N1200
+N1202 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1200 src=N1200
+N1203 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1200 src=N1200
+N1204 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd.00002000.3dcccccd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1201,L261,N1202,L262,L33,L263,N1203
+N1205 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1204 src=N1204
+N1206 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1204 src=N1204
+N1207 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1198 src=N1198
+N1208 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L266,N1207
+N1209 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N1208 src=N1208
+N1210 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N1208 src=N1208
+N1211 INKLING2_OP p=00000016.00000000.00000020.00000002.00000000.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1209,L267,L513,L513,N1210,L511,L33
+N1212 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1198 src=N1198
+N1213 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L269,N1212
+N1214 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N1213 src=N1213
+N1215 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N1213 src=N1213
+N1216 INKLING2_OP p=00000016.00000040.00000020.00000002.00000001.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1214,L270,L513,L513,N1215,L512,L33
+N1217 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1200 src=N1200
+N1218 INKLING2_OP p=00000007.00000000.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1205,L511,L512,N1206,L29,N1211,N1216,N1217
+N1219 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L173,N1218
+N1220 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1219,L271,L513,L513,-,N1190
+N1221 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1220,L272,-,N2,N168
+N1222 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1193 src=N1193
+N1223 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1221,N1222,L437
+N1224 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1221,N1222,L436,N1223
+N1225 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1224,L273
+N1226 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1225 src=N1225
+N1227 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1225 src=N1226
+N1228 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L274,N1226
+N1229 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1228,-,L275
+N1230 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1229 src=N1229
+N1231 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L172,N1227,N1230
+N1232 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1231
+N1233 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L171,N1232,N1230
+N1234 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1229 src=N1229
+N1235 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1233,N1234,N1230
+N1236 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1235,L276,L513,L513,-,N1220
+N1237 INKLING2_OP p=00000000.00000002.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1236,L277,-,N2,N168
+N1238 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L438,-,N745
+N1239 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1238 src=N1238
+N1240 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1238 src=N1239
+N1241 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1237,N1240,L440
+N1242 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1237,N1240,L439,N1241
+N1243 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1242,L278
+N1244 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1243 src=N1243
+N1245 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L429,N1244
+N1246 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1245 src=N1245
+N1247 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1245 src=N1245
+N1248 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1245 src=N1245
+N1249 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1246,L279,N1247,L280,-,L281,N1248
+N1250 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1249 src=N1249
+N1251 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1249 src=N1249
+N1252 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1243 src=N1243
+N1253 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L443,N1252
+N1254 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1243 src=N1243
+N1255 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L444,N1254
+N1256 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1253,N1255,L284,L285,L516,L516,L514,L515,L33
+N1257 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1245 src=N1245
+N1258 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1250,L514,L515,N1251,L29,N1256,N1256,N1257
+N1259 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L169,N1258
+N1260 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1259,L287,L516,L516
+N1261 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1260,L288,-,N2,N168,N1236
+N1262 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1238 src=N1238
+N1263 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1261,N1262,L447
+N1264 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1261,N1262,L446,N1263
+N1265 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1264,L289
+N1266 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1265 src=N1265
+N1267 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1265 src=N1266
+N1268 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L290,N1266
+N1269 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1268,-,L291
+N1270 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1269 src=N1269
+N1271 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L168,N1267,N1270
+N1272 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1271
+N1273 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L167,N1272,N1270
+N1274 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1269 src=N1269
+N1275 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1273,N1274,N1270
+N1276 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1275,L292,L516,L516,-,N1260
+N1277 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1276,L293,-,N2,N168,N1236
+N1278 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L448,-,N745
+N1279 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1278 src=N1278
+N1280 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1278 src=N1279
+N1281 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1277,N1280,L450
+N1282 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1277,N1280,L449,N1281
+N1283 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1282,L294
+N1284 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1283 src=N1283
+N1285 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L428,N1284
+N1286 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1285 src=N1285
+N1287 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1285 src=N1285
+N1288 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1285 src=N1285
+N1289 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1286,L295,N1287,L296,-,L297,N1288
+N1290 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1289 src=N1289
+N1291 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1289 src=N1289
+N1292 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1283 src=N1283
+N1293 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L453,N1292
+N1294 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1283 src=N1283
+N1295 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L454,N1294
+N1296 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1293,N1295,L300,L301,L519,L519,L517,L518,L33
+N1297 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1285 src=N1285
+N1298 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1290,L517,L518,N1291,L29,N1296,N1296,N1297
+N1299 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L165,N1298
+N1300 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1299,L303,L519,L519,-,N1276
+N1301 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1300,L304,-,N2,N168,N1236
+N1302 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1278 src=N1278
+N1303 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1301,N1302,L457
+N1304 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1301,N1302,L456,N1303
+N1305 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1304,L305
+N1306 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1305 src=N1305
+N1307 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1305 src=N1306
+N1308 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L306,N1306
+N1309 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1308,-,L307
+N1310 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1309 src=N1309
+N1311 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L164,N1307,N1310
+N1312 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1311
+N1313 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L163,N1312,N1310
+N1314 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1309 src=N1309
+N1315 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1313,N1314,N1310
+N1316 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1315,L308,L519,L519,-,N1300
+N1317 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1316,L309,-,N2,N168,N1236
+N1318 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L458,-,N745
+N1319 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1318 src=N1318
+N1320 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1318 src=N1319
+N1321 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1317,N1320,L460
+N1322 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1317,N1320,L459,N1321
+N1323 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1322,L310
+N1324 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1323 src=N1323
+N1325 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L427,N1324
+N1326 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1325 src=N1325
+N1327 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1325 src=N1325
+N1328 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1325 src=N1325
+N1329 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1326,L311,N1327,L312,-,L313,N1328
+N1330 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1329 src=N1329
+N1331 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1329 src=N1329
+N1332 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1323 src=N1323
+N1333 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L463,N1332
+N1334 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1323 src=N1323
+N1335 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L464,N1334
+N1336 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1333,N1335,L316,L317,L522,L522,L520,L521,L33
+N1337 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1325 src=N1325
+N1338 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1330,L520,L521,N1331,L29,N1336,N1336,N1337
+N1339 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L161,N1338
+N1340 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1339,L319,L522,L522,-,N1316
+N1341 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1340,L320,-,N2,N168,N1236
+N1342 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1318 src=N1318
+N1343 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1341,N1342,L467
+N1344 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1341,N1342,L466,N1343
+N1345 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1344,L321
+N1346 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1345 src=N1345
+N1347 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1345 src=N1346
+N1348 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L322,N1346
+N1349 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1348,-,L323
+N1350 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1349 src=N1349
+N1351 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L160,N1347,N1350
+N1352 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1351
+N1353 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L159,N1352,N1350
+N1354 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1349 src=N1349
+N1355 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1353,N1354,N1350
+N1356 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1355,L324,L522,L522,-,N1340
+N1357 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1356,L325,-,N2,N168,N1236
+N1358 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L468,-,N745
+N1359 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1358 src=N1358
+N1360 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1358 src=N1359
+N1361 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1357,N1360,L470
+N1362 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1357,N1360,L469,N1361
+N1363 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1362,L326
+N1364 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1363 src=N1363
+N1365 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L426,N1364
+N1366 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1365 src=N1365
+N1367 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1365 src=N1365
+N1368 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1365 src=N1365
+N1369 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1366,L327,N1367,L328,-,L329,N1368
+N1370 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1369 src=N1369
+N1371 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1369 src=N1369
+N1372 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1363 src=N1363
+N1373 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L473,N1372
+N1374 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1363 src=N1363
+N1375 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L474,N1374
+N1376 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1373,N1375,L332,L333,L525,L525,L523,L524,L33
+N1377 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1365 src=N1365
+N1378 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1370,L523,L524,N1371,L29,N1376,N1376,N1377
+N1379 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L157,N1378
+N1380 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1379,L335,L525,L525,-,N1356
+N1381 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1380,L336,-,N2,N168,N1236
+N1382 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1358 src=N1358
+N1383 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1381,N1382,L477
+N1384 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1381,N1382,L476,N1383
+N1385 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1384,L337
+N1386 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1385 src=N1385
+N1387 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1385 src=N1386
+N1388 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L338,N1386
+N1389 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1388,-,L339
+N1390 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1389 src=N1389
+N1391 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L156,N1387,N1390
+N1392 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1391
+N1393 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L155,N1392,N1390
+N1394 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1389 src=N1389
+N1395 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1393,N1394,N1390
+N1396 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1395,L340,L525,L525,-,N1380
+N1397 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1396,L341,-,N2,N168,N1236
+N1398 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L478,-,N745
+N1399 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1398 src=N1398
+N1400 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1398 src=N1399
+N1401 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1397,N1400,L480
+N1402 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1397,N1400,L479,N1401
+N1403 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1402,L342
+N1404 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1403 src=N1403
+N1405 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L425,N1404
+N1406 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1405 src=N1405
+N1407 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1405 src=N1405
+N1408 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1405 src=N1405
+N1409 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1406,L343,N1407,L344,-,L345,N1408
+N1410 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1409 src=N1409
+N1411 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1409 src=N1409
+N1412 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1403 src=N1403
+N1413 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L483,N1412
+N1414 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1403 src=N1403
+N1415 MUL_MAT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=L484,N1414
+N1416 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1413,N1415,L348,L349,L528,L528,L526,L527,L33
+N1417 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1405 src=N1405
+N1418 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1410,L526,L527,N1411,L29,N1416,N1416,N1417
+N1419 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L153,N1418
+N1420 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1419,L351,L528,L528,-,N1396
+N1421 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1420,L352,-,N2,N168,N1236
+N1422 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1398 src=N1398
+N1423 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1421,N1422,L487
+N1424 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1421,N1422,L486,N1423
+N1425 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1424,L353
+N1426 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1425 src=N1425
+N1427 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1425 src=N1426
+N1428 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L354,N1426
+N1429 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1428,-,L355
+N1430 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1429 src=N1429
+N1431 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L152,N1427,N1430
+N1432 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1431
+N1433 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L151,N1432,N1430
+N1434 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1429 src=N1429
+N1435 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1433,N1434,N1430
+N1436 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1435,L356,L528,L528,-,N1420
+N1437 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1436 src=N1436
+N1438 INKLING2_OP p=00000000.00000003.00000003.358637bd f32 ne=128,3,4,1 nb=4,512,1536,6144 offs=0 vs=- src=N1436,L357,-,N2,N168,N1236
+N1439 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,1536,512,6144 offs=0 vs=N1438 src=N1438
+N1440 INKLING2_OP p=00000000.00000001.00000004.358637bd f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N991,L488,-,N745
+N1441 VIEW p=- f32 ne=128,3,4,1 nb=4,512,2048,8192 offs=0 vs=N1440 src=N1440
+N1442 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=128,4,3,1 nb=4,2048,512,8192 offs=0 vs=N1440 src=N1441
+N1443 INKLING2_OP p=00000019.358637bd f32 ne=64,4,3,1 nb=4,256,1024,3072 offs=0 vs=- src=N1439,N1442,L490
+N1444 INKLING2_OP p=00000021 f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1439,N1442,L489,N1443
+N1445 INKLING2_OP p=00000022.358637bd f32 ne=128,4,3,1 nb=4,512,2048,6144 offs=0 vs=- src=N1444,L358
+N1446 VIEW p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1445 src=N1445
+N1447 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L150,N1446
+N1448 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1447 src=N1447
+N1449 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1447 src=N1447
+N1450 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1447 src=N1447
+N1451 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd.00002000.3dcccccd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1448,L359,N1449,L360,L33,L361,N1450
+N1452 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1451 src=N1451
+N1453 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1451 src=N1451
+N1454 VIEW p=00000800 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=2048 vs=N1445 src=N1445
+N1455 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L364,N1454
+N1456 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N1455 src=N1455
+N1457 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N1455 src=N1455
+N1458 INKLING2_OP p=00000016.00000000.00000020.00000002.00000000.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1456,L365,L555,L555,N1457,L553,L33
+N1459 VIEW p=00001000 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=4096 vs=N1445 src=N1445
+N1460 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L367,N1459
+N1461 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N1460 src=N1460
+N1462 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N1460 src=N1460
+N1463 INKLING2_OP p=00000016.00000040.00000020.00000002.00000001.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1461,L368,L555,L555,N1462,L554,L33
+N1464 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1447 src=N1447
+N1465 INKLING2_OP p=00000007.00000000.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1452,L553,L554,N1453,L29,N1458,N1463,N1464
+N1466 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L149,N1465
+N1467 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1466,L369,L555,L555,-,N1436
+N1468 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1467,L370,-,N2,N168,N1236
+N1469 VIEW p=00000600 f32 ne=128,4,1,1 nb=4,2048,8192,8192 offs=1536 vs=N1440 src=N1440
+N1470 INKLING2_OP p=00000019.358637bd f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N1468,N1469,L495
+N1471 INKLING2_OP p=00000021 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1468,N1469,L494,N1470
+N1472 INKLING2_OP p=00000022.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1471,L371
+N1473 RESHAPE p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1472 src=N1472
+N1474 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1472 src=N1473
+N1475 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L372,N1473
+N1476 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1475,-,L373
+N1477 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1476 src=N1476
+N1478 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L148,N1474,N1477
+N1479 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1478
+N1480 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L147,N1479,N1477
+N1481 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1476 src=N1476
+N1482 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1480,N1481,N1477
+N1483 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1482,L374,L555,L555,-,N1467
+N1484 INKLING2_OP p=00000000.00000003.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1483,L556,L557,N2,N168,N1236
+N1485 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L552,N1484
+N1486 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N1485 src=N1485
+N1487 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N1485 src=N1485
+N1488 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N1485 src=N1485
+N1489 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1486,L558,N1487,L559,-,L560,N1488
+N1490 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1489 src=N1489
+N1491 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1489 src=N1489
+N1492 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N1485 src=N1485
+N1493 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N1485 src=N1485
+N1494 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1492,N1493,L563,L564,L565,L565,L561,L562,L33
+N1495 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N1485 src=N1485
+N1496 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1490,L561,L562,N1491,L29,N1494,N1494,N1495
+N1497 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L551,N1496
+N1498 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1497,L566,L565,L565
+N1499 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1498,L567,L568,N2,N168,N1236,N1483
+N1500 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1499 src=N1499
+N1501 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L569,N1499
+N1502 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1501,-,L570
+N1503 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1502 src=N1502
+N1504 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L550,N1500,N1503
+N1505 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1504
+N1506 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L549,N1505,N1503
+N1507 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1502 src=N1502
+N1508 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1506,N1507,N1503
+N1509 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1508,L571,L565,L565,-,N1498
+N1510 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1509,L572,L573,N2,N168,N1236,N1483
+N1511 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L548,N1510
+N1512 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N1511 src=N1511
+N1513 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N1511 src=N1511
+N1514 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N1511 src=N1511
+N1515 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1512,L574,N1513,L575,-,L576,N1514
+N1516 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1515 src=N1515
+N1517 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1515 src=N1515
+N1518 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N1511 src=N1511
+N1519 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N1511 src=N1511
+N1520 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1518,N1519,L579,L580,L581,L581,L577,L578,L33
+N1521 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N1511 src=N1511
+N1522 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1516,L577,L578,N1517,L29,N1520,N1520,N1521
+N1523 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L547,N1522
+N1524 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1523,L582,L581,L581,-,N1509
+N1525 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1524,L583,L584,N2,N168,N1236,N1483
+N1526 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1525 src=N1525
+N1527 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L585,N1525
+N1528 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1527,-,L586
+N1529 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1528 src=N1528
+N1530 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L546,N1526,N1529
+N1531 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1530
+N1532 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L545,N1531,N1529
+N1533 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1528 src=N1528
+N1534 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1532,N1533,N1529
+N1535 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1534,L587,L581,L581,-,N1524
+N1536 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1535,L588,L589,N2,N168,N1236,N1483
+N1537 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L544,N1536
+N1538 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N1537 src=N1537
+N1539 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N1537 src=N1537
+N1540 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N1537 src=N1537
+N1541 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1538,L590,N1539,L591,-,L592,N1540
+N1542 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1541 src=N1541
+N1543 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1541 src=N1541
+N1544 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N1537 src=N1537
+N1545 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N1537 src=N1537
+N1546 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1544,N1545,L595,L596,L597,L597,L593,L594,L33
+N1547 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N1537 src=N1537
+N1548 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1542,L593,L594,N1543,L29,N1546,N1546,N1547
+N1549 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L543,N1548
+N1550 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1549,L598,L597,L597,-,N1535
+N1551 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1550,L599,L600,N2,N168,N1236,N1483
+N1552 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1551 src=N1551
+N1553 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L601,N1551
+N1554 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1553,-,L602
+N1555 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1554 src=N1554
+N1556 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L542,N1552,N1555
+N1557 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1556
+N1558 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L541,N1557,N1555
+N1559 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1554 src=N1554
+N1560 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1558,N1559,N1555
+N1561 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1560,L603,L597,L597,-,N1550
+N1562 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1561,L604,L605,N2,N168,N1236,N1483
+N1563 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L540,N1562
+N1564 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N1563 src=N1563
+N1565 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N1563 src=N1563
+N1566 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N1563 src=N1563
+N1567 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1564,L606,N1565,L607,-,L608,N1566
+N1568 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1567 src=N1567
+N1569 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1567 src=N1567
+N1570 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N1563 src=N1563
+N1571 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N1563 src=N1563
+N1572 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1570,N1571,L611,L612,L613,L613,L609,L610,L33
+N1573 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N1563 src=N1563
+N1574 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1568,L609,L610,N1569,L29,N1572,N1572,N1573
+N1575 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L539,N1574
+N1576 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1575,L614,L613,L613,-,N1561
+N1577 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1576,L615,L616,N2,N168,N1236,N1483
+N1578 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1577 src=N1577
+N1579 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L617,N1577
+N1580 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1579,-,L618
+N1581 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1580 src=N1580
+N1582 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L538,N1578,N1581
+N1583 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1582
+N1584 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L537,N1583,N1581
+N1585 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1580 src=N1580
+N1586 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1584,N1585,N1581
+N1587 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1586,L619,L613,L613,-,N1576
+N1588 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1587,L620,L621,N2,N168,N1236,N1483
+N1589 MUL_MAT p=- f32 ne=452,4,1,1 nb=4,1808,7232,7232 offs=0 vs=- src=L536,N1588
+N1590 VIEW p=- f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=0 vs=N1589 src=N1589
+N1591 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1024 vs=N1589 src=N1589
+N1592 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1808,7232,7232 offs=1280 vs=N1589 src=N1589
+N1593 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1590,L622,N1591,L623,-,L624,N1592
+N1594 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1593 src=N1593
+N1595 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1593 src=N1593
+N1596 VIEW p=00000510 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1296 vs=N1589 src=N1589
+N1597 VIEW p=00000610 f32 ne=64,4,1,1 nb=4,1808,7232,7232 offs=1552 vs=N1589 src=N1589
+N1598 INKLING2_OP p=0000001b.00000020.00000002.00000400.41b504f3.358637bd.00000001 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1596,N1597,L627,L628,L629,L629,L625,L626,L33
+N1599 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1808,7232,7232 offs=512 vs=N1589 src=N1589
+N1600 INKLING2_OP p=00000007.00000400.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1594,L625,L626,N1595,L29,N1598,N1598,N1599
+N1601 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L535,N1600
+N1602 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1601,L630,L629,L629,-,N1587
+N1603 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1602,L631,L632,N2,N168,N1236,N1483
+N1604 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1603 src=N1603
+N1605 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L633,N1603
+N1606 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1605,-,L634
+N1607 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1606 src=N1606
+N1608 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L534,N1604,N1607
+N1609 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1608
+N1610 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L533,N1609,N1607
+N1611 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1606 src=N1606
+N1612 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1610,N1611,N1607
+N1613 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1612,L635,L629,L629,-,N1602
+N1614 INKLING2_OP p=00000000.00000004.00000003.358637bd f32 ne=128,3,4,1 nb=4,512,1536,6144 offs=0 vs=- src=N1613,L636,L637,N2,N168,N1236,N1483
+N1615 VIEW p=- f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=0 vs=N1614 src=N1614
+N1616 MUL_MAT p=- f32 ne=324,4,1,1 nb=4,1296,5184,5184 offs=0 vs=- src=L532,N1615
+N1617 VIEW p=- f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=0 vs=N1616 src=N1616
+N1618 VIEW p=00000400 f32 ne=64,4,1,1 nb=4,1296,5184,5184 offs=1024 vs=N1616 src=N1616
+N1619 VIEW p=00000500 f32 ne=4,4,1,1 nb=4,1296,5184,5184 offs=1280 vs=N1616 src=N1616
+N1620 INKLING2_OP p=0000001f.00000020.00000010.00000004.41b504f3.41000000.358637bd.00002000.3dcccccd f32 ne=16912,1,1,1 nb=4,67648,67648,67648 offs=0 vs=- src=N1617,L638,N1618,L639,L33,L640,N1619
+N1621 VIEW p=- f32 ne=32,4,4,1 nb=4,128,512,2048 offs=0 vs=N1620 src=N1620
+N1622 VIEW p=00000800 f32 ne=1025,4,4,1 nb=4,4100,16400,65600 offs=2048 vs=N1620 src=N1620
+N1623 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=512 vs=N1614 src=N1614
+N1624 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L643,N1623
+N1625 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N1624 src=N1624
+N1626 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N1624 src=N1624
+N1627 INKLING2_OP p=00000016.00000000.00000020.00000002.00000000.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1625,L644,L645,L645,N1626,L641,L33
+N1628 VIEW p=00000400 f32 ne=128,4,1,1 nb=4,1536,6144,6144 offs=1024 vs=N1614 src=N1614
+N1629 MUL_MAT p=- f32 ne=72,4,1,1 nb=4,288,1152,1152 offs=0 vs=- src=L646,N1628
+N1630 VIEW p=- f32 ne=64,4,1,1 nb=4,288,1152,1152 offs=0 vs=N1629 src=N1629
+N1631 VIEW p=00000100 f32 ne=8,4,1,1 nb=4,288,1152,1152 offs=256 vs=N1629 src=N1629
+N1632 INKLING2_OP p=00000016.00000040.00000020.00000002.00000001.00000000.41b504f3.358637bd.00000001 f32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1630,L647,L645,L645,N1631,L642,L33
+N1633 VIEW p=00000200 f32 ne=128,4,1,1 nb=4,1296,5184,5184 offs=512 vs=N1616 src=N1616
+N1634 INKLING2_OP p=00000007.00000000.00000400.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1621,L641,L642,N1622,L29,N1627,N1632,N1633
+N1635 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L531,N1634
+N1636 INKLING2_OP p=00000003.00000080.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1635,L648,L645,L645,-,N1613
+N1637 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1636,L649,L650,N2,N168,N1236,N1483
+N1638 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1637 src=N1637
+N1639 MUL_MAT p=- f32 ne=8,4,1,1 nb=4,32,128,128 offs=0 vs=- src=L651,N1637
+N1640 INKLING2_OP p=00000018.00000002.41000000.1e3ce508 i32 ne=2,4,2,1 nb=4,8,32,64 offs=0 vs=- src=N1639,-,L652
+N1641 VIEW p=- i32 ne=2,4,1,1 nb=4,8,32,32 offs=0 vs=N1640 src=N1640
+N1642 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L530,N1638,N1641
+N1643 INKLING2_OP p=00000009.40800000.41c80000 f32 ne=64,2,4,1 nb=4,256,512,2048 offs=0 vs=- src=N1642
+N1644 MUL_MAT_ID p=- f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=L529,N1643,N1641
+N1645 VIEW p=00000020 i32 ne=2,4,1,1 nb=4,8,32,32 offs=32 vs=N1640 src=N1640
+N1646 INKLING2_OP p=00000014 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1644,N1645,N1641
+N1647 INKLING2_OP p=00000003.00000100.00000000.00000001 f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1646,L653,L645,L645,-,N1636
+N1648 INKLING2_OP p=00000000.00000004.00000001.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=N1647,L654,L655,N2,N168,N1236,N1483
+N1649 RESHAPE p=- f32 ne=128,1,4,1 nb=4,512,512,2048 offs=0 vs=N1648 src=N1648
+N1650 CONCAT p=00000001 f32 ne=128,2,4,1 nb=4,512,1024,4096 offs=0 vs=- src=N1437,N1649
+N1651 CONCAT p=00000001 f32 ne=128,4,4,1 nb=4,512,2048,8192 offs=0 vs=- src=N698,N1650
+N1652 VIEW p=00000600 f32 ne=128,1,1,1 nb=4,512,512,512 offs=1536 vs=N1648 src=N1648
+N1653 MUL_MAT p=- f32 ne=1088,1,1,1 nb=4,4352,4352,4352 offs=0 vs=- src=L656,N1652
+N1654 INKLING2_OP p=0000000c.41f00000 f32 ne=1024,1,1,1 nb=4,4096,4096,4096 offs=0 vs=- src=N1653
+N1655 ARGMAX p=- i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N1654
+graph 1 leafs 20 nodes 45
+L0 dspark.blk.0.wkv_ctx q8_0 128,128,1,1
+L1 leaf_1 f32 128,4,4,1
+L2 dspark.fuse_alpha.0 f32 4,1,1,1
+L3 dspark.blk.0.dflare_norm f32 128,1,1,1
+L4 dspark.blk.0.k_norm_ctx f32 32,1,1,1
+L5 leaf_5 i32 4,1,1,1
+L6 cache.dspark_k.0 f16 32,2072,2,1
+L7 cache.dspark_v.0 f16 32,2072,2,1
+L8 dspark.blk.1.wkv_ctx q8_0 128,128,1,1
+L9 dspark.fuse_alpha.1 f32 4,1,1,1
+L10 dspark.blk.1.dflare_norm f32 128,1,1,1
+L11 dspark.blk.1.k_norm_ctx f32 32,1,1,1
+L12 cache.dspark_k.1 f16 32,2072,2,1
+L13 cache.dspark_v.1 f16 32,2072,2,1
+L14 dspark.blk.2.wkv_ctx q8_0 128,128,1,1
+L15 dspark.fuse_alpha.2 f32 4,1,1,1
+L16 dspark.blk.2.dflare_norm f32 128,1,1,1
+L17 dspark.blk.2.k_norm_ctx f32 32,1,1,1
+L18 cache.dspark_k.2 f16 32,2072,2,1
+L19 cache.dspark_v.2 f16 32,2072,2,1
+N0 INKLING2_OP p=0000000d.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L1,L2,L3
+N1 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L0,N0
+N2 VIEW p=- f32 ne=64,4,1,1 nb=4,512,2048,2048 offs=0 vs=N1 src=N1
+N3 CONT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N2
+N4 RESHAPE p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=N3 src=N3
+N5 RMS_NORM p=358637bd f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=- src=N4
+N6 MUL p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=- src=N5,L4
+N7 ROPE p=00000000.00000020.00000002.00000000.00000000.49742400.3f800000.00000000.3f800000 f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=- src=N6,L5
+N8 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,4,2,1 nb=4,256,128,1024 offs=0 vs=N7 src=N7
+N9 SET_ROWS p=- f16 ne=32,2072,2,1 nb=2,64,132608,265216 offs=0 vs=L6 src=N8,L5,L6
+N10 VIEW p=00000100 f32 ne=64,4,1,1 nb=4,512,2048,2048 offs=256 vs=N1 src=N1
+N11 CONT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N10
+N12 RESHAPE p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=N11 src=N11
+N13 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,4,2,1 nb=4,256,128,1024 offs=0 vs=N11 src=N12
+N14 SET_ROWS p=- f16 ne=32,2072,2,1 nb=2,64,132608,265216 offs=0 vs=L7 src=N13,L5,L7
+N15 INKLING2_OP p=0000000d.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L1,L9,L10
+N16 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L8,N15
+N17 VIEW p=- f32 ne=64,4,1,1 nb=4,512,2048,2048 offs=0 vs=N16 src=N16
+N18 CONT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N17
+N19 RESHAPE p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=N18 src=N18
+N20 RMS_NORM p=358637bd f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=- src=N19
+N21 MUL p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=- src=N20,L11
+N22 ROPE p=00000000.00000020.00000002.00000000.00000000.49742400.3f800000.00000000.3f800000 f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=- src=N21,L5
+N23 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,4,2,1 nb=4,256,128,1024 offs=0 vs=N22 src=N22
+N24 SET_ROWS p=- f16 ne=32,2072,2,1 nb=2,64,132608,265216 offs=0 vs=L12 src=N23,L5,L12
+N25 VIEW p=00000100 f32 ne=64,4,1,1 nb=4,512,2048,2048 offs=256 vs=N16 src=N16
+N26 CONT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N25
+N27 RESHAPE p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=N26 src=N26
+N28 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,4,2,1 nb=4,256,128,1024 offs=0 vs=N26 src=N27
+N29 SET_ROWS p=- f16 ne=32,2072,2,1 nb=2,64,132608,265216 offs=0 vs=L13 src=N28,L5,L13
+N30 INKLING2_OP p=0000000d.358637bd f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L1,L15,L16
+N31 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L14,N30
+N32 VIEW p=- f32 ne=64,4,1,1 nb=4,512,2048,2048 offs=0 vs=N31 src=N31
+N33 CONT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N32
+N34 RESHAPE p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=N33 src=N33
+N35 RMS_NORM p=358637bd f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=- src=N34
+N36 MUL p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=- src=N35,L17
+N37 ROPE p=00000000.00000020.00000002.00000000.00000000.49742400.3f800000.00000000.3f800000 f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=- src=N36,L5
+N38 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,4,2,1 nb=4,256,128,1024 offs=0 vs=N37 src=N37
+N39 SET_ROWS p=- f16 ne=32,2072,2,1 nb=2,64,132608,265216 offs=0 vs=L18 src=N38,L5,L18
+N40 VIEW p=00000100 f32 ne=64,4,1,1 nb=4,512,2048,2048 offs=256 vs=N31 src=N31
+N41 CONT p=- f32 ne=64,4,1,1 nb=4,256,1024,1024 offs=0 vs=- src=N40
+N42 RESHAPE p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=N41 src=N41
+N43 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,4,2,1 nb=4,256,128,1024 offs=0 vs=N41 src=N42
+N44 SET_ROWS p=- f16 ne=32,2072,2,1 nb=2,64,132608,265216 offs=0 vs=L19 src=N43,L5,L19
