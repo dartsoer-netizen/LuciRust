@@ -2,20 +2,16 @@
 
 #include "inkling2_synthetic_model.h"
 
+#include "model_writers.h"
+
 #include "ggml.h"
-#include "gguf.h"
 
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
-#include <cstdio>
-#include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <map>
-#include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace luce_test::inkling2_fp {
@@ -28,40 +24,13 @@ using D = SyntheticDims;
 // over the 48 effective layers, as in the real model.
 bool is_global_layer(int il) { return il == 5 || il == 11 || il == 17 || il == 23; }
 
-// ── GGUF ────────────────────────────────────────────────────────────────────
-
-struct GgmlContextFree {
-    void operator()(ggml_context * c) const { ggml_free(c); }
-};
-struct GgufContextFree {
-    void operator()(gguf_context * g) const { gguf_free(g); }
-};
-
-struct GgufWriter {
-    std::unique_ptr<ggml_context, GgmlContextFree> ctx;
-    std::unique_ptr<gguf_context, GgufContextFree> gguf;
-
-    GgufWriter() {
-        ggml_init_params p = { (size_t) 64 << 20, nullptr, false };
-        ctx.reset(ggml_init(p));
-        gguf.reset(gguf_init_empty());
-    }
-
-    void add(const std::string & name, ggml_type type, int64_t ne0, int64_t ne1 = 1, int64_t ne2 = 1) {
-        ggml_tensor * t = (ne2 > 1) ? ggml_new_tensor_3d(ctx.get(), type, ne0, ne1, ne2)
-                        : (ne1 > 1) ? ggml_new_tensor_2d(ctx.get(), type, ne0, ne1)
-                                    : ggml_new_tensor_1d(ctx.get(), type, ne0);
-        std::memset(t->data, 0, ggml_nbytes(t));
-        ggml_set_name(t, name.c_str());
-        gguf_add_tensor(gguf.get(), t);
-    }
-};
+// ── Target GGUF ─────────────────────────────────────────────────────────────
 
 bool write_target_gguf(const std::string & path, Inkling2Variant variant, std::string & error) {
     GgufWriter w;
     const std::string arch = "inkling2_loop";
     auto key = [&](const char * suffix) { return arch + "." + suffix; };
-    gguf_context * g = w.gguf.get(); // owned by w
+    gguf_context * g = w.meta(); // owned by w
 
     gguf_set_val_str(g, "general.architecture", arch.c_str());
     gguf_set_val_str(g, "general.name", "inkling2-synthetic");
@@ -170,64 +139,10 @@ bool write_target_gguf(const std::string & path, Inkling2Variant variant, std::s
         }
     }
 
-    if (!gguf_write_to_file(g, path.c_str(), /*only_meta=*/false)) {
-        error = "failed to write " + path;
-        return false;
-    }
-    return true;
+    return w.write(path, error);
 }
 
-// ── safetensors ─────────────────────────────────────────────────────────────
-
-// Writes zero-filled tensors. Shapes are PyTorch order ([out, in]).
-struct SafetensorsWriter {
-    struct Entry {
-        std::string          dtype;
-        std::vector<int64_t> shape;
-    };
-    std::map<std::string, Entry> entries; // sorted by name, like safetensors itself
-
-    void add(const std::string & name, std::vector<int64_t> shape, const char * dtype = "BF16") {
-        entries[name] = Entry{ dtype, std::move(shape) };
-    }
-
-    bool write(const std::string & path, std::string & error) const {
-        nlohmann::ordered_json hdr = nlohmann::ordered_json::object();
-        hdr["__metadata__"] = { { "format", "pt" } };
-        size_t off = 0;
-        std::vector<size_t> sizes;
-        for (const auto & [name, e] : entries) {
-            size_t n = (e.dtype == "F32") ? 4 : 2;
-            for (int64_t d : e.shape) n *= (size_t) d;
-            hdr[name] = { { "dtype", e.dtype }, { "shape", e.shape }, { "data_offsets", { off, off + n } } };
-            sizes.push_back(n);
-            off += n;
-        }
-        std::string text = hdr.dump();
-        while (text.size() % 8 != 0) text.push_back(' ');
-        std::ofstream f(path, std::ios::binary);
-        if (!f) {
-            error = "failed to open " + path;
-            return false;
-        }
-        const uint64_t hdr_len = text.size();
-        f.write(reinterpret_cast<const char *>(&hdr_len), sizeof(hdr_len));
-        f.write(text.data(), (std::streamsize) text.size());
-        const std::vector<char> zeros((size_t) 1 << 20, 0);
-        for (size_t n : sizes) {
-            while (n > 0) {
-                const size_t k = std::min(n, zeros.size());
-                f.write(zeros.data(), (std::streamsize) k);
-                n -= k;
-            }
-        }
-        if (!f) {
-            error = "failed to write " + path;
-            return false;
-        }
-        return true;
-    }
-};
+// ── Drafters ────────────────────────────────────────────────────────────────
 
 // Bundled DSpark speculator, as load_inkling2_dspark_safetensors reads it. The
 // loader fixes n_ff = 9216 and markov_rank = 256 and takes the attention widths
@@ -336,153 +251,10 @@ bool write_twodsd(const std::string & dir, std::string & error) {
     return write_torch_f32_vector_pt(dir + "/mask_embedding.pt", (int) H, error);
 }
 
-// ── PyTorch ZIP (.pt) ───────────────────────────────────────────────────────
-
-uint32_t crc32_of(const std::string & data) {
-    uint32_t crc = 0xFFFFFFFFu;
-    for (unsigned char ch : data) {
-        crc ^= ch;
-        for (int k = 0; k < 8; ++k) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
-    }
-    return ~crc;
-}
-
-void put16(std::string & out, uint16_t v) {
-    out.push_back((char) (v & 0xFF));
-    out.push_back((char) (v >> 8));
-}
-
-void put32(std::string & out, uint32_t v) {
-    for (int i = 0; i < 4; ++i) out.push_back((char) ((v >> (8 * i)) & 0xFF));
-}
-
-// Pickle (protocol 2) of torch._utils._rebuild_tensor_v2 for a contiguous
-// 1-D FloatStorage tensor of n elements, as torch.save emits it.
-std::string torch_tensor_pickle(int n) {
-    std::string p;
-    auto binunicode = [&](const std::string & s) {
-        p.push_back('X');
-        put32(p, (uint32_t) s.size());
-        p += s;
-    };
-    auto binint = [&](int v) {
-        if (v < 256) {
-            p.push_back('K');
-            p.push_back((char) v);
-        } else {
-            p.push_back('M');
-            put16(p, (uint16_t) v);
-        }
-    };
-    int memo = 0;
-    auto binput = [&]() {
-        p.push_back('q');
-        p.push_back((char) memo++);
-    };
-    p += "\x80\x02";
-    p += "ctorch._utils\n_rebuild_tensor_v2\n";
-    binput();
-    p += "((";
-    binunicode("storage");
-    binput();
-    p += "ctorch\nFloatStorage\n";
-    binput();
-    binunicode("0");
-    binput();
-    binunicode("cpu");
-    binput();
-    binint(n);
-    p.push_back('t');
-    binput();
-    p.push_back('Q');   // BINPERSID: the storage record above
-    binint(0);          // storage_offset
-    binint(n);
-    p.push_back('\x85'); // size = (n,)
-    binput();
-    binint(1);
-    p.push_back('\x85'); // stride = (1,)
-    binput();
-    p.push_back('\x89'); // requires_grad = False
-    p += "ccollections\nOrderedDict\n";
-    binput();
-    p += ")R";           // backward hooks = OrderedDict()
-    binput();
-    p.push_back('t');
-    binput();
-    p.push_back('R');
-    binput();
-    p.push_back('.');
-    return p;
-}
-
 } // namespace
 
 const char * variant_name(Inkling2Variant v) {
     return v == Inkling2Variant::Fused ? "fused" : "mixed";
-}
-
-bool write_torch_f32_vector_pt(const std::string & path, int n, std::string & error) {
-    const std::vector<std::pair<std::string, std::string>> files = {
-        { "archive/data.pkl", torch_tensor_pickle(n) },
-        { "archive/data/0", std::string((size_t) n * sizeof(float), '\0') },
-        { "archive/version", "3\n" },
-    };
-    std::string zip;
-    std::string cdir;
-    for (const auto & [name, data] : files) {
-        const uint32_t crc = crc32_of(data);
-        const uint32_t lfh_off = (uint32_t) zip.size();
-        put32(zip, 0x04034b50u);
-        put16(zip, 20);            // version needed
-        put16(zip, 0);             // flags
-        put16(zip, 0);             // method: stored
-        put16(zip, 0);             // time
-        put16(zip, 0x21);          // date (1980-01-01)
-        put32(zip, crc);
-        put32(zip, (uint32_t) data.size());
-        put32(zip, (uint32_t) data.size());
-        put16(zip, (uint16_t) name.size());
-        put16(zip, 0);             // extra length
-        zip += name;
-        zip += data;
-
-        put32(cdir, 0x02014b50u);
-        put16(cdir, 20);           // version made by
-        put16(cdir, 20);           // version needed
-        put16(cdir, 0);
-        put16(cdir, 0);
-        put16(cdir, 0);
-        put16(cdir, 0x21);
-        put32(cdir, crc);
-        put32(cdir, (uint32_t) data.size());
-        put32(cdir, (uint32_t) data.size());
-        put16(cdir, (uint16_t) name.size());
-        put16(cdir, 0);            // extra
-        put16(cdir, 0);            // comment
-        put16(cdir, 0);            // disk
-        put16(cdir, 0);            // internal attrs
-        put32(cdir, 0);            // external attrs
-        put32(cdir, lfh_off);
-        cdir += name;
-    }
-    const uint32_t cd_off = (uint32_t) zip.size();
-    zip += cdir;
-    put32(zip, 0x06054b50u);
-    put16(zip, 0);
-    put16(zip, 0);
-    put16(zip, (uint16_t) files.size());
-    put16(zip, (uint16_t) files.size());
-    put32(zip, (uint32_t) cdir.size());
-    put32(zip, cd_off);
-    put16(zip, 0);
-
-    std::ofstream f(path, std::ios::binary);
-    f.write(zip.data(), (std::streamsize) zip.size());
-    if (!f) {
-        error = "failed to write " + path;
-        return false;
-    }
-    return true;
 }
 
 bool write_synthetic_model(const std::string & dir,

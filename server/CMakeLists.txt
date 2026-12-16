@@ -2374,20 +2374,23 @@ if(LUCE_TESTS)
     endif()
     # Shared graph-fingerprint test support (test/support, see
     # test/README.md): recording backend (graph_compute serializes instead of
-    # computing) and the fingerprint format. Model-agnostic; CPU only.
+    # computing), the fingerprint format and the GGUF / safetensors / .pt
+    # writers for synthetic models. Model-agnostic; CPU only.
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/support/recording_backend.cpp")
         add_library(luce_test_support STATIC
             test/support/graph_fingerprint.cpp
+            test/support/model_writers.cpp
             test/support/recording_backend.cpp)
         target_include_directories(luce_test_support
             PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/test/support
             PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/deps/llama.cpp/ggml/src)
-        target_link_libraries(luce_test_support PUBLIC ggml)
+        target_link_libraries(luce_test_support PUBLIC ggml PRIVATE nlohmann_json::nlohmann_json)
     endif()
     if(TARGET luce_test_support AND
        EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/test_fingerprint_support.cpp")
         add_executable(test_fingerprint_support test/unit/test_fingerprint_support.cpp)
-        target_link_libraries(test_fingerprint_support PRIVATE luce_test_support ggml)
+        target_link_libraries(test_fingerprint_support PRIVATE
+            luce_test_support ggml nlohmann_json::nlohmann_json)
         add_test(NAME fingerprint_support COMMAND test_fingerprint_support)
         set_tests_properties(fingerprint_support PROPERTIES LABELS cpu TIMEOUT 60)
         list(APPEND _luce_cpu_test_targets test_fingerprint_support)

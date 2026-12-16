@@ -4,9 +4,12 @@
 // - the recording backend records graph_compute calls in order, honours
 //   pause / resume, and reads back zeros;
 // - the fingerprint format round-trips through serialize_graph and
-//   parse_fingerprint, and compare_strict reports a changed op param.
+//   parse_fingerprint, and compare_strict reports a changed op param;
+// - the GGUF writer's output loads with gguf_init_from_file, the safetensors
+//   header matches its data, and the .pt file is a stored ZIP.
 
 #include "graph_fingerprint.h"
+#include "model_writers.h"
 #include "recording_backend.h"
 
 #include "ggml-alloc.h"
@@ -14,8 +17,15 @@
 #include "ggml-cpp.h"
 #include "ggml.h"
 
+#include <nlohmann/json.hpp>
+
+#include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -160,12 +170,98 @@ void format() {
     set_op_params_pointer_scan(false);
 }
 
+std::string read_all(const std::string & path) {
+    std::ifstream f(path, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+}
+
+void gguf_writer(const std::string & dir) {
+    const std::string path = dir + "/w.gguf";
+    std::string err;
+    {
+        GgufWriter w;
+        gguf_set_val_str(w.meta(), "general.architecture", "test_arch");
+        gguf_set_val_u32(w.meta(), "test_arch.block_count", 3);
+        w.add("a.weight", GGML_TYPE_F32, 16);
+        w.add("b.weight", GGML_TYPE_Q8_0, 64, 4);
+        w.add("c.weight", GGML_TYPE_F16, 8, 2, 5);
+        check(w.write(path, err), "GgufWriter::write succeeds");
+    }
+
+    ggml_context * raw = nullptr;
+    gguf_init_params p = { /*no_alloc=*/false, &raw };
+    const gguf_context_ptr g(gguf_init_from_file(path.c_str(), p));
+    const ggml_context_ptr ctx(raw);
+    check(g != nullptr && ctx != nullptr, "the written GGUF loads with gguf_init_from_file");
+    if (!g || !ctx) return;
+    const int64_t arch = gguf_find_key(g.get(), "general.architecture");
+    check(arch >= 0 && std::strcmp(gguf_get_val_str(g.get(), arch), "test_arch") == 0, "string metadata survives");
+    const int64_t blocks = gguf_find_key(g.get(), "test_arch.block_count");
+    check(blocks >= 0 && gguf_get_val_u32(g.get(), blocks) == 3, "u32 metadata survives");
+    check(gguf_get_n_tensors(g.get()) == 3, "every added tensor is written");
+
+    const ggml_tensor * b = ggml_get_tensor(ctx.get(), "b.weight");
+    check(b && b->type == GGML_TYPE_Q8_0 && b->ne[0] == 64 && b->ne[1] == 4 && ggml_n_dims(b) == 2,
+          "a 2-D tensor keeps its type and shape");
+    const ggml_tensor * c = ggml_get_tensor(ctx.get(), "c.weight");
+    check(c && c->ne[0] == 8 && c->ne[1] == 2 && c->ne[2] == 5 && ggml_n_dims(c) == 3, "a 3-D tensor keeps its shape");
+    const ggml_tensor * a = ggml_get_tensor(ctx.get(), "a.weight");
+    bool zeros = a && ggml_n_dims(a) == 1;
+    for (int i = 0; zeros && i < 16; ++i) zeros = ((const float *) a->data)[i] == 0.0f;
+    check(zeros, "a 1-D tensor is zero-filled");
+}
+
+void safetensors_writer(const std::string & dir) {
+    const std::string path = dir + "/w.safetensors";
+    std::string err;
+    SafetensorsWriter st;
+    st.add("z.weight", { 4, 3 });
+    st.add("a.bias", { 5 }, "F32");
+    check(st.write(path, err), "SafetensorsWriter::write succeeds");
+
+    const std::string bytes = read_all(path);
+    uint64_t hdr_len = 0;
+    if (bytes.size() >= sizeof(hdr_len)) std::memcpy(&hdr_len, bytes.data(), sizeof(hdr_len));
+    check(hdr_len % 8 == 0 && sizeof(hdr_len) + hdr_len <= bytes.size(), "the header length is 8-aligned and in range");
+    if (hdr_len % 8 != 0 || sizeof(hdr_len) + hdr_len > bytes.size()) return;
+    const auto hdr = nlohmann::json::parse(bytes.substr(sizeof(hdr_len), hdr_len), nullptr, false);
+    check(!hdr.is_discarded() && hdr.contains("a.bias") && hdr.contains("z.weight"), "the header lists every tensor");
+    if (hdr.is_discarded() || !hdr.contains("a.bias") || !hdr.contains("z.weight")) return;
+    check(hdr["a.bias"]["dtype"] == "F32" && hdr["a.bias"]["data_offsets"] == nlohmann::json({ 0, 20 }),
+          "tensors are laid out sorted by name, F32 at 4 bytes per element");
+    check(hdr["z.weight"]["dtype"] == "BF16" && hdr["z.weight"]["shape"] == nlohmann::json({ 4, 3 }) &&
+          hdr["z.weight"]["data_offsets"] == nlohmann::json({ 20, 44 }), "BF16 is the default dtype, 2 bytes per element");
+    check(bytes.size() == sizeof(hdr_len) + hdr_len + 44, "the data section holds every tensor");
+}
+
+void torch_writer(const std::string & dir) {
+    const std::string path = dir + "/w.pt";
+    std::string err;
+    check(write_torch_f32_vector_pt(path, 6, err), "write_torch_f32_vector_pt succeeds");
+    const std::string bytes = read_all(path);
+    check(bytes.compare(0, 4, "PK\x03\x04") == 0, "the .pt file starts with a ZIP local file header");
+    check(bytes.find("archive/data.pkl") != std::string::npos && bytes.find("archive/data/0") != std::string::npos &&
+          bytes.find("archive/version") != std::string::npos, "the .pt file holds the three torch.save records");
+    check(bytes.size() >= 22 && bytes.compare(bytes.size() - 22, 4, "PK\x05\x06") == 0,
+          "the .pt file ends with the ZIP end-of-central-directory record");
+}
+
 } // namespace
 
 int main() {
     const BackendPtr backend = recording_backend_new();
     recording(backend.get());
     format();
+
+    namespace fs = std::filesystem;
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const fs::path dir = fs::temp_directory_path() / ("luce-fp-support-" + std::to_string(stamp));
+    fs::create_directories(dir);
+    gguf_writer(dir.string());
+    safetensors_writer(dir.string());
+    torch_writer(dir.string());
+    std::error_code ec;
+    fs::remove_all(dir, ec);
     if (g_failures) return 1;
     std::printf("fingerprint support: all checks passed\n");
     return 0;
