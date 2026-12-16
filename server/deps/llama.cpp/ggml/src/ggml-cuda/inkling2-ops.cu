@@ -5937,7 +5937,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 (float *) dst->data, d_rel, rel_extent, n_head, thresh, eps, log_floor, log_a);
             break;
         }
-        case 24: { // FUSED_ROUTER_Q8_TOPK (when src[1]==nullptr, src[0] is precomputed logits from fast MMQ!)
+        case GGML_INKLING2_FUSED_ROUTER_Q8_TOPK: { // FUSED_ROUTER_Q8_TOPK (when src[1]==nullptr, src[0] is precomputed logits from fast MMQ!)
             const ggml_tensor * src0 = dst->src[0];
             const ggml_tensor * cur  = dst->src[1];
             const ggml_tensor * bias = dst->src[2];
@@ -5994,7 +5994,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 25: { // FUSED_LOOP_CTRL_PRE_DOWN
+        case GGML_INKLING2_FUSED_LOOP_CTRL_PRE_DOWN: { // FUSED_LOOP_CTRL_PRE_DOWN
             const ggml_tensor * cur  = dst->src[0];
             const ggml_tensor * msg  = dst->src[1];
             const ggml_tensor * w_q8 = dst->src[2];
@@ -6024,7 +6024,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 26: { // FUSED_DYNAMIC_SPLIT_ROUTES
+        case GGML_INKLING2_FUSED_DYNAMIC_SPLIT_ROUTES: { // FUSED_DYNAMIC_SPLIT_ROUTES
             const ggml_tensor * sel = dst->src[0];
             const int n_expert   = ggml_get_op_params_i32(dst, 1);
             const int target_pct = ggml_get_op_params_i32(dst, 2);
@@ -6038,7 +6038,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 n_used, n_tokens, n_expert, target_pct);
             break;
         }
-        case 27: { // FUSED_SCONV_KV_WRITE_KV (1 launch for both K and V on SWA layers!)
+        case GGML_INKLING2_FUSED_SCONV_KV_WRITE_KV: { // FUSED_SCONV_KV_WRITE_KV (1 launch for both K and V on SWA layers!)
             const ggml_tensor * x_k       = dst->src[0];
             const ggml_tensor * x_v       = dst->src[1];
             const ggml_tensor * wk_static = dst->src[2];
@@ -6083,7 +6083,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 28: { // FUSED_MOE_MASKED_SUM_SCONV_ADD
+        case GGML_INKLING2_FUSED_MOE_MASKED_SUM_SCONV_ADD: { // FUSED_MOE_MASKED_SUM_SCONV_ADD
             const ggml_tensor * down      = dst->src[0];
             const ggml_tensor * wsel      = dst->src[1];
             const ggml_tensor * mask_sel  = dst->src[2];
@@ -6110,7 +6110,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 29: { // FUSED_DSPARK_MARKOV_RNN_STEP
+        case GGML_INKLING2_FUSED_DSPARK_MARKOV_RNN_STEP: { // FUSED_DSPARK_MARKOV_RNN_STEP
             const ggml_tensor * prev_tok      = dst->src[0];
             const ggml_tensor * state         = dst->src[1];
             const ggml_tensor * markov_w1     = dst->src[2];
@@ -6128,7 +6128,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 (float *) dst->data, rank);
             break;
         }
-        case 30: { // DSPARK_BUILD_MASKS
+        case GGML_INKLING2_DSPARK_BUILD_MASKS: { // DSPARK_BUILD_MASKS
             const ggml_tensor * draft_pos = dst->src[0];
             const int kv_span    = (int) dst->ne[0];
             const int B          = (int) dst->ne[1];
@@ -6138,7 +6138,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 (const int32_t *) draft_pos->data, (half *) dst->data, kv_span, B, swa_window);
             break;
         }
-        case 31: { // FUSED_CLIP_QR_REL_TABLE (Q-clip + R-clip + rel_table in ONE launch!)
+        case GGML_INKLING2_FUSED_CLIP_QR_REL_TABLE: { // FUSED_CLIP_QR_REL_TABLE (Q-clip + R-clip + rel_table in ONE launch!)
             const ggml_tensor * q_raw    = dst->src[0];
             const ggml_tensor * q_clip_w = dst->src[1];
             const ggml_tensor * r_raw    = dst->src[2];
@@ -6190,7 +6190,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 32: { // EXACT_GPU_TOP_CANDS (for ultra-fast non-greedy sampling!)
+        case GGML_INKLING2_EXACT_GPU_TOP_CANDS: { // EXACT_GPU_TOP_CANDS (for ultra-fast non-greedy sampling!)
             const ggml_tensor * logits = dst->src[0];
             const float temp = ggml_get_op_params_f32(dst, 1);
             const int n_vocab = (int) logits->ne[0];
@@ -6203,7 +6203,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 (const float *) logits->data, blk_max.get(), (int32_t *) dst->data, n_vocab, temp);
             break;
         }
-        case 33: { // FUSED_LOOP_CTRL_GF_BLEND
+        case GGML_INKLING2_FUSED_LOOP_CTRL_GF_BLEND: { // FUSED_LOOP_CTRL_GF_BLEND
             const ggml_tensor * cur  = dst->src[0];
             const ggml_tensor * msg  = dst->src[1];
             const ggml_tensor * w_q8 = dst->src[2];
@@ -6237,7 +6237,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 34: { // RMS_NORM_BATCHED
+        case GGML_INKLING2_RMS_NORM_BATCHED: { // RMS_NORM_BATCHED
             const ggml_tensor * src    = dst->src[0];
             const ggml_tensor * norm_w = dst->src[1];
             const float eps = ggml_get_op_params_f32(dst, 1);
@@ -6252,7 +6252,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 n_embd, eps);
             break;
         }
-        case 44: { // TREE_SCONV (+ optional dynamic taps + optional addend)
+        case GGML_INKLING2_TREE_SCONV: { // TREE_SCONV (+ optional dynamic taps + optional addend)
             const ggml_tensor * x           = dst->src[0];
             const ggml_tensor * w_static    = dst->src[1];
             const ggml_tensor * prefix_conv = dst->src[2];
@@ -6282,7 +6282,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 n_ch, n_tokens, s_ch, s_max, chan_offset, head_dim_dyn, m_stride);
             break;
         }
-        case 45: { // TREE_SCONV_KV_WRITE
+        case GGML_INKLING2_TREE_SCONV_KV_WRITE: { // TREE_SCONV_KV_WRITE
             const ggml_tensor * x           = dst->src[0];
             const ggml_tensor * w_static    = dst->src[1];
             const ggml_tensor * prefix_conv = dst->src[2];
@@ -6328,7 +6328,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 35: { // TREE_ATTN_REL
+        case GGML_INKLING2_TREE_ATTN_REL: { // TREE_ATTN_REL
             const ggml_tensor * q              = dst->src[0];
             const ggml_tensor * prefix_k       = dst->src[1];
             const ggml_tensor * prefix_v       = dst->src[2];
@@ -6382,7 +6382,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 36: { // TREE_COMMIT (commit accepted slots from tree -> prefix KV & conv)
+        case GGML_INKLING2_TREE_COMMIT: { // TREE_COMMIT (commit accepted slots from tree -> prefix KV & conv)
             ggml_tensor       * prefix_k     = dst->src[0];
             ggml_tensor       * prefix_v     = dst->src[1];
             const ggml_tensor * tree_k       = dst->src[2];
@@ -6417,8 +6417,8 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 s_ch, s_max);
             break;
         }
-        case 37: // 2DSD_MARKOV_STEP (batched full-vocab vanilla DSpark argmax)
-        case 40: { // 2DSD_MARKOV_TOPK_STEP (32-block/leaf parallel top-1024 vanilla Markov argmax)
+        case GGML_INKLING2_2DSD_MARKOV_STEP: // 2DSD_MARKOV_STEP (batched full-vocab vanilla DSpark argmax)
+        case GGML_INKLING2_2DSD_MARKOV_TOPK_STEP: { // 2DSD_MARKOV_TOPK_STEP (32-block/leaf parallel top-1024 vanilla Markov argmax)
             const bool use_cands = (subop == 40);
             const ggml_tensor * cand_ids    = use_cands ? dst->src[0] : nullptr;
             const ggml_tensor * base_logits = dst->src[use_cands ? 1 : 0];
@@ -6464,7 +6464,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 38: { // 2DSD_CONF_HEAD (vectorized confidence head over M = 7 * L slots)
+        case GGML_INKLING2_2DSD_CONF_HEAD: { // 2DSD_CONF_HEAD (vectorized confidence head over M = 7 * L slots)
             const ggml_tensor * h_spec      = dst->src[0];
             const ggml_tensor * before_toks = dst->src[1];
             const ggml_tensor * markov_w1   = dst->src[2];
@@ -6483,7 +6483,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 (float *) dst->data, H, R, n_vocab);
             break;
         }
-        case 39: { // 2DSD_DRAFT_MASK (multi-leaf loop-context bidirectional mask)
+        case GGML_INKLING2_2DSD_DRAFT_MASK: { // 2DSD_DRAFT_MASK (multi-leaf loop-context bidirectional mask)
             const ggml_tensor * draft_meta = dst->src[0];
             const int kv_span = (int) dst->ne[0];
             const int B       = ggml_get_op_params_i32(dst, 1);
@@ -6493,7 +6493,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
                 (const int32_t *) draft_meta->data, (half *) dst->data, kv_span, B);
             break;
         }
-        case 41: { // TREE_SCONV_KV_WRITE_KV (1 launch for both K and V on SWA layers!)
+        case GGML_INKLING2_TREE_SCONV_KV_WRITE_KV: { // TREE_SCONV_KV_WRITE_KV (1 launch for both K and V on SWA layers!)
             const ggml_tensor * x_k         = dst->src[0];
             const ggml_tensor * x_v         = dst->src[1];
             const ggml_tensor * wk_static   = dst->src[2];
@@ -6537,7 +6537,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 42: { // FUSED_MOE_MASKED_SUM_TREE_SCONV_ADD
+        case GGML_INKLING2_FUSED_MOE_MASKED_SUM_TREE_SCONV_ADD: { // FUSED_MOE_MASKED_SUM_TREE_SCONV_ADD
             const ggml_tensor * down        = dst->src[0];
             const ggml_tensor * wsel        = dst->src[1];
             const ggml_tensor * mask_sel    = dst->src[2];
@@ -6577,7 +6577,7 @@ void ggml_cuda_op_inkling2(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             }
             break;
         }
-        case 43: { // TREE_PREFILL_CLONE_CODA (clone depth-3 plane P-1 KV & conv -> planes 0..P-2)
+        case GGML_INKLING2_TREE_PREFILL_CLONE_CODA: { // TREE_PREFILL_CLONE_CODA (clone depth-3 plane P-1 KV & conv -> planes 0..P-2)
             ggml_tensor * prefix_k    = dst->src[0];
             ggml_tensor * prefix_v    = dst->src[1];
             ggml_tensor * prefix_conv = dst->src[2];

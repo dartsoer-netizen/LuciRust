@@ -71,3 +71,40 @@ Read `server/docs/ENGINE_COMPONENTS.md` before touching serving. `ARCHITECTURE.m
 - **CI plan**: when removing a workflow or moving a path, update `RULES` in `.github/ci/ci_plan.py`; a test checks every rule names an existing path.
 - **Performance PRs**: before/after benchmarks on the same hardware plus an output-parity check. Keep kernel changes bit-identical to the path they replace, or say they are not.
 - One concern per PR; kernels, docs and build config in separate commits.
+
+## C++ style for new and refactored code
+
+Existing code is mostly C with classes. Do not imitate it. Code you write or restructure follows these rules; code you only touch in passing keeps its style.
+
+- **RAII.** A resource belongs to an object and is released in its destructor. No manual `free` / `delete` / `ggml_*_free` in new code. Hold ggml resources in the `ggml-cpp.h` wrappers (`ggml_context_ptr`, `ggml_gallocr_ptr`, `ggml_backend_buffer_ptr`, …). Early returns must be safe without cleanup code.
+- **Complete after construction.** A constructor leaves the object fully usable. No `init()` methods, no half-built states, no "call X before Y".
+- **Strict encapsulation.** Fields are private; the public surface is operations, not data. A struct with public fields is allowed only for plain parameter/result bundles with no invariants.
+- **Choose variants at construction.** Which weights, kernels or paths an object uses is decided in its constructor, not by `if` in `forward` / per call.
+- **Small functions.** One job per function; few branches. Long parameter lists become a parameter struct.
+- **Inheritance only for real substitution** (e.g. `KvStore` with `CacheKv` / `TreeKv`). No base classes for code sharing.
+- **ggml C tables** (`ggml_backend_i`, `ggml_backend_buffer_i`, …) are built from methods through a template thunk, not from free functions that cast `context`.
+- **Standard:** C++17 (project-wide). Do not raise it.
+
+## Inkling2 refactor (`server/src/inkling2`)
+
+- Goal: modular C++ (blocks, layer schedule/visitor), then a Rust host and a Rust port of Inkling2. Shape new code so a block maps to a Rust type with the same ownership.
+- Out of scope unless the task says otherwise: other model backends, dual-GPU code (`remote_*`, `expert_backend` / `split_exp`, `DUAL_PREFILL`), the loader, `LUCE_INKLING2_*` env flags (stay as they are, read where they are read today).
+- No upstream changes are taken into `inkling2/` during the refactor.
+
+## Graph fingerprint test
+
+`inkling2_graph_fingerprint` (`server/test/unit/test_inkling2_graph_fingerprint.cpp`, see `server/test/README.md`) records the graphs the Inkling2 builders produce and compares them byte-for-byte with `server/test/fixtures/inkling2_fingerprint/`.
+
+- A refactor must leave every fixture byte-identical. A fixture diff is a finding: stop and report the scenario and node, do not "fix" it with `--update`.
+- `--update` only when the task says the graph is meant to change. Fixtures change in the same commit as the code that changes them, and the report says which fixtures changed and why.
+- Never relax or remove a check to make a test pass.
+
+## Agent process
+
+- **Verify, don't infer.** Claims about runtime behaviour (which calls are reached, which path runs) need evidence from running code (gdb, logs, the test), not from grep.
+- **Local runs:** this machine has two AMD GPUs; the build has no kernels for the integrated one. Run tests with `HIP_VISIBLE_DEVICES=0`. Compare local failures against `main` with `server/test/scripts/compare_check_cpu.sh` before attributing them to a change.
+- **HIP graphs:** every GPU check states whether `GGML_HIP_GRAPHS` was on. Changes that touch graph caching, workspaces or capture are checked with graphs on and off.
+- **PR gating:** open a PR as a draft, and only after `check-cpu` is green locally. Never mark a PR ready yourself. If acceptance criteria are not met, do not open the PR: stop and report.
+- **Reports go to the chat**, not into the PR description. A report lists every acceptance criterion as met / not met with evidence, plus skips, deviations and anything not verified.
+- **Stop instead of improvising** when the task is impossible as written, a limit would have to be broken, or a result contradicts the task. Describe the problem and the options.
+- **Scope:** do what the task asks. Extra changes only when the user asks for them, in their own commit.
