@@ -4,6 +4,7 @@
 #include "inkling2_2dsd_graph.h"
 #include "inkling2_attn_proj.h"
 #include "inkling2_2dsd_draft.h"
+#include "inkling2_graph_helpers.h"
 #include "ops/inkling2_ops.h"
 
 #include "common/step_graph.h"

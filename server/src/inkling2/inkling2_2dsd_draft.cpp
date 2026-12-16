@@ -1,6 +1,7 @@
 // 2DSD Loop-Context 5-Layer Qwen3-DFlash + Vanilla DSpark Markov + Confidence Head Drafter.
 
 #include "inkling2_2dsd_draft.h"
+#include "inkling2_graph_helpers.h"
 #include "ops/inkling2_ops.h"
 
 #include "common/graph/tensor_views.h"

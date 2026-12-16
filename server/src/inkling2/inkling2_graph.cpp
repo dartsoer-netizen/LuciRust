@@ -13,6 +13,7 @@
 
 #include "inkling2_graph.h"
 #include "inkling2_attn_proj.h"
+#include "inkling2_graph_helpers.h"
 #include "ops/inkling2_ops.h"
 
 #include "common/cuda_graph_overrides.h"
