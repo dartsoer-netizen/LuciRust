@@ -1531,9 +1531,8 @@ static bool dspark_commit_taps_impl(
     } else {
         const size_t max_nodes = 512;
         struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (1 << 20), nullptr, true };
-        // A caller-supplied slot was never retired on free; it keeps that (nullptr).
         Inkling2GraphArena & arena = slot ? slot->arena : one_shot;
-        ggml_context * sc = arena.init(ext_slot ? nullptr : target_backend, gp);
+        ggml_context * sc = arena.init(target_backend, gp);
         gf = ggml_new_graph_custom(sc, max_nodes, false);
         t_in  = ggml_new_tensor_3d(sc, GGML_TYPE_F32, ds.n_embd, 4, retained);
         t_pos = ggml_new_tensor_1d(sc, GGML_TYPE_I32, retained);
