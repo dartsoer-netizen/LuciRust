@@ -14,6 +14,7 @@
 #include "inkling2_graph.h"
 #include "inkling2_attn_proj.h"
 #include "inkling2_graph_helpers.h"
+#include "inkling2_step_ctx.h"
 #include "ops/inkling2_ops.h"
 
 #include "common/cuda_graph_overrides.h"
@@ -77,11 +78,12 @@ static bool build_inkling2_target_graph(
         const Inkling2Weights & w,
         Inkling2Cache & cache,
         Inkling2GraphWorkspace & ws,
-        int n_tokens,
-        bool verify,
-        bool use_split,
-        bool use_split_kv,
-        bool capture_taps) {
+        const Inkling2StepMode & mode) {
+    const int  n_tokens     = mode.n_tokens;
+    const bool verify       = mode.verify;
+    const bool use_split    = mode.use_split;
+    const bool use_split_kv = mode.use_split_kv;
+    const bool capture_taps = mode.capture_taps;
     free_inkling2_workspace(ws);
     ws.n_tokens     = n_tokens;
     ws.verify       = verify;
@@ -110,7 +112,7 @@ static bool build_inkling2_target_graph(
         ggml_set_input(ws.inp_meta_r);
     }
 
-    const int write_mode = verify ? 2 : 1; // 2 = write verify conv ring; 1 = update live conv state
+    const int write_mode = mode.write_mode();
     const int Hq = w.n_head;
     const int Hk = w.n_head_kv;
     const int D  = w.head_dim;
@@ -571,11 +573,12 @@ Inkling2ForwardOut inkling2_forward(
         const int32_t * tokens,
         int n_tokens,
         int pos0,
-        bool verify,
-        bool need_logits,
-        bool capture_taps_for_dspark,
-        bool allow_split,
-        float fast_sample_temp) {
+        const Inkling2ForwardOptions & opt) {
+    const bool  verify                  = opt.is_verify();
+    const bool  need_logits             = opt.need_logits();
+    const bool  capture_taps_for_dspark = opt.capture_taps_for_dspark();
+    const bool  allow_split             = opt.allow_split();
+    const float fast_sample_temp        = opt.fast_sample_temp();
     Inkling2ForwardOut out;
     if (n_tokens <= 0 || pos0 < 0 || pos0 + n_tokens > cache.max_ctx) return out;
 
@@ -610,8 +613,8 @@ Inkling2ForwardOut inkling2_forward(
     if (!ws->built || ws->n_tokens != n_tokens || ws->verify != verify ||
         ws->split != use_split || ws->split_kv != use_split_kv ||
         ws->capture_taps != can_capture) {
-        if (!build_inkling2_target_graph(
-                target_backend, w, cache, *ws, n_tokens, verify, use_split, use_split_kv, can_capture)) {
+        const Inkling2StepMode mode{ n_tokens, verify, use_split, use_split_kv, /*capture_taps=*/can_capture };
+        if (!build_inkling2_target_graph(target_backend, w, cache, *ws, mode)) {
             return out;
         }
     }
@@ -726,8 +729,9 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
         int n_tokens,
         int pos0,
         int chunk_size,
-        bool need_logits,
-        bool capture_taps_for_dspark) {
+        const Inkling2WavefrontOptions & opt) {
+    const bool need_logits             = opt.need_logits;
+    const bool capture_taps_for_dspark = opt.capture_taps_for_dspark;
     Inkling2ForwardOut out;
     if (!w.is_loop || w.n_passes != 3 || chunk_size < 32 || n_tokens < chunk_size * 2) {
         return out;
@@ -836,9 +840,11 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
     };
 
     // Helper: run one non-core physical layer (Prelude or Coda) on a single chunk
-    auto run_single_layer = [&](ggml_context * c, ggml_tensor * cur, std::vector<ggml_tensor *> & blocks,
-                                ggml_tensor * inp_pos, ggml_tensor * inp_meta, int il, int ip,
-                                ggml_tensor * taps_cap[3], int v_idx) -> ggml_tensor * {
+    auto run_single_layer = [&](const Inkling2StepCtx & step, ggml_tensor * cur, std::vector<ggml_tensor *> & blocks,
+                                int il, int ip, ggml_tensor * taps_cap[3], int v_idx) -> ggml_tensor * {
+        ggml_context * c        = step.graph.ctx;
+        ggml_tensor *  inp_pos  = step.in.pos;
+        ggml_tensor *  inp_meta = step.in.meta;
         const auto & L = w.layers[ip];
         if (can_capture) {
             for (int ti = 0; ti < 3; ++ti) if (v_idx == w.dspark.target_layer_ids[ti]) taps_cap[ti] = cur;
@@ -943,11 +949,13 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
             ggml_tensor * inp_meta = ggml_new_tensor_1d(c, GGML_TYPE_I32, 4);
             ggml_set_input(inp_tok); ggml_set_input(inp_pos); ggml_set_input(inp_meta);
 
+            const Inkling2StepCtx step{ { c, gf }, { inp_pos, /*write_pos=*/nullptr, inp_meta }, 0,
+                                        Inkling2StepMode{ ci.len } };
             ggml_tensor * cur = rms_norm_w(c, ggml_get_rows(c, w.tok_embd, inp_tok), w.tok_norm, w.rms_eps);
             std::vector<ggml_tensor *> blocks;
             ggml_tensor * taps_cap[3] = {};
             for (int il = 0; il < w.core_start; ++il) {
-                cur = run_single_layer(c, cur, blocks, inp_pos, inp_meta, il, il, taps_cap, il);
+                cur = run_single_layer(step, cur, blocks, il, il, taps_cap, il);
             }
             ggml_build_forward_expand(gf, ggml_cpy(c, cur, cs.prelude_cur));
             ggml_build_forward_expand(gf, ggml_cpy(c, cur, cs.cur));
@@ -1364,6 +1372,8 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
             ggml_tensor * inp_pos  = ggml_new_tensor_1d(c, GGML_TYPE_I32, ci.len);
             ggml_tensor * inp_meta = ggml_new_tensor_1d(c, GGML_TYPE_I32, 4);
             ggml_set_input(inp_pos); ggml_set_input(inp_meta);
+            const Inkling2StepCtx step{ { c, gf }, { inp_pos, /*write_pos=*/nullptr, inp_meta }, 0,
+                                        Inkling2StepMode{ ci.len } };
 
             ggml_tensor * cur = cs.cur;
             std::vector<ggml_tensor *> blocks;
@@ -1372,7 +1382,7 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
 
             const int coda_v0 = w.core_start + w.n_passes * (w.core_end - w.core_start);
             for (int il = w.core_end; il < w.n_layer_phys; ++il) {
-                cur = run_single_layer(c, cur, blocks, inp_pos, inp_meta, il, il, taps_cap, coda_v0 + (il - w.core_end));
+                cur = run_single_layer(step, cur, blocks, il, il, taps_cap, coda_v0 + (il - w.core_end));
             }
             ggml_tensor * out_norm = ggml_inkling2_attn_res_mix(c, cur, w.output_res_query, w.output_norm,
                 blocks.empty() ? nullptr : blocks.data(), (int) blocks.size(), w.rms_eps);

@@ -1177,8 +1177,8 @@ if(LUCE_TESTS)
     # that subset, list it here: its ctest name for a plain test, or its
     # target for a CppUnit binary (every discovered case is labeled). Tests
     # registered by hand (test_server_unit, batched_gdn_cpu, the server_unit_*
-    # script tests, inkling2_graph_fingerprint*, graph_arena, graph_helpers)
-    # set the label at their add_test site.
+    # script tests, inkling2_graph_fingerprint*, graph_arena, graph_helpers,
+    # fingerprint_support) set the label at their add_test site.
     set(_luce_cpu_ctest_names
         deepseek4_unit
         test_batch_slot_manager
@@ -2372,20 +2372,42 @@ if(LUCE_TESTS)
         add_test(NAME inkling2_ops COMMAND test_inkling2_ops)
         set_tests_properties(inkling2_ops PROPERTIES LABELS gpu SKIP_RETURN_CODE 77)
     endif()
-    # Inkling2 graph fingerprint support: synthetic model writer, recording
-    # backend (graph_compute serializes instead of computing) and the
-    # fingerprint format. CPU only; see test/unit/inkling2_fingerprint.h.
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/inkling2_recording_backend.cpp")
+    # Shared graph-fingerprint test support (test/support, see
+    # test/README.md): recording backend (graph_compute serializes instead of
+    # computing), the fingerprint format, the GGUF / safetensors / .pt
+    # writers for synthetic models and the scenario driver. Model-agnostic;
+    # CPU only.
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/support/recording_backend.cpp")
+        add_library(luce_test_support STATIC
+            test/support/fingerprint_harness.cpp
+            test/support/graph_fingerprint.cpp
+            test/support/model_writers.cpp
+            test/support/recording_backend.cpp)
+        target_include_directories(luce_test_support
+            PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/test/support
+            PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/deps/llama.cpp/ggml/src)
+        target_link_libraries(luce_test_support PUBLIC ggml PRIVATE nlohmann_json::nlohmann_json)
+    endif()
+    if(TARGET luce_test_support AND
+       EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/test_fingerprint_support.cpp")
+        add_executable(test_fingerprint_support test/unit/test_fingerprint_support.cpp)
+        target_link_libraries(test_fingerprint_support PRIVATE
+            luce_test_support ggml nlohmann_json::nlohmann_json)
+        add_test(NAME fingerprint_support COMMAND test_fingerprint_support)
+        set_tests_properties(fingerprint_support PROPERTIES LABELS cpu TIMEOUT 60)
+        list(APPEND _luce_cpu_test_targets test_fingerprint_support)
+    endif()
+    # Inkling2 graph fingerprint support: synthetic model writer and tensor
+    # names. CPU only; see test/README.md.
+    if(TARGET luce_test_support AND
+       EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/inkling2_synthetic_model.cpp")
         add_library(inkling2_fingerprint_support STATIC
-            test/unit/inkling2_fingerprint.cpp
-            test/unit/inkling2_recording_backend.cpp
             test/unit/inkling2_synthetic_model.cpp
             test/unit/inkling2_tensor_names.cpp)
         target_include_directories(inkling2_fingerprint_support PUBLIC
             ${LUCE_SRC_INCLUDE_DIRS}
-            ${CMAKE_CURRENT_SOURCE_DIR}/test/unit
-            PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/deps/llama.cpp/ggml/src)
-        target_link_libraries(inkling2_fingerprint_support PUBLIC luce_common ggml)
+            ${CMAKE_CURRENT_SOURCE_DIR}/test/unit)
+        target_link_libraries(inkling2_fingerprint_support PUBLIC luce_test_support luce_common ggml)
     endif()
     if(TARGET inkling2_fingerprint_support AND
        EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/test_inkling2_graph_fingerprint.cpp")

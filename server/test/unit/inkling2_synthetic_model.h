@@ -8,7 +8,8 @@
 // 12-layer core run for 3 passes, a 6-layer coda, SWA and global layers, block
 // AttnRes, loop controllers, and the DSpark / 2DSD drafters. Only the widths
 // shrink. Tensor names and metadata keys are the ones inkling2_loader.cpp reads.
-// Weight values are zeros: the test never computes anything.
+// Weight values are zeros: the test never computes anything. The file writers
+// are in test/support/model_writers.h.
 
 #pragma once
 
@@ -61,9 +62,5 @@ bool write_synthetic_model(const std::string & dir,
                            Inkling2Variant variant,
                            SyntheticModelPaths & out,
                            std::string & error);
-
-// Writes an uncompressed PyTorch ZIP holding one F32 tensor of `n` elements,
-// as torch.save writes it (archive/data.pkl, archive/data/0, archive/version).
-bool write_torch_f32_vector_pt(const std::string & path, int n, std::string & error);
 
 } // namespace luce_test::inkling2_fp

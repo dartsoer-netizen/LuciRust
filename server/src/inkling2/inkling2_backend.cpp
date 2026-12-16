@@ -265,15 +265,15 @@ void Inkling2Backend::warm_up() {
 
     // 1. Warm T>=64 prefill path (MMQ X=64, clip_qr_prefill, sconv_parallel_vec4, prefill_wmma, CUDA pool).
     inkling2_forward(backend_, weights_, cache_, tok.data(), n_pre, 0,
-                     /*verify=*/false, /*need_logits=*/false, /*capture_taps=*/cap_taps,
-                     /*allow_split=*/false);
+                     Inkling2ForwardOptions::prefill(/*need_logits=*/false, /*capture_taps=*/cap_taps)
+                         .with_split(false));
 
     // 2. Warm & capture T=1 decode_ws HIP graph (2 passes so capture + replay are hot;
     //    inkling2_forward(..., !verify, cap_taps) already commits taps to DSpark KV cache).
     for (int pass = 0; pass < 2; ++pass) {
         inkling2_forward(backend_, weights_, cache_, tok.data(), 1, n_pre + pass,
-                         /*verify=*/false, /*need_logits=*/false, /*capture_taps=*/cap_taps,
-                         /*allow_split=*/false);
+                         Inkling2ForwardOptions::decode(/*need_logits=*/false, /*capture_taps=*/cap_taps)
+                             .with_split(false));
     }
 
     // 3. Warm & capture all persistent DSpark draft slots {1, 3, max_vw-1} and verify widths {2..max_vw}.
@@ -292,8 +292,8 @@ void Inkling2Backend::warm_up() {
         for (int vw = 2; vw <= max_vw; ++vw) {
             for (int pass = 0; pass < 2; ++pass) {
                 inkling2_forward(backend_, weights_, cache_, tok.data(), vw, v_pos,
-                                 /*verify=*/true, /*need_logits=*/false, /*capture_taps=*/true,
-                                 /*allow_split=*/allow_vsplit);
+                                 Inkling2ForwardOptions::verify(/*need_logits=*/false, /*capture_taps=*/true)
+                                     .with_split(allow_vsplit));
             }
             inkling2_verify_rollback(backend_, weights_, cache_, v_pos, 1);
         }
@@ -861,7 +861,8 @@ GenerateResult Inkling2Backend::run(const GenerateRequest & req, const DaemonIO 
         const bool wf_covers_all = (wf_end == (int) req.prompt.size());
         Inkling2ForwardOut r = inkling2_prefill_wavefront(
             backend_, weights_, cache_, req.prompt.data() + pos, wf_rem, pos, wf_chunk,
-            /*need_logits=*/wf_covers_all && !is_greedy, /*capture_taps=*/weights_.dspark.loaded);
+            Inkling2WavefrontOptions(/*need_logits=*/wf_covers_all && !is_greedy,
+                                     /*capture_taps=*/weights_.dspark.loaded));
         if (!r.ok) {
             result.fail(GenerateErrorCode::PrefillFailed, "inkling2 wavefront prefill failed");
             return result;
@@ -888,8 +889,8 @@ GenerateResult Inkling2Backend::run(const GenerateRequest & req, const DaemonIO 
 
         Inkling2ForwardOut r = inkling2_forward(
             backend_, weights_, cache_, req.prompt.data() + pos, n, pos,
-            /*verify=*/false, /*need_logits=*/need_l || (req.snap_slot >= 0 && req.snap_pos == end),
-            /*capture_taps=*/weights_.dspark.loaded);
+            Inkling2ForwardOptions::prefill(/*need_logits=*/need_l || (req.snap_slot >= 0 && req.snap_pos == end),
+                                            /*capture_taps=*/weights_.dspark.loaded));
         if (!r.ok) {
             result.fail(GenerateErrorCode::PrefillFailed, "inkling2 prefill forward failed");
             return result;
@@ -1061,8 +1062,9 @@ GenerateResult Inkling2Backend::run(const GenerateRequest & req, const DaemonIO 
 
                 Inkling2ForwardOut vr = inkling2_forward(
                     backend_, weights_, cache_, verify_ids.data(), 1 + n_d, pos,
-                    /*verify=*/true, /*need_logits=*/!is_greedy, /*capture_taps=*/true,
-                    /*allow_split=*/allow_dual_split, /*fast_sample_temp=*/fast_temp);
+                    Inkling2ForwardOptions::verify(/*need_logits=*/!is_greedy, /*capture_taps=*/true)
+                        .with_split(allow_dual_split)
+                        .with_sample_temp(fast_temp));
                 if (!vr.ok) {
                     result.fail(GenerateErrorCode::DecodeFailed, "inkling2 verify forward failed");
                     return result;
@@ -1164,8 +1166,9 @@ GenerateResult Inkling2Backend::run(const GenerateRequest & req, const DaemonIO 
         const auto tar0 = std::chrono::steady_clock::now();
         Inkling2ForwardOut r = inkling2_forward(
             backend_, weights_, cache_, &next_tok, 1, pos,
-            /*verify=*/false, /*need_logits=*/!is_greedy, /*capture_taps=*/weights_.dspark.loaded,
-            /*allow_split=*/false, /*fast_sample_temp=*/fast_temp);
+            Inkling2ForwardOptions::decode(/*need_logits=*/!is_greedy, /*capture_taps=*/weights_.dspark.loaded)
+                .with_split(false)
+                .with_sample_temp(fast_temp));
         if (!r.ok) {
             result.fail(GenerateErrorCode::DecodeFailed, "inkling2 AR decode failed");
             return result;

@@ -3,21 +3,25 @@
 // Inkling2 graph fingerprint test (single GPU path, no GPU needed).
 //
 // Builds a synthetic Inkling 2 Mini model (see inkling2_synthetic_model.h),
-// loads it onto a recording backend (see inkling2_recording_backend.h), drives
+// loads it onto a recording backend (see test/support/recording_backend.h), drives
 // the Inkling2 graph builders directly, and compares the recorded graphs with
 // the fixtures in test/fixtures/inkling2_fingerprint/<variant>/<scenario>.txt,
-// line by line (see inkling2_fingerprint.h).
+// line by line (see test/support/graph_fingerprint.h).
 //
 //   test_inkling2_graph_fingerprint                     run every scenario
 //   test_inkling2_graph_fingerprint --update            rewrite the fixtures
 //   test_inkling2_graph_fingerprint --only=<scenario>   run matching scenarios only
 //   test_inkling2_graph_fingerprint --dump=<dir>        also write the recordings
 //   test_inkling2_graph_fingerprint --scan-op-params    report pointer-like op_params
+//
+// The driver and options are shared (test/support/fingerprint_harness.h).
 
-#include "inkling2_fingerprint.h"
-#include "inkling2_recording_backend.h"
 #include "inkling2_synthetic_model.h"
 #include "inkling2_tensor_names.h"
+
+#include "fingerprint_harness.h"
+#include "graph_fingerprint.h"
+#include "recording_backend.h"
 
 #include "inkling2_2dsd_draft.h"
 #include "inkling2_2dsd_graph.h"
@@ -29,23 +33,14 @@
 #include "ggml-backend.h"
 #include "ggml.h"
 
-#include <chrono>
 #include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <functional>
 #include <map>
 #include <memory>
-#include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
-
-#if !defined(_WIN32)
-#include <unistd.h>
-extern char ** environ;
-#endif
 
 #ifndef LUCE_INKLING2_FINGERPRINT_FIXTURE_DIR
 #define LUCE_INKLING2_FINGERPRINT_FIXTURE_DIR "test/fixtures/inkling2_fingerprint"
@@ -53,27 +48,10 @@ extern char ** environ;
 
 namespace fs = std::filesystem;
 using namespace luce::common;
+using namespace luce_test;
 using namespace luce_test::inkling2_fp;
 
 namespace {
-
-// ── Environment ─────────────────────────────────────────────────────────────
-
-// Unsets every LUCE_* variable so a developer's shell cannot change the graphs.
-// A scenario that needs a flag sets it with luce_test::ScopedEnvVar
-// (test/scoped_env.h).
-void clear_luce_env() {
-#if defined(_WIN32)
-    // The test does not run on Windows (no check-cpu there); nothing to clear.
-#else
-    std::vector<std::string> names;
-    for (char ** e = environ; e && *e; ++e) {
-        const char * eq = std::strchr(*e, '=');
-        if (std::strncmp(*e, "LUCE_", 5) == 0 && eq) names.emplace_back(*e, (size_t) (eq - *e));
-    }
-    for (const auto & n : names) unsetenv(n.c_str());
-#endif
-}
 
 // ── ggml ownership ──────────────────────────────────────────────────────────
 
@@ -137,8 +115,8 @@ std::vector<int32_t> make_tokens(int n) {
 // ── Scenarios ───────────────────────────────────────────────────────────────
 
 struct ScenarioCtx {
-    ggml_backend_t be;    // non-owning handle; owned by the BackendPtr in run_scenarios
-    LoadedModel &  model; // owned by run_scenarios
+    ggml_backend_t be;    // non-owning handle; owned by run_fingerprint_suite
+    LoadedModel &  model; // owned by the scenario body (to_fingerprint)
     std::string    error;
 
     bool fail(const std::string & what) {
@@ -161,7 +139,7 @@ bool setup_prefill(ScenarioCtx & s, int n) {
     s.pause();
     const auto toks = make_tokens(n);
     const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), n, 0,
-                                    /*verify=*/false, /*need_logits=*/false, /*capture_taps=*/true);
+                                    Inkling2ForwardOptions::prefill(/*need_logits=*/false, /*capture_taps=*/true));
     s.resume();
     return r.ok || s.fail("set-up prefill failed");
 }
@@ -205,7 +183,7 @@ std::vector<Scenario> make_scenarios() {
                 [pos0](ScenarioCtx & s) {
                     const auto toks = make_tokens(512);
                     const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 512, pos0,
-                                                    false, false, /*capture_taps=*/true);
+                                                    Inkling2ForwardOptions::prefill(false, /*capture_taps=*/true));
                     return r.ok || s.fail("inkling2_forward failed");
                 } });
         }
@@ -215,7 +193,8 @@ std::vector<Scenario> make_scenarios() {
         v.push_back({ variant, "decode_t1", Drafter::DSpark, [](ScenarioCtx & s) {
             if (!setup_prefill(s, 512)) return false;
             const int32_t tok = 42;
-            const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512, false, false, true);
+            const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512,
+                                            Inkling2ForwardOptions::decode(false, /*capture_taps=*/true));
             return r.ok || s.fail("decode failed");
         } });
 
@@ -223,7 +202,7 @@ std::vector<Scenario> make_scenarios() {
             if (!setup_prefill(s, 512)) return false;
             const auto toks = make_tokens(4);
             const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 4, 512,
-                                            /*verify=*/true, false, /*capture_taps=*/true);
+                                            Inkling2ForwardOptions::verify(false, /*capture_taps=*/true));
             if (!r.ok) return s.fail("verify forward failed");
             // The real caller derives `retained` from the verify read-back (zeros
             // here); the rollback graph does not depend on its value.
@@ -244,7 +223,7 @@ std::vector<Scenario> make_scenarios() {
             if (!setup_prefill(s, 512)) return false;
             const auto toks = make_tokens(T);
             const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), T, 512,
-                                            /*verify=*/false, false, /*capture_taps=*/true);
+                                            Inkling2ForwardOptions::prefill(false, /*capture_taps=*/true));
             return r.ok || s.fail("prefill chunk failed");
         } });
     }
@@ -254,9 +233,9 @@ std::vector<Scenario> make_scenarios() {
     v.push_back({ F, "decode_t1_top_cands", Drafter::DSpark, [](ScenarioCtx & s) {
         if (!setup_prefill(s, 512)) return false;
         const int32_t tok = 42;
-        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512, false,
-                                        /*need_logits=*/true, true, /*allow_split=*/true,
-                                        /*fast_sample_temp=*/0.8f);
+        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512,
+                                        Inkling2ForwardOptions::decode(/*need_logits=*/true, /*capture_taps=*/true)
+                                            .with_sample_temp(0.8f));
         return r.ok || s.fail("decode with top candidates failed");
     } });
 
@@ -270,7 +249,9 @@ std::vector<Scenario> make_scenarios() {
                     const int chunk = 64;
                     const auto toks = make_tokens(chunk * n_chunks);
                     const auto r = inkling2_prefill_wavefront(s.be, s.model.w, s.model.cache, toks.data(),
-                                                              chunk * n_chunks, 0, chunk, false, true);
+                                                              chunk * n_chunks, 0, chunk,
+                                                              Inkling2WavefrontOptions(/*need_logits=*/false,
+                                                                                       /*capture_taps=*/true));
                     return r.ok || s.fail("wavefront prefill failed");
                 } });
         }
@@ -286,7 +267,8 @@ std::vector<Scenario> make_scenarios() {
         // Unrecorded verify of the anchor + 7 drafts, then commit 3 of its taps.
         s.pause();
         const auto toks = make_tokens(8);
-        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 8, 512, true, false, true);
+        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 8, 512,
+                                        Inkling2ForwardOptions::verify(false, /*capture_taps=*/true));
         const bool rb = r.ok && inkling2_verify_rollback(s.be, s.model.w, s.model.cache, 512, 3);
         s.resume();
         if (!rb || !s.model.cache.verify_ws[8].taps_out) return s.fail("set-up verify failed");
@@ -391,48 +373,6 @@ std::vector<Scenario> make_scenarios() {
 
 // ── Driver ──────────────────────────────────────────────────────────────────
 
-struct Options {
-    bool        update = false;
-    bool        scan_op_params = false;
-    std::string only;
-    std::string dump_dir;
-    std::string fixture_dir = LUCE_INKLING2_FINGERPRINT_FIXTURE_DIR;
-};
-
-bool read_file(const std::string & path, std::string & out) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f) return false;
-    std::ostringstream ss;
-    ss << f.rdbuf();
-    out = ss.str();
-    return true;
-}
-
-bool write_file(const std::string & path, const std::string & text) {
-    std::error_code ec;
-    fs::create_directories(fs::path(path).parent_path(), ec);
-    std::ofstream f(path, std::ios::binary);
-    f << text;
-    return (bool) f;
-}
-
-struct TempDir {
-    std::string path;
-    TempDir() {
-        std::string tmpl = (fs::temp_directory_path() / "inkling2-fp-XXXXXX").string();
-#if defined(_WIN32)
-        path = tmpl;
-        fs::create_directories(path);
-#else
-        if (mkdtemp(tmpl.data())) path = tmpl;
-#endif
-    }
-    ~TempDir() {
-        std::error_code ec;
-        if (!path.empty()) fs::remove_all(path, ec);
-    }
-};
-
 // Histogram of a graph's compute ops: op name plus, for INKLING2_OP, its
 // sub-op (first op-param word). Views and reshapes are left out.
 std::map<std::string, int> op_histogram(const FpGraph & g) {
@@ -486,17 +426,41 @@ bool check_prefill_thresholds(const std::map<std::string, std::string> & recorde
     return ok;
 }
 
-int run_scenarios(const Options & opt) {
-    const auto t0 = std::chrono::steady_clock::now();
-    TempDir tmp;
-    if (tmp.path.empty()) {
+// The harness scenario for `sc`: loads the model for its variant and drafter
+// (unrecorded), then runs its body on that model.
+FingerprintScenario to_fingerprint(const Scenario & sc, const SyntheticModelPaths & paths) {
+    std::string id = std::string(variant_name(sc.variant)) + "/" + sc.name;
+    return { std::move(id), [paths, drafter = sc.drafter, run = sc.run](ggml_backend_t be, std::string & error) -> ScenarioBody {
+        auto model = std::make_shared<LoadedModel>();
+        if (!load_model(be, paths, drafter, *model, error)) {
+            error = "model load failed: " + error;
+            return {};
+        }
+        return [be, model, run](std::string & err) {
+            ScenarioCtx ctx{ be, *model, {} };
+            const bool ok = run(ctx);
+            err = ctx.error;
+            return ok;
+        };
+    } };
+}
+
+} // namespace
+
+int main(int argc, char ** argv) {
+    FingerprintOptions opt;
+    opt.fixture_dir = LUCE_INKLING2_FINGERPRINT_FIXTURE_DIR;
+    if (!parse_fingerprint_options(argc, argv, opt)) return 2;
+
+    const TempDir tmp("inkling2-fp");
+    if (tmp.path().empty()) {
         std::fprintf(stderr, "FAIL: could not create a temp directory\n");
         return 1;
     }
     SyntheticModelPaths paths[2];
     for (const auto variant : { Inkling2Variant::Fused, Inkling2Variant::Mixed }) {
         std::string err;
-        const std::string dir = tmp.path + "/" + variant_name(variant);
+        const std::string dir = tmp.path() + "/" + variant_name(variant);
         fs::create_directories(dir);
         if (!write_synthetic_model(dir, variant, paths[(int) variant], err)) {
             std::fprintf(stderr, "FAIL: could not write the %s model: %s\n", variant_name(variant), err.c_str());
@@ -504,97 +468,9 @@ int run_scenarios(const Options & opt) {
         }
     }
 
-    recording_set_pointer_scan(opt.scan_op_params);
-    const BackendPtr backend = recording_backend_new();
-    ggml_backend_t be = backend.get();
-    int n_run = 0, n_fail = 0, n_updated = 0;
-    size_t fixture_bytes = 0;
-    std::map<std::string, std::string> recorded;
-
-    for (const auto & sc : make_scenarios()) {
-        const std::string id = std::string(variant_name(sc.variant)) + "/" + sc.name;
-        if (!opt.only.empty() && id.find(opt.only) == std::string::npos) continue;
-        ++n_run;
-        clear_luce_env();
-        const auto ts = std::chrono::steady_clock::now();
-
-        LoadedModel m;
-        ScenarioCtx ctx{ be, m, {} };
-        if (!load_model(be, paths[(int) sc.variant], sc.drafter, m, ctx.error)) {
-            std::printf("FAIL %s: model load failed: %s\n", id.c_str(), ctx.error.c_str());
-            ++n_fail;
-            continue;
-        }
-
-        recording_start(be);
-        const bool ok = sc.run(ctx);
-        std::string text = "# inkling2 graph fingerprint v1: " + id + "\n" + recording_stop(be);
-        const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - ts).count();
-        if (!ok) {
-            std::printf("FAIL %s: %s\n", id.c_str(), ctx.error.c_str());
-            ++n_fail;
-            continue;
-        }
-        if (!opt.dump_dir.empty()) write_file(opt.dump_dir + "/" + id + ".txt", text);
-        recorded[id] = text;
-
-        const std::string fixture = opt.fixture_dir + "/" + id + ".txt";
-        fixture_bytes += text.size();
-        if (opt.update) {
-            std::string old;
-            const bool same = read_file(fixture, old) && old == text;
-            if (!same && !write_file(fixture, text)) {
-                std::printf("FAIL %s: could not write %s\n", id.c_str(), fixture.c_str());
-                ++n_fail;
-                continue;
-            }
-            n_updated += same ? 0 : 1;
-            std::printf("%s %s (%.2f s)\n", same ? "SAME   " : "UPDATED", id.c_str(), secs);
-            continue;
-        }
-
-        std::string expected;
-        if (!read_file(fixture, expected)) {
-            std::printf("FAIL %s: missing fixture %s (run with --update)\n", id.c_str(), fixture.c_str());
-            ++n_fail;
-            continue;
-        }
-        const std::string d = compare_strict(expected, text);
-        const bool pass = d.empty();
-        if (!pass) std::printf("  %s: %s\n", id.c_str(), d.c_str());
-        std::printf("%s %s (%.2f s)\n", pass ? "PASS" : "FAIL", id.c_str(), secs);
-        if (!pass) ++n_fail;
-    }
-    if (!check_prefill_thresholds(recorded)) ++n_fail;
-    const double total = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    std::printf("%d scenario(s), %d failed%s, %.1f KiB of fingerprints, %.1f s\n", n_run, n_fail,
-                opt.update ? (", " + std::to_string(n_updated) + " fixture(s) rewritten").c_str() : "",
-                fixture_bytes / 1024.0, total);
-    if (opt.scan_op_params) {
-        std::printf("op_params pointer candidates: %d\n", recording_pointer_hits());
-    }
-    if (n_run == 0) {
-        std::printf("FAIL: no scenario matched\n");
-        return 1;
-    }
-    return n_fail == 0 ? 0 : 1;
-}
-
-} // namespace
-
-int main(int argc, char ** argv) {
-    Options opt;
-    for (int i = 1; i < argc; ++i) {
-        const std::string a = argv[i];
-        if (a == "--update") opt.update = true;
-        else if (a == "--scan-op-params") opt.scan_op_params = true;
-        else if (a.rfind("--only=", 0) == 0) opt.only = a.substr(7);
-        else if (a.rfind("--dump=", 0) == 0) opt.dump_dir = a.substr(7);
-        else if (a.rfind("--fixtures=", 0) == 0) opt.fixture_dir = a.substr(11);
-        else {
-            std::fprintf(stderr, "unknown argument: %s\n", a.c_str());
-            return 2;
-        }
-    }
-    return run_scenarios(opt);
+    FingerprintSuite suite;
+    suite.header = "inkling2 graph fingerprint v1";
+    for (const auto & sc : make_scenarios()) suite.scenarios.push_back(to_fingerprint(sc, paths[(int) sc.variant]));
+    suite.check_recorded = check_prefill_thresholds;
+    return run_fingerprint_suite(suite, opt);
 }

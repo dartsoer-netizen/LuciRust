@@ -1,23 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#include "inkling2_recording_backend.h"
+#include "recording_backend.h"
+
+#include "graph_fingerprint.h"
 
 #include "ggml-backend-impl.h"
-#include "ggml-impl.h"
 
-#include <cinttypes>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
 #include <memory>
-#include <sstream>
 #include <string>
-#include <unordered_map>
 #include <utility>
-#include <vector>
 
-namespace luce_test::inkling2_fp {
+namespace luce_test {
 namespace {
 
 // ── Buffer: plain host memory ───────────────────────────────────────────────
@@ -207,96 +202,6 @@ Recorder & recorder_of(ggml_backend_t backend) {
     return *static_cast<Recorder *>(backend->context);
 }
 
-// ── Serialization ───────────────────────────────────────────────────────────
-
-// Names are written as one token: bytes outside [A-Za-z0-9._-] become %XX.
-std::string encode_name(const char * name) {
-    if (!name || !*name) return "-";
-    static const char * kHex = "0123456789ABCDEF";
-    std::string out;
-    for (const char * p = name; *p; ++p) {
-        const unsigned char ch = (unsigned char) *p;
-        if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
-            ch == '.' || ch == '_' || ch == '-') {
-            out.push_back((char) ch);
-        } else {
-            out.push_back('%');
-            out.push_back(kHex[ch >> 4]);
-            out.push_back(kHex[ch & 15]);
-        }
-    }
-    return out;
-}
-
-// op_params as 32-bit words in hex, '.'-separated, up to the last non-zero word.
-std::string encode_op_params(const ggml_tensor * t) {
-    constexpr int kWords = GGML_MAX_OP_PARAMS / (int) sizeof(int32_t);
-    int last = -1;
-    for (int i = 0; i < kWords; ++i) {
-        if (t->op_params[i] != 0) last = i;
-    }
-    if (last < 0) return "-";
-    std::string out;
-    char buf[16];
-    for (int i = 0; i <= last; ++i) {
-        std::snprintf(buf, sizeof(buf), "%08" PRIx32, (uint32_t) t->op_params[i]);
-        if (i) out.push_back('.');
-        out += buf;
-    }
-    return out;
-}
-
-bool g_pointer_scan = false;
-int  g_pointer_hits = 0;
-
-struct MappedRange {
-    uint64_t lo = 0;
-    uint64_t hi = 0;
-};
-
-std::vector<MappedRange> read_mapped_ranges() {
-    std::vector<MappedRange> out;
-    std::ifstream maps("/proc/self/maps");
-    std::string line;
-    while (std::getline(maps, line)) {
-        unsigned long long lo = 0, hi = 0;
-        if (std::sscanf(line.c_str(), "%llx-%llx", &lo, &hi) == 2) out.push_back({ lo, hi });
-    }
-    return out;
-}
-
-// Reports 8-byte windows of op_params (at every 4-byte offset) whose value
-// lies inside a mapped region of this process.
-void scan_op_params(const ggml_tensor * t, int graph_index, int node_index,
-                    const std::vector<MappedRange> & ranges) {
-    const auto * bytes = reinterpret_cast<const uint8_t *>(t->op_params);
-    for (size_t off = 0; off + sizeof(uint64_t) <= GGML_MAX_OP_PARAMS; off += sizeof(int32_t)) {
-        uint64_t v = 0;
-        std::memcpy(&v, bytes + off, sizeof(v));
-        if (v < 0x10000) continue;
-        for (const auto & r : ranges) {
-            if (v >= r.lo && v < r.hi) {
-                ++g_pointer_hits;
-                std::fprintf(stderr, "[fingerprint] op_params pointer candidate: graph %d node %d op %s byte %zu value 0x%" PRIx64 "\n",
-                             graph_index, node_index, ggml_op_desc(t), off, v);
-                break;
-            }
-        }
-    }
-}
-
-std::string join4(const int64_t v[4]) {
-    std::ostringstream os;
-    os << v[0] << ',' << v[1] << ',' << v[2] << ',' << v[3];
-    return os.str();
-}
-
-std::string join4(const size_t v[4]) {
-    std::ostringstream os;
-    os << v[0] << ',' << v[1] << ',' << v[2] << ',' << v[3];
-    return os.str();
-}
-
 } // namespace
 
 void BackendFree::operator()(ggml_backend_t backend) const { ggml_backend_free(backend); }
@@ -330,51 +235,4 @@ void recording_pause(ggml_backend_t backend) { recorder_of(backend).recording = 
 
 void recording_resume(ggml_backend_t backend) { recorder_of(backend).recording = true; }
 
-void recording_set_pointer_scan(bool on) { g_pointer_scan = on; }
-
-int recording_pointer_hits() { return g_pointer_hits; }
-
-std::string serialize_graph(const ggml_cgraph * graph, int index) {
-    std::unordered_map<const ggml_tensor *, std::string> ref;
-    ref.reserve((size_t) (graph->n_leafs + graph->n_nodes) * 2);
-    for (int i = 0; i < graph->n_leafs; ++i) ref[graph->leafs[i]] = "L" + std::to_string(i);
-    for (int i = 0; i < graph->n_nodes; ++i) ref[graph->nodes[i]] = "N" + std::to_string(i);
-    auto ref_of = [&](const ggml_tensor * t) -> std::string {
-        if (!t) return "-";
-        auto it = ref.find(t);
-        // Every src and view root of a built graph is one of its leafs or nodes;
-        // anything else is written by name so the difference shows up.
-        return it != ref.end() ? it->second : "X:" + encode_name(t->name);
-    };
-
-    std::vector<MappedRange> ranges;
-    if (g_pointer_scan) ranges = read_mapped_ranges();
-
-    std::ostringstream os;
-    os << "graph " << index << " leafs " << graph->n_leafs << " nodes " << graph->n_nodes << '\n';
-    for (int i = 0; i < graph->n_leafs; ++i) {
-        const ggml_tensor * t = graph->leafs[i];
-        os << 'L' << i << ' ' << encode_name(t->name) << ' ' << ggml_type_name(t->type)
-           << ' ' << join4(t->ne) << '\n';
-    }
-    for (int i = 0; i < graph->n_nodes; ++i) {
-        const ggml_tensor * t = graph->nodes[i];
-        if (g_pointer_scan) scan_op_params(t, index, i, ranges);
-        int n_src = 0;
-        for (int s = 0; s < GGML_MAX_SRC; ++s) {
-            if (t->src[s]) n_src = s + 1;
-        }
-        os << 'N' << i << ' ' << ggml_op_desc(t) << " p=" << encode_op_params(t)
-           << ' ' << ggml_type_name(t->type) << " ne=" << join4(t->ne) << " nb=" << join4(t->nb)
-           << " offs=" << t->view_offs << " vs=" << ref_of(t->view_src) << " src=";
-        if (n_src == 0) os << '-';
-        for (int s = 0; s < n_src; ++s) {
-            if (s) os << ',';
-            os << ref_of(t->src[s]);
-        }
-        os << '\n';
-    }
-    return os.str();
-}
-
-} // namespace luce_test::inkling2_fp
+} // namespace luce_test
