@@ -139,7 +139,7 @@ bool setup_prefill(ScenarioCtx & s, int n) {
     s.pause();
     const auto toks = make_tokens(n);
     const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), n, 0,
-                                    /*verify=*/false, /*need_logits=*/false, /*capture_taps=*/true);
+                                    { /*verify=*/false, /*need_logits=*/false, /*capture_taps=*/true });
     s.resume();
     return r.ok || s.fail("set-up prefill failed");
 }
@@ -183,7 +183,7 @@ std::vector<Scenario> make_scenarios() {
                 [pos0](ScenarioCtx & s) {
                     const auto toks = make_tokens(512);
                     const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 512, pos0,
-                                                    false, false, /*capture_taps=*/true);
+                                                    { false, false, /*capture_taps=*/true });
                     return r.ok || s.fail("inkling2_forward failed");
                 } });
         }
@@ -193,7 +193,7 @@ std::vector<Scenario> make_scenarios() {
         v.push_back({ variant, "decode_t1", Drafter::DSpark, [](ScenarioCtx & s) {
             if (!setup_prefill(s, 512)) return false;
             const int32_t tok = 42;
-            const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512, false, false, true);
+            const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512, { false, false, true });
             return r.ok || s.fail("decode failed");
         } });
 
@@ -201,7 +201,7 @@ std::vector<Scenario> make_scenarios() {
             if (!setup_prefill(s, 512)) return false;
             const auto toks = make_tokens(4);
             const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 4, 512,
-                                            /*verify=*/true, false, /*capture_taps=*/true);
+                                            { /*verify=*/true, false, /*capture_taps=*/true });
             if (!r.ok) return s.fail("verify forward failed");
             // The real caller derives `retained` from the verify read-back (zeros
             // here); the rollback graph does not depend on its value.
@@ -222,7 +222,7 @@ std::vector<Scenario> make_scenarios() {
             if (!setup_prefill(s, 512)) return false;
             const auto toks = make_tokens(T);
             const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), T, 512,
-                                            /*verify=*/false, false, /*capture_taps=*/true);
+                                            { /*verify=*/false, false, /*capture_taps=*/true });
             return r.ok || s.fail("prefill chunk failed");
         } });
     }
@@ -232,9 +232,9 @@ std::vector<Scenario> make_scenarios() {
     v.push_back({ F, "decode_t1_top_cands", Drafter::DSpark, [](ScenarioCtx & s) {
         if (!setup_prefill(s, 512)) return false;
         const int32_t tok = 42;
-        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512, false,
-                                        /*need_logits=*/true, true, /*allow_split=*/true,
-                                        /*fast_sample_temp=*/0.8f);
+        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512,
+                                        { false, /*need_logits=*/true, true, /*allow_split=*/true,
+                                          /*fast_sample_temp=*/0.8f });
         return r.ok || s.fail("decode with top candidates failed");
     } });
 
@@ -248,7 +248,9 @@ std::vector<Scenario> make_scenarios() {
                     const int chunk = 64;
                     const auto toks = make_tokens(chunk * n_chunks);
                     const auto r = inkling2_prefill_wavefront(s.be, s.model.w, s.model.cache, toks.data(),
-                                                              chunk * n_chunks, 0, chunk, false, true);
+                                                              chunk * n_chunks, 0, chunk,
+                                                              { /*verify=*/false, /*need_logits=*/false,
+                                                                /*capture_taps=*/true });
                     return r.ok || s.fail("wavefront prefill failed");
                 } });
         }
@@ -264,7 +266,7 @@ std::vector<Scenario> make_scenarios() {
         // Unrecorded verify of the anchor + 7 drafts, then commit 3 of its taps.
         s.pause();
         const auto toks = make_tokens(8);
-        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 8, 512, true, false, true);
+        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 8, 512, { true, false, true });
         const bool rb = r.ok && inkling2_verify_rollback(s.be, s.model.w, s.model.cache, 512, 3);
         s.resume();
         if (!rb || !s.model.cache.verify_ws[8].taps_out) return s.fail("set-up verify failed");

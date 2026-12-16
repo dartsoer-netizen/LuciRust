@@ -571,11 +571,12 @@ Inkling2ForwardOut inkling2_forward(
         const int32_t * tokens,
         int n_tokens,
         int pos0,
-        bool verify,
-        bool need_logits,
-        bool capture_taps_for_dspark,
-        bool allow_split,
-        float fast_sample_temp) {
+        const Inkling2ForwardOptions & opt) {
+    const bool  verify                  = opt.verify;
+    const bool  need_logits             = opt.need_logits;
+    const bool  capture_taps_for_dspark = opt.capture_taps_for_dspark;
+    const bool  allow_split             = opt.allow_split;
+    const float fast_sample_temp        = opt.fast_sample_temp;
     Inkling2ForwardOut out;
     if (n_tokens <= 0 || pos0 < 0 || pos0 + n_tokens > cache.max_ctx) return out;
 
@@ -726,8 +727,9 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
         int n_tokens,
         int pos0,
         int chunk_size,
-        bool need_logits,
-        bool capture_taps_for_dspark) {
+        const Inkling2ForwardOptions & opt) {
+    const bool need_logits             = opt.need_logits;
+    const bool capture_taps_for_dspark = opt.capture_taps_for_dspark;
     Inkling2ForwardOut out;
     if (!w.is_loop || w.n_passes != 3 || chunk_size < 32 || n_tokens < chunk_size * 2) {
         return out;

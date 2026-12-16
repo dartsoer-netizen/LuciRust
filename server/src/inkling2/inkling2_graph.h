@@ -21,11 +21,21 @@ struct Inkling2ForwardOut {
     ggml_tensor *        logits_dev = nullptr; // device logits pointer for rare single-row fallback
 };
 
+// How inkling2_forward runs a step; the wavefront prefill reads need_logits and
+// capture_taps_for_dspark only.
+struct Inkling2ForwardOptions {
+    bool  verify                  = false;
+    bool  need_logits             = false;
+    bool  capture_taps_for_dspark = false;
+    bool  allow_split             = true;
+    float fast_sample_temp        = 0.0f;
+};
+
 // Run n_tokens starting at pos0 through Inkling 2 Mini (48 effective layers).
-// - verify == false, n_tokens == 1: single-token decode (HIP-graph cached, R9700-only fast path)
-// - verify == true,  2 <= n_tokens <= 8: DSpark verify (writes conv rollback ring, captures 4 DSpark taps,
+// - opt.verify == false, n_tokens == 1: single-token decode (HIP-graph cached, R9700-only fast path)
+// - opt.verify == true,  2 <= n_tokens <= 8: DSpark verify (writes conv rollback ring, captures 4 DSpark taps,
 //   runs Dual-GPU R9700+Strix parallel experts + LM-head split!)
-// - verify == false, n_tokens > 1: chunked prefill (inline rel-bias tiled FlashAttention)
+// - opt.verify == false, n_tokens > 1: chunked prefill (inline rel-bias tiled FlashAttention)
 // If capture_taps_for_dspark is true, stores the 4 target hidden taps into the DSpark 3-layer KV cache
 // and saves the last token's taps in cache.last_taps_dev.
 // When fast_sample_temp > 0, extracts compact exact GPU top-candidates (14 KB) instead of copying 5.6 MB logits!
@@ -36,11 +46,7 @@ Inkling2ForwardOut inkling2_forward(
     const int32_t * tokens,
     int n_tokens,
     int pos0,
-    bool verify,
-    bool need_logits,
-    bool capture_taps_for_dspark,
-    bool allow_split = true,
-    float fast_sample_temp = 0.0f);
+    const Inkling2ForwardOptions & opt);
 
 // 3-Pass Wavefront Loop-Fused Prefill (bit-exact):
 // Pipelines consecutive prompt chunks across Pass 2 / Pass 1 / Pass 0 simultaneously so every
@@ -53,8 +59,7 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
     int n_tokens,
     int pos0,
     int chunk_size,
-    bool need_logits,
-    bool capture_taps_for_dspark);
+    const Inkling2ForwardOptions & opt);
 
 // Exact O(1)-launch GPU rollback after speculative verify:
 // Restores all 48 conv states to post-token `retained - 1` (1 <= retained <= verify_n)
