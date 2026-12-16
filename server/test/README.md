@@ -125,28 +125,25 @@ GPU, model, Python or network:
   `graph_compute` serializes the graph instead of computing; read-backs
   return zeros.
 - `server/test/unit/inkling2_fingerprint.*` defines the text format and the
-  two comparisons: **strict** (line by line) and **canonical** (structural
-  hash; tolerates a different but equivalent chain of views and a different
-  build order).
-- `server/test/unit/inkling2_tensor_names.*` names every persistent tensor
-  after the struct field that holds it (`blk.5.wqgrs`, `cache.k.3`), so the
-  fingerprints tell layers apart. The recorder writes a leaf the graph builder
-  left unnamed after its first consumer (`in:GET_ROWS.1@token_embd.weight`).
-  A fingerprint or fixture that still contains a ggml auto-name (`leaf_12`)
-  fails the test.
+  comparison, which is strict: line by line. Two uses of one tensor point to
+  the same `L<i>`, so a graph that reads the wrong tensor fails.
+- `server/test/unit/inkling2_tensor_names.*` names every persistent tensor of
+  the model and cache after the struct field that holds it (`blk.5.wqgrs`,
+  `cache.k.3`); loading fails if one is left unnamed. Leafs the graph builder
+  creates without a name (inputs, wavefront ring buffers) keep ggml's
+  positional names (`leaf_12`), which depend on build order.
 
 Each scenario is compared with
 `server/test/fixtures/inkling2_fingerprint/<variant>/<scenario>.txt`:
 chunked prefill, decode (also with top-candidate sampling), verify + rollback,
-verify at T=12 and T=24, wavefront with 2, 3 and 6 chunks (6 replays all
-cached stage graphs), DSpark, and 2DSD. The test also checks that the verify
-graphs at T=4, 12 and 24 use different kernels, where the builder's T <= 8 and
-T <= 16 thresholds switch.
+prefill chunks at T=4, 12 and 24, wavefront with 2, 3 and 6 chunks (6 replays all
+cached stage graphs), DSpark, and 2DSD. The test also checks that the
+prefill-chunk graphs at T=4, 12 and 24 use different kernels, where the
+builder's T <= 8 and T <= 16 thresholds switch.
 
 ```bash
-build/test_inkling2_graph_fingerprint                     # all scenarios, both modes
+build/test_inkling2_graph_fingerprint                     # all scenarios
 build/test_inkling2_graph_fingerprint --only=wavefront    # matching scenarios
-build/test_inkling2_graph_fingerprint --mode=canonical    # one mode
 build/test_inkling2_graph_fingerprint --dump=/tmp/fp      # also write what was recorded
 build/test_inkling2_graph_fingerprint --update            # rewrite the fixtures
 build/test_inkling2_graph_fingerprint --scan-op-params    # report pointer-like op_params
