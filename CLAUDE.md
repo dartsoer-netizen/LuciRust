@@ -101,10 +101,20 @@ Existing code is mostly C with classes. Do not imitate it. Code you write or res
 
 ## Agent process
 
+- **GPU checks state the HIP graph setting.** Every GPU check says whether `GGML_HIP_GRAPHS` was on. Changes that touch graph caching, workspaces or graph capture are checked with graphs on and off.
 - **Verify, don't infer.** Claims about runtime behaviour (which calls are reached, which path runs) need evidence from running code (gdb, logs, the test), not from grep.
 - **Local runs:** this machine has two AMD GPUs; the build has no kernels for the integrated one. Run tests with `HIP_VISIBLE_DEVICES=0`. Compare local failures against `main` with `server/test/scripts/compare_check_cpu.sh` before attributing them to a change.
-- **HIP graphs:** every GPU check states whether `GGML_HIP_GRAPHS` was on. Changes that touch graph caching, workspaces or capture are checked with graphs on and off.
 - **PR gating:** open a PR as a draft, and only after `check-cpu` is green locally. Never mark a PR ready yourself. If acceptance criteria are not met, do not open the PR: stop and report.
 - **Reports go to the chat**, not into the PR description. A report lists every acceptance criterion as met / not met with evidence, plus skips, deviations and anything not verified.
 - **Stop instead of improvising** when the task is impossible as written, a limit would have to be broken, or a result contradicts the task. Describe the problem and the options.
 - **Scope:** do what the task asks. Extra changes only when the user asks for them, in their own commit.
+
+## Shared modules (`common/graph`, `common/blocks`, `common/kv`, `server/test/support`)
+
+Code that more than one model can use lives in shared modules. They are created and first used by the Inkling2 refactor; other models move to them later, in separate tasks.
+
+- No model names in shared modules, and no includes of model headers (`inkling2_*`, `qwen*`, …).
+- A shared module takes ggml tensors and plain parameters, never a model's own structs (`Inkling2Layer`, `Inkling2Weights`, …).
+- Each shared module has its own CPU unit test.
+- Existing shared types (`StepGraph`, `common/kv/kv_cache.h`, …) are not changed by the Inkling2 refactor. A new module lives next to them; migrating other users is a separate task.
+- Layout mirrors the planned Rust crates: `common/graph` ↔ `luce-graph`, `common/blocks` ↔ `luce-blocks`, `common/kv` ↔ `luce-kv`.
