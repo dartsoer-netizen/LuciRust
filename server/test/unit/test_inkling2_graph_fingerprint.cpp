@@ -40,6 +40,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -217,27 +218,57 @@ std::vector<Scenario> make_scenarios() {
         }
     }
 
-    v.push_back({ F, "decode_t1", Drafter::DSpark, [](ScenarioCtx & s) {
+    for (const auto variant : { F, X }) {
+        v.push_back({ variant, "decode_t1", Drafter::DSpark, [](ScenarioCtx & s) {
+            if (!setup_prefill(s, 512)) return false;
+            const int32_t tok = 42;
+            const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512, false, false, true);
+            return r.ok || s.fail("decode failed");
+        } });
+
+        v.push_back({ variant, "verify_t4", Drafter::DSpark, [](ScenarioCtx & s) {
+            if (!setup_prefill(s, 512)) return false;
+            const auto toks = make_tokens(4);
+            const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 4, 512,
+                                            /*verify=*/true, false, /*capture_taps=*/true);
+            if (!r.ok) return s.fail("verify forward failed");
+            // The real caller derives `retained` from the verify read-back (zeros
+            // here); the rollback graph does not depend on its value.
+            return inkling2_verify_rollback(s.be, s.model.w, s.model.cache, 512, /*retained=*/2) ||
+                   s.fail("verify rollback failed");
+        } });
+    }
+
+    // Verify past the graph builder's token-count thresholds: T <= 8 selects the
+    // fused SWA K/V conv + write and a cached verify workspace, T <= 16 the fused
+    // loop-controller and router kernels. T=12 crosses the first, T=24 both
+    // (checked against verify_t4 in check_verify_thresholds).
+    for (const int T : { 12, 24 }) {
+        v.push_back({ F, T == 12 ? "verify_t12" : "verify_t24", Drafter::DSpark, [T](ScenarioCtx & s) {
+            if (!setup_prefill(s, 512)) return false;
+            const auto toks = make_tokens(T);
+            const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), T, 512,
+                                            /*verify=*/true, false, /*capture_taps=*/true);
+            return r.ok || s.fail("verify forward failed");
+        } });
+    }
+
+    // Decode with sampling on: the forward graph, then the cached top-candidate
+    // extraction graph over its logits (need_logits and fast_sample_temp > 0).
+    v.push_back({ F, "decode_t1_top_cands", Drafter::DSpark, [](ScenarioCtx & s) {
         if (!setup_prefill(s, 512)) return false;
         const int32_t tok = 42;
-        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512, false, false, true);
-        return r.ok || s.fail("decode failed");
+        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, &tok, 1, 512, false,
+                                        /*need_logits=*/true, true, /*allow_split=*/true,
+                                        /*fast_sample_temp=*/0.8f);
+        return r.ok || s.fail("decode with top candidates failed");
     } });
 
-    v.push_back({ F, "verify_t4", Drafter::DSpark, [](ScenarioCtx & s) {
-        if (!setup_prefill(s, 512)) return false;
-        const auto toks = make_tokens(4);
-        const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), 4, 512,
-                                        /*verify=*/true, false, /*capture_taps=*/true);
-        if (!r.ok) return s.fail("verify forward failed");
-        // The real caller derives `retained` from the verify read-back (zeros
-        // here); the rollback graph does not depend on its value.
-        return inkling2_verify_rollback(s.be, s.model.w, s.model.cache, 512, /*retained=*/2) ||
-               s.fail("verify rollback failed");
-    } });
-
-    for (const int n_chunks : { 2, 3 }) {
-        v.push_back({ F, n_chunks == 2 ? "wavefront_2streams" : "wavefront_3streams", Drafter::DSpark,
+    // From 4 chunks on the wavefront replays its cached stage graphs: stage 1
+    // from 4 chunks, stage 3 from 5, stage 2 from 6.
+    for (const int n_chunks : { 2, 3, 6 }) {
+        const char * name = n_chunks == 2 ? "wavefront_2streams" : n_chunks == 3 ? "wavefront_3streams" : "wavefront_6streams";
+        v.push_back({ F, name, Drafter::DSpark,
             [n_chunks](ScenarioCtx & s) {
                 const int chunk = 64;
                 const auto toks = make_tokens(chunk * n_chunks);
@@ -265,34 +296,36 @@ std::vector<Scenario> make_scenarios() {
                s.fail("dspark commit taps failed");
     } });
 
-    v.push_back({ F, "2dsd_prefill_chunk", Drafter::TwoDSD, [](ScenarioCtx & s) {
-        const auto toks = make_tokens(512);
-        int32_t greedy = -1;
-        return inkling2_2dsd_prefill_chunk(s.be, s.model.w, s.model.cache, toks.data(), 512, 0, true, greedy) ||
-               s.fail("2DSD prefill chunk failed");
-    } });
+    for (const auto variant : { F, X }) {
+        v.push_back({ variant, "2dsd_prefill_chunk", Drafter::TwoDSD, [](ScenarioCtx & s) {
+            const auto toks = make_tokens(512);
+            int32_t greedy = -1;
+            return inkling2_2dsd_prefill_chunk(s.be, s.model.w, s.model.cache, toks.data(), 512, 0, true, greedy) ||
+                   s.fail("2DSD prefill chunk failed");
+        } });
 
-    v.push_back({ F, "2dsd_prefill_wavefront", Drafter::TwoDSD, [](ScenarioCtx & s) {
-        const auto toks = make_tokens(192);
-        int32_t greedy = -1;
-        return inkling2_2dsd_prefill_wavefront(s.be, s.model.w, s.model.cache, toks.data(), 192, 0, 64, greedy) ||
-               s.fail("2DSD prefill wavefront failed");
-    } });
+        v.push_back({ variant, "2dsd_prefill_wavefront", Drafter::TwoDSD, [](ScenarioCtx & s) {
+            const auto toks = make_tokens(192);
+            int32_t greedy = -1;
+            return inkling2_2dsd_prefill_wavefront(s.be, s.model.w, s.model.cache, toks.data(), 192, 0, 64, greedy) ||
+                   s.fail("2DSD prefill wavefront failed");
+        } });
 
-    v.push_back({ F, "2dsd_advance_nodes", Drafter::TwoDSD, [](ScenarioCtx & s) {
-        if (!setup_2dsd_prefill(s, kTreePrefix)) return false;
-        std::vector<int> rows;
-        std::vector<int32_t> argmax;
-        // First call: prelude (3 fresh nodes) + core (4 rows, one later pass) + coda.
-        // Second call: no fresh node, so no prelude.
-        for (const int extra : { 0, 1 }) {
-            if (!inkling2_2dsd_advance_nodes(s.be, s.model.w, s.model.cache, make_tree_nodes(kTreePrefix, extra),
-                                             kReadoutMask, /*allow_split=*/false, rows, argmax)) {
-                return s.fail("2DSD advance failed");
+        v.push_back({ variant, "2dsd_advance_nodes", Drafter::TwoDSD, [](ScenarioCtx & s) {
+            if (!setup_2dsd_prefill(s, kTreePrefix)) return false;
+            std::vector<int> rows;
+            std::vector<int32_t> argmax;
+            // First call: prelude (3 fresh nodes) + core (4 rows, one later pass) + coda.
+            // Second call: no fresh node, so no prelude.
+            for (const int extra : { 0, 1 }) {
+                if (!inkling2_2dsd_advance_nodes(s.be, s.model.w, s.model.cache, make_tree_nodes(kTreePrefix, extra),
+                                                 kReadoutMask, /*allow_split=*/false, rows, argmax)) {
+                    return s.fail("2DSD advance failed");
+                }
             }
-        }
-        return true;
-    } });
+            return true;
+        } });
+    }
 
     v.push_back({ F, "2dsd_commit_nodes", Drafter::TwoDSD, [](ScenarioCtx & s) {
         if (!setup_2dsd_prefill(s, kTreePrefix)) return false;
@@ -489,6 +522,58 @@ std::vector<std::string> auto_named_leafs(const std::string & text) {
     return out;
 }
 
+// Histogram of a graph's compute ops: op name plus, for INKLING2_OP, its
+// sub-op (first op-param word). Views and reshapes are left out.
+std::map<std::string, int> op_histogram(const FpGraph & g) {
+    std::map<std::string, int> h;
+    for (const auto & n : g.nodes) {
+        if (n.op == "VIEW" || n.op == "RESHAPE" || n.op == "PERMUTE" || n.op == "TRANSPOSE") continue;
+        std::string key = n.op;
+        if (n.op == "INKLING2_OP") key += ":" + n.params.substr(0, n.params.find('.'));
+        ++h[key];
+    }
+    return h;
+}
+
+std::string histogram_diff(const std::map<std::string, int> & a, const std::map<std::string, int> & b) {
+    std::string out;
+    std::map<std::string, int> keys = a;
+    for (const auto & kv : b) keys[kv.first];
+    for (const auto & kv : keys) {
+        const auto ia = a.find(kv.first), ib = b.find(kv.first);
+        const int na = ia == a.end() ? 0 : ia->second, nb = ib == b.end() ? 0 : ib->second;
+        if (na != nb) out += " " + kv.first + " " + std::to_string(na) + "->" + std::to_string(nb);
+    }
+    return out;
+}
+
+// The verify forward graphs (graph 0) at T=4, 12 and 24 must use different
+// kernels where the builder's thresholds switch (T <= 8, T <= 16): each must
+// differ from the previous one in its compute-op mix, not just in sizes.
+bool check_verify_thresholds(const std::map<std::string, std::string> & recorded) {
+    const char * ids[3] = { "fused/verify_t4", "fused/verify_t12", "fused/verify_t24" };
+    std::map<std::string, int> hist[3];
+    for (int i = 0; i < 3; ++i) {
+        const auto it = recorded.find(ids[i]);
+        if (it == recorded.end()) return true; // not all three ran (--only)
+        std::vector<FpGraph> g;
+        std::string err;
+        if (!parse_fingerprint(it->second, g, err) || g.empty()) {
+            std::printf("FAIL verify thresholds: %s does not parse: %s\n", ids[i], err.c_str());
+            return false;
+        }
+        hist[i] = op_histogram(g[0]);
+    }
+    bool ok = true;
+    for (int i = 1; i < 3; ++i) {
+        const std::string d = histogram_diff(hist[i - 1], hist[i]);
+        std::printf("%s verify thresholds: %s -> %s:%s\n", d.empty() ? "FAIL" : "PASS", ids[i - 1], ids[i],
+                    d.empty() ? " same compute ops" : d.c_str());
+        ok = ok && !d.empty();
+    }
+    return ok;
+}
+
 int run_scenarios(const Options & opt) {
     const auto t0 = std::chrono::steady_clock::now();
     TempDir tmp;
@@ -512,6 +597,7 @@ int run_scenarios(const Options & opt) {
     ggml_backend_t be = backend.get();
     int n_run = 0, n_fail = 0, n_updated = 0;
     size_t fixture_bytes = 0;
+    std::map<std::string, std::string> recorded;
 
     for (const auto & sc : make_scenarios()) {
         const std::string id = std::string(variant_name(sc.variant)) + "/" + sc.name;
@@ -545,6 +631,7 @@ int run_scenarios(const Options & opt) {
             ++n_fail;
             continue;
         }
+        recorded[id] = text;
 
         const std::string fixture = opt.fixture_dir + "/" + id + ".txt";
         fixture_bytes += text.size();
@@ -595,6 +682,7 @@ int run_scenarios(const Options & opt) {
         std::printf("%s %s:%s (%.2f s)\n", pass ? "PASS" : "FAIL", id.c_str(), verdict.c_str(), secs);
         if (!pass) ++n_fail;
     }
+    if (!check_verify_thresholds(recorded)) ++n_fail;
     const double total = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     std::printf("%d scenario(s), %d failed%s, %.1f KiB of fingerprints, %.1f s\n", n_run, n_fail,
                 opt.update ? (", " + std::to_string(n_updated) + " fixture(s) rewritten").c_str() : "",
