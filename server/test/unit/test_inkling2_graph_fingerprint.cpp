@@ -21,6 +21,7 @@
 #include "inkling2_fingerprint.h"
 #include "inkling2_recording_backend.h"
 #include "inkling2_synthetic_model.h"
+#include "inkling2_tensor_names.h"
 
 #include "inkling2_2dsd_draft.h"
 #include "inkling2_2dsd_graph.h"
@@ -117,8 +118,20 @@ bool load_model(ggml_backend_t be, const SyntheticModelPaths & paths, Drafter dr
         ? load_inkling2_dspark_safetensors(paths.dspark, be, m.w, error)
         : load_inkling2_2dsd_drafter(paths.twodsd_dir, be, m.w, error);
     if (!ok) return false;
-    return create_inkling2_cache(be, /*expert_backend=*/nullptr, m.w, kMaxCtx, kMaxChunk,
-                                 GGML_TYPE_Q8_0, m.cache, error);
+    if (!create_inkling2_cache(be, /*expert_backend=*/nullptr, m.w, kMaxCtx, kMaxChunk,
+                               GGML_TYPE_Q8_0, m.cache, error)) {
+        return false;
+    }
+    // Give every persistent tensor a field-derived name, so the fingerprints
+    // tell layers apart (see inkling2_tensor_names.h), and fail if any is left.
+    name_inkling2_tensors(m.w, m.cache);
+    const auto unnamed = unnamed_inkling2_tensors(m.w, m.cache);
+    if (!unnamed.empty()) {
+        error = std::to_string(unnamed.size()) + " persistent tensor(s) without a stable name, first: " + unnamed[0];
+        for (const auto & u : unnamed) std::fprintf(stderr, "  unnamed: %s\n", u.c_str());
+        return false;
+    }
+    return true;
 }
 
 std::vector<int32_t> make_tokens(int n) {
@@ -447,6 +460,35 @@ int run_mixed_wavefront_segv() {
 }
 #endif
 
+// Leaf names in a fingerprint that are empty ("-") or ggml-generated (leaf_N,
+// node_N, "... (view)"): every leaf must carry a real or derived name, so
+// fingerprints never depend on ggml's build-order numbering.
+std::vector<std::string> auto_named_leafs(const std::string & text) {
+    std::vector<std::string> out;
+    std::istringstream in(text);
+    for (std::string line; std::getline(in, line);) {
+        if (line.size() < 2 || line[0] != 'L' || line[1] < '0' || line[1] > '9') continue;
+        std::istringstream ls(line);
+        std::string idx, name;
+        ls >> idx >> name;
+        std::string decoded;
+        for (size_t i = 0; i < name.size(); ++i) {
+            if (name[i] == '%' && i + 2 < name.size()) {
+                decoded.push_back((char) std::stoi(name.substr(i + 1, 2), nullptr, 16));
+                i += 2;
+            } else {
+                decoded.push_back(name[i]);
+            }
+        }
+        if (name == "-" || is_auto_tensor_name(decoded)) out.push_back(line);
+    }
+    // References outside the graph are written as X:<name>.
+    for (size_t at = text.find("X:"); at != std::string::npos; at = text.find("X:", at + 2)) {
+        out.push_back(text.substr(at, text.find_first_of(" ,\n", at) - at));
+    }
+    return out;
+}
+
 int run_scenarios(const Options & opt) {
     const auto t0 = std::chrono::steady_clock::now();
     TempDir tmp;
@@ -496,6 +538,13 @@ int run_scenarios(const Options & opt) {
             continue;
         }
         if (!opt.dump_dir.empty()) write_file(opt.dump_dir + "/" + id + ".txt", text);
+        const auto auto_names = auto_named_leafs(text);
+        if (!auto_names.empty()) {
+            std::printf("FAIL %s: %zu leaf(s) without a stable name, first: %s\n", id.c_str(), auto_names.size(),
+                        auto_names[0].c_str());
+            ++n_fail;
+            continue;
+        }
 
         const std::string fixture = opt.fixture_dir + "/" + id + ".txt";
         fixture_bytes += text.size();
@@ -515,6 +564,13 @@ int run_scenarios(const Options & opt) {
         std::string expected;
         if (!read_file(fixture, expected)) {
             std::printf("FAIL %s: missing fixture %s (run with --update)\n", id.c_str(), fixture.c_str());
+            ++n_fail;
+            continue;
+        }
+        const auto fixture_auto = auto_named_leafs(expected);
+        if (!fixture_auto.empty()) {
+            std::printf("FAIL %s: fixture has %zu leaf(s) without a stable name, first: %s (run with --update)\n",
+                        id.c_str(), fixture_auto.size(), fixture_auto[0].c_str());
             ++n_fail;
             continue;
         }

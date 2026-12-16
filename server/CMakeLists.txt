@@ -2375,7 +2375,8 @@ if(LUCE_TESTS)
         add_library(inkling2_fingerprint_support STATIC
             test/unit/inkling2_fingerprint.cpp
             test/unit/inkling2_recording_backend.cpp
-            test/unit/inkling2_synthetic_model.cpp)
+            test/unit/inkling2_synthetic_model.cpp
+            test/unit/inkling2_tensor_names.cpp)
         target_include_directories(inkling2_fingerprint_support PUBLIC
             ${LUCE_SRC_INCLUDE_DIRS}
             ${CMAKE_CURRENT_SOURCE_DIR}/test/unit
