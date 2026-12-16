@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#include "inkling2_recording_backend.h"
+#include "recording_backend.h"
 
 #include "ggml-backend-impl.h"
 #include "ggml-impl.h"
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace luce_test::inkling2_fp {
+namespace luce_test {
 namespace {
 
 // ── Buffer: plain host memory ───────────────────────────────────────────────
@@ -377,4 +377,4 @@ std::string serialize_graph(const ggml_cgraph * graph, int index) {
     return os.str();
 }
 
-} // namespace luce_test::inkling2_fp
+} // namespace luce_test

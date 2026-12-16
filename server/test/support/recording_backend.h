@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Recording ggml backend for the Inkling2 graph fingerprint test.
+// Recording ggml backend for graph fingerprint tests.
 //
-// The backend owns one host buffer type (plain RAM, is_host = true), so the
-// loader's upload helper takes its direct-host path and the single-GPU graph
-// builders allocate their graphs on it with ggml_gallocr. graph_compute does
-// not compute: when recording is on, it serializes the graph it was given and
+// The backend owns one host buffer type (plain RAM, is_host = true), so a
+// model loader's upload takes its direct-host path and the graph builders
+// allocate their graphs on it with ggml_gallocr. graph_compute does not
+// compute: when recording is on, it serializes the graph it was given and
 // appends it to the current scenario's fingerprint. Tensor reads return zeros,
 // so every host read-back sees the same value on every run.
 
@@ -16,7 +16,7 @@
 #include <memory>
 #include <string>
 
-namespace luce_test::inkling2_fp {
+namespace luce_test {
 
 struct BackendFree {
     void operator()(ggml_backend_t backend) const;
@@ -45,7 +45,7 @@ void recording_set_pointer_scan(bool on);
 int  recording_pointer_hits();
 
 // Serializes one graph in the strict fingerprint format (see the format notes
-// in inkling2_fingerprint.h). `index` is the graph's position in the scenario.
+// in the fingerprint format header). `index` is the graph's position in the scenario.
 std::string serialize_graph(const struct ggml_cgraph * graph, int index);
 
-} // namespace luce_test::inkling2_fp
+} // namespace luce_test

@@ -3,7 +3,7 @@
 // Inkling2 graph fingerprint test (single GPU path, no GPU needed).
 //
 // Builds a synthetic Inkling 2 Mini model (see inkling2_synthetic_model.h),
-// loads it onto a recording backend (see inkling2_recording_backend.h), drives
+// loads it onto a recording backend (see test/support/recording_backend.h), drives
 // the Inkling2 graph builders directly, and compares the recorded graphs with
 // the fixtures in test/fixtures/inkling2_fingerprint/<variant>/<scenario>.txt,
 // line by line (see inkling2_fingerprint.h).
@@ -15,7 +15,7 @@
 //   test_inkling2_graph_fingerprint --scan-op-params    report pointer-like op_params
 
 #include "inkling2_fingerprint.h"
-#include "inkling2_recording_backend.h"
+#include "recording_backend.h"
 #include "inkling2_synthetic_model.h"
 #include "inkling2_tensor_names.h"
 
@@ -53,6 +53,7 @@ extern char ** environ;
 
 namespace fs = std::filesystem;
 using namespace luce::common;
+using namespace luce_test;
 using namespace luce_test::inkling2_fp;
 
 namespace {
