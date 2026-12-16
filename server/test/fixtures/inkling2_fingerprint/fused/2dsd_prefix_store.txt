@@ -1,30 +1,30 @@
 # inkling2 graph fingerprint v1: fused/2dsd_prefix_store
 graph 0 leafs 25 nodes 79
-L0 leaf_582 q8_0 128,256,1,1
-L1 leaf_583 q8_0 640,128,1,1
-L2 leaf_2 f16 640,4,1,1
-L3 leaf_584 f32 128,1,1,1
-L4 leaf_585 f32 32,1,1,1
-L5 leaf_5 i32 4,1,1,1
-L6 leaf_6 i32 4,1,1,1
-L7 leaf_588 f16 32,2304,2,1
-L8 leaf_589 f16 32,2304,2,1
-L9 leaf_590 q8_0 128,256,1,1
-L10 leaf_591 f32 32,1,1,1
-L11 leaf_592 f16 32,2304,2,1
-L12 leaf_593 f16 32,2304,2,1
-L13 leaf_594 q8_0 128,256,1,1
-L14 leaf_595 f32 32,1,1,1
-L15 leaf_596 f16 32,2304,2,1
-L16 leaf_597 f16 32,2304,2,1
-L17 leaf_598 q8_0 128,256,1,1
-L18 leaf_599 f32 32,1,1,1
-L19 leaf_600 f16 32,2304,2,1
-L20 leaf_601 f16 32,2304,2,1
-L21 leaf_602 q8_0 128,256,1,1
-L22 leaf_603 f32 32,1,1,1
-L23 leaf_604 f16 32,2304,2,1
-L24 leaf_605 f16 32,2304,2,1
+L0 2dsd.blk.0.wqkv q8_0 128,256,1,1
+L1 2dsd.fc q8_0 640,128,1,1
+L2 in%3ACPY.0 f16 640,4,1,1
+L3 2dsd.hidden_norm f32 128,1,1,1
+L4 2dsd.blk.0.k_norm f32 32,1,1,1
+L5 in%3AROPE.1 i32 4,1,1,1
+L6 in%3ASET_ROWS.1%40tree.draft_k.0 i32 4,1,1,1
+L7 tree.draft_k.0 f16 32,2304,2,1
+L8 tree.draft_v.0 f16 32,2304,2,1
+L9 2dsd.blk.1.wqkv q8_0 128,256,1,1
+L10 2dsd.blk.1.k_norm f32 32,1,1,1
+L11 tree.draft_k.1 f16 32,2304,2,1
+L12 tree.draft_v.1 f16 32,2304,2,1
+L13 2dsd.blk.2.wqkv q8_0 128,256,1,1
+L14 2dsd.blk.2.k_norm f32 32,1,1,1
+L15 tree.draft_k.2 f16 32,2304,2,1
+L16 tree.draft_v.2 f16 32,2304,2,1
+L17 2dsd.blk.3.wqkv q8_0 128,256,1,1
+L18 2dsd.blk.3.k_norm f32 32,1,1,1
+L19 tree.draft_k.3 f16 32,2304,2,1
+L20 tree.draft_v.3 f16 32,2304,2,1
+L21 2dsd.blk.4.wqkv q8_0 128,256,1,1
+L22 2dsd.blk.4.k_norm f32 32,1,1,1
+L23 tree.draft_k.4 f16 32,2304,2,1
+L24 tree.draft_v.4 f16 32,2304,2,1
 N0 VIEW p=00004400 q8_0 ne=128,128,1,1 nb=34,136,17408,17408 offs=17408 vs=L0 src=L0
 N1 CPY p=- f32 ne=640,4,1,1 nb=4,2560,10240,10240 offs=0 vs=- src=L2,N1
 N2 MUL_MAT p=- f32 ne=128,4,1,1 nb=4,512,2048,2048 offs=0 vs=- src=L1,N1
@@ -105,32 +105,32 @@ N76 RESHAPE p=- f32 ne=32,2,4,1 nb=4,128,256,1024 offs=0 vs=N75 src=N75
 N77 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,4,2,1 nb=4,256,128,1024 offs=0 vs=N75 src=N76
 N78 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L24 src=N77,L6,L24
 graph 1 leafs 26 nodes 79
-L0 leaf_582 q8_0 128,256,1,1
-L1 leaf_583 q8_0 640,128,1,1
-L2 leaf_2 f16 640,387,1,1
-L3 leaf_3 i32 3,1,1,1
-L4 leaf_584 f32 128,1,1,1
-L5 leaf_585 f32 32,1,1,1
-L6 leaf_6 i32 3,1,1,1
-L7 leaf_7 i32 3,1,1,1
-L8 leaf_588 f16 32,2304,2,1
-L9 leaf_589 f16 32,2304,2,1
-L10 leaf_590 q8_0 128,256,1,1
-L11 leaf_591 f32 32,1,1,1
-L12 leaf_592 f16 32,2304,2,1
-L13 leaf_593 f16 32,2304,2,1
-L14 leaf_594 q8_0 128,256,1,1
-L15 leaf_595 f32 32,1,1,1
-L16 leaf_596 f16 32,2304,2,1
-L17 leaf_597 f16 32,2304,2,1
-L18 leaf_598 q8_0 128,256,1,1
-L19 leaf_599 f32 32,1,1,1
-L20 leaf_600 f16 32,2304,2,1
-L21 leaf_601 f16 32,2304,2,1
-L22 leaf_602 q8_0 128,256,1,1
-L23 leaf_603 f32 32,1,1,1
-L24 leaf_604 f16 32,2304,2,1
-L25 leaf_605 f16 32,2304,2,1
+L0 2dsd.blk.0.wqkv q8_0 128,256,1,1
+L1 2dsd.fc q8_0 640,128,1,1
+L2 tree.node_features f16 640,387,1,1
+L3 in%3AGET_ROWS.1%40tree.node_features i32 3,1,1,1
+L4 2dsd.hidden_norm f32 128,1,1,1
+L5 2dsd.blk.0.k_norm f32 32,1,1,1
+L6 in%3AROPE.1 i32 3,1,1,1
+L7 in%3ASET_ROWS.1%40tree.draft_k.0 i32 3,1,1,1
+L8 tree.draft_k.0 f16 32,2304,2,1
+L9 tree.draft_v.0 f16 32,2304,2,1
+L10 2dsd.blk.1.wqkv q8_0 128,256,1,1
+L11 2dsd.blk.1.k_norm f32 32,1,1,1
+L12 tree.draft_k.1 f16 32,2304,2,1
+L13 tree.draft_v.1 f16 32,2304,2,1
+L14 2dsd.blk.2.wqkv q8_0 128,256,1,1
+L15 2dsd.blk.2.k_norm f32 32,1,1,1
+L16 tree.draft_k.2 f16 32,2304,2,1
+L17 tree.draft_v.2 f16 32,2304,2,1
+L18 2dsd.blk.3.wqkv q8_0 128,256,1,1
+L19 2dsd.blk.3.k_norm f32 32,1,1,1
+L20 tree.draft_k.3 f16 32,2304,2,1
+L21 tree.draft_v.3 f16 32,2304,2,1
+L22 2dsd.blk.4.wqkv q8_0 128,256,1,1
+L23 2dsd.blk.4.k_norm f32 32,1,1,1
+L24 tree.draft_k.4 f16 32,2304,2,1
+L25 tree.draft_v.4 f16 32,2304,2,1
 N0 VIEW p=00004400 q8_0 ne=128,128,1,1 nb=34,136,17408,17408 offs=17408 vs=L0 src=L0
 N1 GET_ROWS p=- f32 ne=640,3,1,1 nb=4,2560,7680,7680 offs=0 vs=- src=L2,L3
 N2 MUL_MAT p=- f32 ne=128,3,1,1 nb=4,512,1536,1536 offs=0 vs=- src=L1,N1
