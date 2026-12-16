@@ -16,7 +16,6 @@
 
 #include "internal.h"
 #include "ggml-cuda.h"
-#include "ops/inkling2_ops.h"
 
 #include <array>
 #include <cstdint>
@@ -416,21 +415,5 @@ bool load_inkling2_mask_embedding_pt(const std::string & pt_path,
                                      std::string & error);
 
 void free_inkling2_weights(Inkling2Weights & w, bool keep_plan = false);
-
-// Shared view and norm helpers used across Inkling2 graph builders.
-inline ggml_tensor * row_view_2d(ggml_context * c, ggml_tensor * src, int64_t row_off, int64_t n_rows) {
-    return ggml_view_2d(c, src, n_rows, src->ne[1], src->nb[1], (size_t) row_off * src->nb[0]);
-}
-
-inline ggml_tensor * rms_norm_w(ggml_context * c, ggml_tensor * x, ggml_tensor * w, float eps) {
-    if (x->type == GGML_TYPE_F32 && w->type == GGML_TYPE_F32 &&
-        x->nb[0] == sizeof(float) && w->nb[0] == sizeof(float) &&
-        x->ne[0] == w->ne[0] && x->ne[3] == 1 && w->ne[2] == 1 && w->ne[3] == 1 &&
-        (w->ne[1] == 1 || w->ne[1] == x->ne[2])) {
-        ggml_tensor * out = inkling2_ops::rms_norm_batched(c, x, w, eps);
-        return (x->ne[2] == 1) ? ggml_reshape_2d(c, out, x->ne[0], x->ne[1]) : out;
-    }
-    return ggml_mul(c, ggml_rms_norm(c, x, eps), w);
-}
 
 } // namespace luce::common

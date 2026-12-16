@@ -19,6 +19,9 @@
 # HIP_VISIBLE_DEVICES / CUDA_VISIBLE_DEVICES yourself, and keep it the same as
 # in the run you are comparing with. Sides run one after another so the
 # machine load is comparable.
+#
+# Exits 0 once both sides have run, whatever the tests did: read the summary.
+# A non-zero exit means the script itself failed (bad ref, configure failure).
 
 set -uo pipefail
 
@@ -40,6 +43,9 @@ cmake_args=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DLUCE_TESTS=ON "$@")
 repo=$(git rev-parse --show-toplevel) || exit 1
 base_sha=$(git -C "$repo" rev-parse --verify "$base_ref^{commit}") || exit 1
 head_sha=$(git -C "$repo" rev-parse HEAD)
+# The head side builds the working tree, which may differ from HEAD.
+head_label="working tree at HEAD $head_sha"
+[ -n "$(git -C "$repo" status --porcelain)" ] && head_label="$head_label, with uncommitted changes"
 mkdir -p "$out"
 wt="$out/base-worktree"
 
@@ -69,13 +75,15 @@ run_side head "$repo/server/build-compare"
 
 # Failed tests: the "The following tests FAILED:" block. Skipped: ctest
 # "***Skipped" / "***Not Run" result lines.
-failed() { sed -n '/The following tests FAILED:/,/^Errors while running CTest/p' "$1" | grep -E '^\s+[0-9]+ - ' | sed -E 's/^\s+[0-9]+ - //; s/ \(.*$//'; }
-skipped() { grep -E 'Test +#[0-9]+: .*\*\*\*(Skipped|Not Run)' "$1" | sed -E 's/.*Test +#[0-9]+: ([^ ]+) .*/\1/'; }
-summary() { grep -E 'tests passed|tests failed out of' "$1" | tail -1; }
+# Each returns 0 when nothing matches: grep's 1 would otherwise fail the
+# pipeline under pipefail and become the script's exit status.
+failed() { sed -n '/The following tests FAILED:/,/^Errors while running CTest/p' "$1" | grep -E '^\s+[0-9]+ - ' | sed -E 's/^\s+[0-9]+ - //; s/ \(.*$//'; return 0; }
+skipped() { grep -E 'Test +#[0-9]+: .*\*\*\*(Skipped|Not Run)' "$1" | sed -E 's/.*Test +#[0-9]+: ([^ ]+) .*/\1/'; return 0; }
+summary() { grep -E 'tests passed|tests failed out of' "$1" | tail -1; return 0; }
 
 {
     echo "base $base_ref = $base_sha"
-    echo "head HEAD = $head_sha"
+    echo "head = $head_label"
     echo "runs per side: $runs; HIP_VISIBLE_DEVICES=${HIP_VISIBLE_DEVICES-<unset>} CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES-<unset>}"
     for side in base head; do
         for ((i = 1; i <= runs; ++i)); do

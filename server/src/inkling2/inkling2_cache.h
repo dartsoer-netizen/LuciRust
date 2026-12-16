@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "inkling2_graph_arena.h"
+#include "common/graph/graph_arena.h"
 #include "inkling2_internal.h"
 
 #include "ggml.h"
@@ -14,6 +14,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <tuple>
 #include <vector>
 
@@ -27,7 +28,7 @@ constexpr int kInkling2TwoDSDFlagsLater   = 1;
 constexpr int kInkling2TwoDSDFlagsPadding = 2;
 
 struct Inkling2GraphWorkspace {
-    Inkling2GraphArena   arena;
+    std::optional<GraphArena> arena;
     ggml_cgraph *        gf      = nullptr;
     bool                 built   = false;
     int                  n_tokens = 0;
@@ -49,7 +50,7 @@ struct Inkling2GraphWorkspace {
     ggml_tensor * taps_out   = nullptr; // F32 [n_embd, 4, T] when capture_taps==true
 
     // Cached 1-node GPU top-candidate extractor for ultra-fast exact stochastic sampling (temp > 0)
-    Inkling2GraphArena sample_arena;
+    std::optional<GraphArena> sample_arena;
     ggml_cgraph *  sample_gf     = nullptr;
     ggml_tensor *  sample_logits = nullptr; // leaf alias pointing to logits->data
     ggml_tensor *  sample_cands  = nullptr; // I32 [516, T]
@@ -58,7 +59,7 @@ struct Inkling2GraphWorkspace {
 };
 
 struct Inkling2DSparkStoreSlot {
-    Inkling2GraphArena arena;
+    std::optional<GraphArena> arena;
     ggml_cgraph *  gf    = nullptr;
     ggml_tensor *  taps  = nullptr; // F32 [n_embd, 4, T]
     ggml_tensor *  pos   = nullptr; // I32 [T]
@@ -66,7 +67,7 @@ struct Inkling2DSparkStoreSlot {
 };
 
 struct Inkling2DSparkDraftSlot {
-    Inkling2GraphArena draft_arena;
+    std::optional<GraphArena> draft_arena;
     ggml_cgraph *  gf_draft    = nullptr;
     ggml_tensor *  draft_anchor     = nullptr; // I32 [1]
     ggml_tensor *  draft_pos        = nullptr; // I32 [8]
@@ -88,7 +89,7 @@ struct Inkling2DSparkWorkspace {
     std::array<Inkling2DSparkDraftSlot, 3> draft_slots;
 
     // Conv-state rollback graph (1 launch restores all 48 slots from verify ring!)
-    Inkling2GraphArena rb_arena;
+    std::optional<GraphArena> rb_arena;
     ggml_cgraph *  gf_rb       = nullptr;
     ggml_tensor *  rb_slot     = nullptr; // I32 [1]
     bool           rb_built    = false;
@@ -96,7 +97,7 @@ struct Inkling2DSparkWorkspace {
 
 // Cached static-bucket HIP graph for one 2DSD target phase (prelude / core / coda).
 struct Inkling2TwoDSDPhaseGraph {
-    Inkling2GraphArena   arena;
+    std::optional<GraphArena> arena;
     ggml_cgraph *        gf    = nullptr;
     bool                 built = false;
 
@@ -114,7 +115,7 @@ struct Inkling2TwoDSDPhaseGraph {
 
 // Cached static-bucket HIP graph for one 2DSD multi-leaf loop-context draft batch.
 struct Inkling2TwoDSDDraftGraph {
-    Inkling2GraphArena arena;
+    std::optional<GraphArena> arena;
     ggml_cgraph *  gf    = nullptr;
     bool           built = false;
 
@@ -130,7 +131,7 @@ struct Inkling2TwoDSDDraftGraph {
 };
 
 struct Inkling2TwoDSDCommitGraph {
-    Inkling2GraphArena arena;
+    std::optional<GraphArena> arena;
     ggml_cgraph *  gf    = nullptr;
     ggml_tensor *  slots = nullptr; // I32 [kInkling2TwoDSDMaxCommit]
     ggml_tensor *  meta  = nullptr; // I32 [2]: {prefix_len, n_commit}
@@ -138,7 +139,7 @@ struct Inkling2TwoDSDCommitGraph {
 };
 
 struct Inkling2TwoDSDPrefixStoreGraph {
-    Inkling2GraphArena arena;
+    std::optional<GraphArena> arena;
     ggml_cgraph *  gf    = nullptr;
     ggml_tensor *  feats = nullptr; // F16 [5*H, T] (or gather idx I32 [T])
     ggml_tensor *  pos   = nullptr; // I32 [T] (true absolute RoPE position)

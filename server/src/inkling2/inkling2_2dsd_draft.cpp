@@ -1,8 +1,10 @@
 // 2DSD Loop-Context 5-Layer Qwen3-DFlash + Vanilla DSpark Markov + Confidence Head Drafter.
 
 #include "inkling2_2dsd_draft.h"
+#include "inkling2_graph_helpers.h"
 #include "ops/inkling2_ops.h"
 
+#include "common/graph/tensor_views.h"
 #include "common/step_graph.h"
 
 #include <algorithm>
@@ -115,7 +117,7 @@ bool inkling2_2dsd_commit_prefix_kv_from_slots(
     if (!g.built) {
         const size_t max_nodes = 512;
         struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (1 << 20), nullptr, true };
-        ggml_context * c = g.arena.init(target_backend, gp);
+        ggml_context * c = g.arena.emplace(target_backend, gp).ctx();
         g.gf  = ggml_new_graph_custom(c, max_nodes, false);
         g.feats = ggml_new_tensor_1d(c, GGML_TYPE_I32, n_commit); // flat index = 2*S + slot
         g.pos   = ggml_new_tensor_1d(c, GGML_TYPE_I32, n_commit); // true absolute RoPE pos
@@ -128,7 +130,7 @@ bool inkling2_2dsd_commit_prefix_kv_from_slots(
         ggml_tensor * ctx_h    = rms_norm_w(c, ggml_mul_mat(c, td.fc, gathered), td.hidden_norm, td.rms_eps);
         project_ctx_kv_into_draft_cache(c, g.gf, td, tc, ctx_h, g.pos, g.wpos);
 
-        ggml_gallocr_t ga = g.arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        ggml_gallocr_t ga = g.arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
         if (!ga || !ggml_gallocr_alloc_graph(ga, g.gf)) {
             g.arena.reset();
             g.gf = nullptr;
@@ -210,7 +212,7 @@ bool inkling2_2dsd_draft_batch(
     if (!g.built) {
         const size_t max_nodes = 4096;
         struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (8 << 20), nullptr, true };
-        ggml_context * c = g.arena.init(target_backend, gp);
+        ggml_context * c = g.arena.emplace(target_backend, gp).ctx();
         g.gf  = ggml_new_graph_custom(c, max_nodes, false);
 
         g.inp_heads      = ggml_new_tensor_1d(c, GGML_TYPE_I32, L_b);
@@ -330,7 +332,7 @@ bool inkling2_2dsd_draft_batch(
         ggml_build_forward_expand(g.gf, g.out_tokens);
         ggml_build_forward_expand(g.gf, g.out_conf);
 
-        ggml_gallocr_t ga = g.arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        ggml_gallocr_t ga = g.arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
         if (!ga || !ggml_gallocr_alloc_graph(ga, g.gf)) {
             std::fprintf(stderr, "[inkling2-2dsd] draft graph alloc failed (L=%d S=%d kv=%lld)\n",
                          L_b, S_b, (long long) kv_span);

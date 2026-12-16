@@ -4,15 +4,9 @@
 
 #include "inkling2_attn_proj.h"
 
+#include "common/graph/tensor_views.h"
+
 namespace luce::common {
-namespace {
-
-ggml_tensor * token_view(ggml_context * c, ggml_tensor * t, int tok_off, int len) {
-    if (!t) return nullptr;
-    return ggml_view_2d(c, t, t->ne[0], len, t->nb[1], (size_t) tok_off * t->nb[1]);
-}
-
-} // namespace
 
 Inkling2AttnProj::Rows::Rows(const Inkling2Weights & w)
     : n_head(w.n_head),
