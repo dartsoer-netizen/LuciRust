@@ -2,14 +2,14 @@
 graph 0 leafs 47 nodes 171
 L0 dspark.lm_head_q4 q4_0 128,1088,1,1
 L1 token_embd.weight q8_0 128,1088,1,1
-L2 in%3AGET_ROWS.1%40token_embd.weight i32 1,1,1,1
+L2 leaf_2 i32 1,1,1,1
 L3 token_embd_norm.weight f32 128,1,1,1
 L4 dspark.mask_embed f32 128,1,1,1
 L5 dspark.blk.0.wo q8_0 128,128,1,1
 L6 dspark.blk.0.wqkv q8_0 128,256,1,1
 L7 dspark.blk.0.inp_norm f32 128,1,1,1
 L8 dspark.blk.0.q_norm f32 32,1,1,1
-L9 in%3AROPE.1 i32 8,1,1,1
+L9 leaf_9 i32 8,1,1,1
 L10 dspark.blk.0.k_norm f32 32,1,1,1
 L11 cache.dspark_k.0 f16 32,2072,2,1
 L12 cache.dspark_v.0 f16 32,2072,2,1
@@ -37,7 +37,7 @@ L33 dspark.blk.2.w_down q8_0 9216,128,1,1
 L34 dspark.blk.2.w_gate_up q8_0 128,18432,1,1
 L35 dspark.blk.2.post_norm f32 128,1,1,1
 L36 dspark.norm f32 128,1,1,1
-L37 in%3AINKLING2_OP.1%40dspark.markov_w1 f32 256,1,1,1
+L37 leaf_37 f32 256,1,1,1
 L38 dspark.markov_w1 f16 256,1088,1,1
 L39 dspark.rnn_proj_step f16 512,768,1,1
 L40 dspark.rnn_proj_ctx q8_0 256,768,1,1
@@ -220,11 +220,11 @@ N169 INKLING2_OP p=00000015.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=N
 N170 CONCAT p=- i32 ne=7,1,1,1 nb=4,28,28,28 offs=0 vs=- src=N163,N169
 graph 1 leafs 20 nodes 45
 L0 dspark.blk.0.wkv_ctx q8_0 128,128,1,1
-L1 in%3AINKLING2_OP.0%40dspark.fuse_alpha.0 f32 128,4,3,1
+L1 leaf_1 f32 128,4,3,1
 L2 dspark.fuse_alpha.0 f32 4,1,1,1
 L3 dspark.blk.0.dflare_norm f32 128,1,1,1
 L4 dspark.blk.0.k_norm_ctx f32 32,1,1,1
-L5 in%3AROPE.1 i32 3,1,1,1
+L5 leaf_5 i32 3,1,1,1
 L6 cache.dspark_k.0 f16 32,2072,2,1
 L7 cache.dspark_v.0 f16 32,2072,2,1
 L8 dspark.blk.1.wkv_ctx q8_0 128,128,1,1

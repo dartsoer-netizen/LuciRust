@@ -6,8 +6,8 @@ L2 tree.tree_k.0 q8_0 32,129,2,1
 L3 tree.tree_v.0 q8_0 32,129,2,1
 L4 tree.prefix_conv.0 f32 3,384,1,1
 L5 tree.tree_conv.0 f32 384,129,1,1
-L6 in%3AINKLING2_OP.6%40tree.prefix_k.0 i32 16,1,1,1
-L7 in%3AINKLING2_OP.7%40tree.prefix_k.0 i32 2,1,1,1
+L6 leaf_6 i32 16,1,1,1
+L7 leaf_7 i32 2,1,1,1
 L8 tree.prefix_k.1 q8_0 32,2568,2,1
 L9 tree.prefix_v.1 q8_0 32,2568,2,1
 L10 tree.tree_k.1 q8_0 32,129,2,1
@@ -174,11 +174,11 @@ graph 1 leafs 26 nodes 79
 L0 2dsd.blk.0.wqkv q8_0 128,256,1,1
 L1 2dsd.fc q8_0 640,128,1,1
 L2 tree.node_features f16 640,387,1,1
-L3 in%3AGET_ROWS.1%40tree.node_features i32 2,1,1,1
+L3 leaf_3 i32 2,1,1,1
 L4 2dsd.hidden_norm f32 128,1,1,1
 L5 2dsd.blk.0.k_norm f32 32,1,1,1
-L6 in%3AROPE.1 i32 2,1,1,1
-L7 in%3ASET_ROWS.1%40tree.draft_k.0 i32 2,1,1,1
+L6 leaf_6 i32 2,1,1,1
+L7 leaf_7 i32 2,1,1,1
 L8 tree.draft_k.0 f16 32,2304,2,1
 L9 tree.draft_v.0 f16 32,2304,2,1
 L10 2dsd.blk.1.wqkv q8_0 128,256,1,1

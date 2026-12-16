@@ -1,9 +1,9 @@
 # inkling2 graph fingerprint v1: mixed/2dsd_advance_nodes
 graph 0 leafs 180 nodes 157
 L0 token_embd.weight q8_0 128,1088,1,1
-L1 in%3AGET_ROWS.1%40token_embd.weight i32 3,1,1,1
+L1 leaf_1 i32 3,1,1,1
 L2 token_embd_norm.weight f32 128,1,1,1
-L3 in%3ASET_ROWS.1%40tree.pre_blocks.0 i32 3,1,1,1
+L3 leaf_3 i32 3,1,1,1
 L4 tree.pre_blocks.0 f32 128,129,1,1
 L5 blk.5.ffn_down_exps.weight iq4_nl 64,128,8,1
 L6 blk.5.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
@@ -39,8 +39,8 @@ L35 tree.prefix_k.0 q8_0 32,2568,2,1
 L36 tree.prefix_v.0 q8_0 32,2568,2,1
 L37 tree.tree_k.0 q8_0 32,129,2,1
 L38 tree.tree_v.0 q8_0 32,129,2,1
-L39 in%3AINKLING2_OP.6%40blk.0.attn_k_conv.weight i32 19,3,1,1
-L40 in%3AINKLING2_OP.7%40tree.prefix_k.0 i32 1,1,1,1
+L39 leaf_39 i32 19,3,1,1
+L40 leaf_40 i32 1,1,1,1
 L41 blk.0.attn_gate.weight q4_0 128,128,1,1
 L42 blk.0.attn_k.weight q8_0 128,64,1,1
 L43 blk.0.attn_v.weight q8_0 128,64,1,1
@@ -53,7 +53,7 @@ L49 blk.0.ffn_res_query.weight f32 128,1,1,1
 L50 blk.0.ffn_norm.weight f32 128,1,1,1
 L51 blk.0.ffn_gate_inp_q8 q8_0 128,8,1,1
 L52 blk.0.exp_probs_b.bias f32 8,1,1,1
-L53 in%3AINKLING2_OP.3%40blk.0.exp_probs_b.bias i32 3,1,1,1
+L53 leaf_53 i32 3,1,1,1
 L54 blk.0.ffn_post_conv.weight f32 4,128,1,1
 L55 blk.1.attn_res_query.weight f32 128,1,1,1
 L56 blk.1.attn_norm.weight f32 128,1,1,1
@@ -156,7 +156,7 @@ L152 blk.5.attn_qkv_norm f32 128,3,1,1
 L153 blk.5.attn_q_clip.weight f32 32,4,1,1
 L154 blk.5.attn_rel.weight f16 128,64,1,1
 L155 blk.5.attn_rel_clip.weight f32 16,4,1,1
-L156 in%3AINKLING2_OP.4%40blk.5.attn_q_clip.weight i32 3,1,1,1
+L156 leaf_156 i32 3,1,1,1
 L157 blk.5.attn_rel_bias.weight f32 16,1024,1,1
 L158 blk.5.attn_sink_proj.weight f32 128,4,1,1
 L159 tree.prefix_k.5 q8_0 32,2048,2,1
@@ -339,8 +339,8 @@ N155 SET_ROWS p=- f32 ne=128,129,1,1 nb=4,512,66048,66048 offs=0 vs=L178 src=N15
 N156 SET_ROWS p=- f32 ne=128,129,1,1 nb=4,512,66048,66048 offs=0 vs=L179 src=N52,L3,L179
 graph 1 leafs 415 nodes 474
 L0 tree.pre_partial f32 128,129,1,1
-L1 in%3AGET_ROWS.1%40tree.pre_partial i32 4,1,1,1
-L2 in%3ASET_ROWS.1%40tree.core_blocks.0 i32 4,1,1,1
+L1 leaf_1 i32 4,1,1,1
+L2 leaf_2 i32 4,1,1,1
 L3 tree.core_blocks.0 f32 128,387,1,1
 L4 blk.11.ffn_down_exps.weight iq4_nl 64,128,8,1
 L5 blk.11.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
@@ -369,13 +369,13 @@ L27 blk.6.attn_q.weight q8_0 128,128,1,1
 L28 blk.6.attn_res_query.weight f32 128,1,1,1
 L29 tree.pre_blocks.0 f32 128,129,1,1
 L30 tree.core_partial f32 128,387,1,1
-L31 in%3AGET_ROWS.1%40tree.core_partial i32 4,1,1,1
+L31 leaf_31 i32 4,1,1,1
 L32 blk.6.loop_msg_query.weight f32 128,4,1,1
 L33 tree.core_blocks.1 f32 128,387,1,1
 L34 loop.0.ctrl_gf_qkv q8_0 64,256,3,1
 L35 loop.0.ctrl_down_qkv q8_0 256,64,3,1
 L36 blk.6.attn_norm.weight f32 128,1,1,1
-L37 in%3AINKLING2_OP.4%40blk.6.attn_norm.weight i32 4,1,1,1
+L37 leaf_37 i32 4,1,1,1
 L38 blk.6.attn_q_clip.weight f32 32,4,1,1
 L39 blk.6.attn_rel.weight f16 128,64,1,1
 L40 blk.6.attn_rel_clip.weight f32 16,4,1,1
@@ -385,8 +385,8 @@ L43 tree.prefix_k.6 q8_0 32,2568,2,3
 L44 tree.prefix_v.6 q8_0 32,2568,2,3
 L45 tree.tree_k.6 q8_0 32,129,2,3
 L46 tree.tree_v.6 q8_0 32,129,2,3
-L47 in%3AINKLING2_OP.6%40blk.6.attn_k_conv.weight i32 19,4,1,1
-L48 in%3AINKLING2_OP.7%40tree.prefix_k.6 i32 1,1,1,1
+L47 leaf_47 i32 19,4,1,1
+L48 leaf_48 i32 1,1,1,1
 L49 blk.6.attn_gate.weight q4_0 128,128,1,1
 L50 blk.6.attn_k.weight q8_0 128,64,1,1
 L51 blk.6.attn_v.weight q8_0 128,64,1,1
@@ -526,7 +526,7 @@ L184 blk.11.attn_qkv_norm f32 128,3,1,1
 L185 blk.11.attn_q_clip.weight f32 32,4,1,1
 L186 blk.11.attn_rel.weight f16 128,64,1,1
 L187 blk.11.attn_rel_clip.weight f32 16,4,1,1
-L188 in%3AINKLING2_OP.4%40blk.11.attn_q_clip.weight i32 4,1,1,1
+L188 leaf_188 i32 4,1,1,1
 L189 blk.11.attn_rel_bias.weight f32 16,1024,1,1
 L190 blk.11.attn_sink_proj.weight f32 128,4,1,1
 L191 tree.prefix_k.11 q8_0 32,2048,2,3
@@ -1229,9 +1229,9 @@ N472 SET_ROWS p=- f32 ne=128,387,1,1 nb=4,512,198144,198144 offs=0 vs=L413 src=N
 N473 SET_ROWS p=- f32 ne=128,387,1,1 nb=4,512,198144,198144 offs=0 vs=L414 src=N427,L2,L414
 graph 2 leafs 188 nodes 167
 L0 tree.pre_tap f32 128,129,1,1
-L1 in%3AGET_ROWS.1%40tree.pre_tap i32 4,1,1,1
+L1 leaf_1 i32 4,1,1,1
 L2 tree.core_taps.0 f32 128,387,1,1
-L3 in%3AGET_ROWS.1%40tree.core_taps.0 i32 4,1,1,1
+L3 leaf_3 i32 4,1,1,1
 L4 tree.core_taps.1 f32 128,387,1,1
 L5 tree.core_taps.2 f32 128,387,1,1
 L6 blk.21.ffn_down_exps.weight iq4_nl 64,128,8,1
@@ -1265,8 +1265,8 @@ L33 tree.prefix_k.18 q8_0 32,2568,2,3
 L34 tree.prefix_v.18 q8_0 32,2568,2,3
 L35 tree.tree_k.18 q8_0 32,129,2,3
 L36 tree.tree_v.18 q8_0 32,129,2,3
-L37 in%3AINKLING2_OP.6%40blk.18.attn_k_conv.weight i32 19,4,1,1
-L38 in%3AINKLING2_OP.7%40tree.prefix_k.18 i32 1,1,1,1
+L37 leaf_37 i32 19,4,1,1
+L38 leaf_38 i32 1,1,1,1
 L39 blk.18.attn_gate.weight q4_0 128,128,1,1
 L40 blk.18.attn_k.weight q8_0 128,64,1,1
 L41 blk.18.attn_v.weight q8_0 128,64,1,1
@@ -1279,7 +1279,7 @@ L47 blk.18.ffn_res_query.weight f32 128,1,1,1
 L48 blk.18.ffn_norm.weight f32 128,1,1,1
 L49 blk.18.ffn_gate_inp_q8 q8_0 128,8,1,1
 L50 blk.18.exp_probs_b.bias f32 8,1,1,1
-L51 in%3AINKLING2_OP.3%40blk.18.exp_probs_b.bias i32 4,1,1,1
+L51 leaf_51 i32 4,1,1,1
 L52 blk.18.ffn_post_conv.weight f32 4,128,1,1
 L53 blk.19.attn_res_query.weight f32 128,1,1,1
 L54 blk.19.attn_norm.weight f32 128,1,1,1
@@ -1392,7 +1392,7 @@ L160 blk.23.attn_qkv_norm f32 128,3,1,1
 L161 blk.23.attn_q_clip.weight f32 32,4,1,1
 L162 blk.23.attn_rel.weight f16 128,64,1,1
 L163 blk.23.attn_rel_clip.weight f32 16,4,1,1
-L164 in%3AINKLING2_OP.4%40blk.23.attn_q_clip.weight i32 4,1,1,1
+L164 leaf_164 i32 4,1,1,1
 L165 blk.23.attn_rel_bias.weight f32 16,1024,1,1
 L166 blk.23.attn_sink_proj.weight f32 128,4,1,1
 L167 tree.prefix_k.23 q8_0 32,2048,2,3
@@ -1585,8 +1585,8 @@ N165 INKLING2_OP p=0000000c.41f00000 f32 ne=1024,4,1,1 nb=4,4096,16384,16384 off
 N166 ARGMAX p=- i32 ne=4,1,1,1 nb=4,16,16,16 offs=0 vs=- src=N165
 graph 3 leafs 415 nodes 474
 L0 tree.pre_partial f32 128,129,1,1
-L1 in%3AGET_ROWS.1%40tree.pre_partial i32 4,1,1,1
-L2 in%3ASET_ROWS.1%40tree.core_blocks.0 i32 4,1,1,1
+L1 leaf_1 i32 4,1,1,1
+L2 leaf_2 i32 4,1,1,1
 L3 tree.core_blocks.0 f32 128,387,1,1
 L4 blk.11.ffn_down_exps.weight iq4_nl 64,128,8,1
 L5 blk.11.ffn_gate_up_exps.weight iq4_nl 128,128,8,1
@@ -1615,13 +1615,13 @@ L27 blk.6.attn_q.weight q8_0 128,128,1,1
 L28 blk.6.attn_res_query.weight f32 128,1,1,1
 L29 tree.pre_blocks.0 f32 128,129,1,1
 L30 tree.core_partial f32 128,387,1,1
-L31 in%3AGET_ROWS.1%40tree.core_partial i32 4,1,1,1
+L31 leaf_31 i32 4,1,1,1
 L32 blk.6.loop_msg_query.weight f32 128,4,1,1
 L33 tree.core_blocks.1 f32 128,387,1,1
 L34 loop.0.ctrl_gf_qkv q8_0 64,256,3,1
 L35 loop.0.ctrl_down_qkv q8_0 256,64,3,1
 L36 blk.6.attn_norm.weight f32 128,1,1,1
-L37 in%3AINKLING2_OP.4%40blk.6.attn_norm.weight i32 4,1,1,1
+L37 leaf_37 i32 4,1,1,1
 L38 blk.6.attn_q_clip.weight f32 32,4,1,1
 L39 blk.6.attn_rel.weight f16 128,64,1,1
 L40 blk.6.attn_rel_clip.weight f32 16,4,1,1
@@ -1631,8 +1631,8 @@ L43 tree.prefix_k.6 q8_0 32,2568,2,3
 L44 tree.prefix_v.6 q8_0 32,2568,2,3
 L45 tree.tree_k.6 q8_0 32,129,2,3
 L46 tree.tree_v.6 q8_0 32,129,2,3
-L47 in%3AINKLING2_OP.6%40blk.6.attn_k_conv.weight i32 19,4,1,1
-L48 in%3AINKLING2_OP.7%40tree.prefix_k.6 i32 1,1,1,1
+L47 leaf_47 i32 19,4,1,1
+L48 leaf_48 i32 1,1,1,1
 L49 blk.6.attn_gate.weight q4_0 128,128,1,1
 L50 blk.6.attn_k.weight q8_0 128,64,1,1
 L51 blk.6.attn_v.weight q8_0 128,64,1,1
@@ -1772,7 +1772,7 @@ L184 blk.11.attn_qkv_norm f32 128,3,1,1
 L185 blk.11.attn_q_clip.weight f32 32,4,1,1
 L186 blk.11.attn_rel.weight f16 128,64,1,1
 L187 blk.11.attn_rel_clip.weight f32 16,4,1,1
-L188 in%3AINKLING2_OP.4%40blk.11.attn_q_clip.weight i32 4,1,1,1
+L188 leaf_188 i32 4,1,1,1
 L189 blk.11.attn_rel_bias.weight f32 16,1024,1,1
 L190 blk.11.attn_sink_proj.weight f32 128,4,1,1
 L191 tree.prefix_k.11 q8_0 32,2048,2,3
@@ -2475,9 +2475,9 @@ N472 SET_ROWS p=- f32 ne=128,387,1,1 nb=4,512,198144,198144 offs=0 vs=L413 src=N
 N473 SET_ROWS p=- f32 ne=128,387,1,1 nb=4,512,198144,198144 offs=0 vs=L414 src=N427,L2,L414
 graph 4 leafs 188 nodes 167
 L0 tree.pre_tap f32 128,129,1,1
-L1 in%3AGET_ROWS.1%40tree.pre_tap i32 4,1,1,1
+L1 leaf_1 i32 4,1,1,1
 L2 tree.core_taps.0 f32 128,387,1,1
-L3 in%3AGET_ROWS.1%40tree.core_taps.0 i32 4,1,1,1
+L3 leaf_3 i32 4,1,1,1
 L4 tree.core_taps.1 f32 128,387,1,1
 L5 tree.core_taps.2 f32 128,387,1,1
 L6 blk.21.ffn_down_exps.weight iq4_nl 64,128,8,1
@@ -2511,8 +2511,8 @@ L33 tree.prefix_k.18 q8_0 32,2568,2,3
 L34 tree.prefix_v.18 q8_0 32,2568,2,3
 L35 tree.tree_k.18 q8_0 32,129,2,3
 L36 tree.tree_v.18 q8_0 32,129,2,3
-L37 in%3AINKLING2_OP.6%40blk.18.attn_k_conv.weight i32 19,4,1,1
-L38 in%3AINKLING2_OP.7%40tree.prefix_k.18 i32 1,1,1,1
+L37 leaf_37 i32 19,4,1,1
+L38 leaf_38 i32 1,1,1,1
 L39 blk.18.attn_gate.weight q4_0 128,128,1,1
 L40 blk.18.attn_k.weight q8_0 128,64,1,1
 L41 blk.18.attn_v.weight q8_0 128,64,1,1
@@ -2525,7 +2525,7 @@ L47 blk.18.ffn_res_query.weight f32 128,1,1,1
 L48 blk.18.ffn_norm.weight f32 128,1,1,1
 L49 blk.18.ffn_gate_inp_q8 q8_0 128,8,1,1
 L50 blk.18.exp_probs_b.bias f32 8,1,1,1
-L51 in%3AINKLING2_OP.3%40blk.18.exp_probs_b.bias i32 4,1,1,1
+L51 leaf_51 i32 4,1,1,1
 L52 blk.18.ffn_post_conv.weight f32 4,128,1,1
 L53 blk.19.attn_res_query.weight f32 128,1,1,1
 L54 blk.19.attn_norm.weight f32 128,1,1,1
@@ -2638,7 +2638,7 @@ L160 blk.23.attn_qkv_norm f32 128,3,1,1
 L161 blk.23.attn_q_clip.weight f32 32,4,1,1
 L162 blk.23.attn_rel.weight f16 128,64,1,1
 L163 blk.23.attn_rel_clip.weight f32 16,4,1,1
-L164 in%3AINKLING2_OP.4%40blk.23.attn_q_clip.weight i32 4,1,1,1
+L164 leaf_164 i32 4,1,1,1
 L165 blk.23.attn_rel_bias.weight f32 16,1024,1,1
 L166 blk.23.attn_sink_proj.weight f32 128,4,1,1
 L167 tree.prefix_k.23 q8_0 32,2048,2,3
