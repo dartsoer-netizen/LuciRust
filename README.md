@@ -177,6 +177,15 @@ For more than one user, add:
 
 On an R9700 alone, run the 27B as above. On a Ryzen AI MAX+ alone, run Flash-Next without `--profile` and DeepSeek V4 as above; DeepSeek V4.1 fits on the iGPU alone with 192 GB. [Recommended setups](server/docs/RECOMMENDED_SETUPS.md) has every single-chip launch.
 
+Inkling 2 Mini fits a 16 GB card with the mixed-quant [GSQ-RCO IQ3_S](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF) GGUF: `--profile none --target-device hip:0 --max-ctx 65536`. Measured on an RX 9070 (`gfx1201`), greedy, no drafter, 64 output tokens, mean of two runs:
+
+| Prompt | Prefill, first long prompt | Prefill, later long prompts | Decode |
+|---|---|---|---|
+| 16K tokens | 2,470 tok/s | 2,960 tok/s | 75 tok/s |
+| 32K tokens | 2,415 tok/s | 2,790 tok/s | 70.5 tok/s |
+
+The first long prompt in a process saves a prefix snapshot, so it prefills in chunks; later ones use the faster wavefront prefill.
+
 With an RX 7900 XT or XTX next to the iGPU, add `gfx1100` to the build and set the devices yourself (`--target-device hip:0 --expert-device hip:1`). An NVIDIA card can split a model's layers with the iGPU through the [mixed CUDA and HIP build](server/docs/MIXED_BACKEND.md).
 
 ### Docker

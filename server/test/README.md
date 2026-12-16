@@ -136,8 +136,8 @@ GPU, model, Python or network:
 Each scenario is compared with
 `server/test/fixtures/inkling2_fingerprint/<variant>/<scenario>.txt`:
 chunked prefill, decode (also with top-candidate sampling), verify + rollback,
-prefill chunks at T=4, 12 and 24, wavefront with 2, 3 and 6 chunks (6 replays all
-cached stage graphs), DSpark, and 2DSD. The test also checks that the
+prefill chunks at T=4, 12 and 24, wavefront with 2, 3 and 6 chunks in both
+variants (6 replays all cached stage graphs), DSpark, and 2DSD. The test also checks that the
 prefill-chunk graphs at T=4, 12 and 24 use different kernels, where the
 builder's T <= 8 and T <= 16 thresholds switch.
 
@@ -153,13 +153,7 @@ A failure means the graphs changed. If the change is intended, rewrite the
 fixtures with `--update` and commit them with the change that caused it, so
 the diff shows the graph change; never update them just to make the test pass.
 
-ctests (label `cpu`):
-
-- `inkling2_graph_fingerprint`: all scenarios.
-- `inkling2_graph_fingerprint_mixed` (not on Windows): runs the `mixed`
-  wavefront prefill in a child process and passes only if it dies by SIGSEGV,
-  the known `wqgrs == nullptr` crash (#1114). When that crash is fixed this
-  test fails and must be replaced with fingerprint scenarios.
+The ctest `inkling2_graph_fingerprint` (label `cpu`) runs all scenarios.
 
 ## Python tests
 

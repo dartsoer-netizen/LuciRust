@@ -594,6 +594,7 @@ add_library(luce_common STATIC
     src/inkling2/inkling2_loader.cpp
     src/inkling2/inkling2_cache.cpp
     src/inkling2/inkling2_graph.cpp
+    src/inkling2/inkling2_attn_proj.cpp
     src/inkling2/inkling2_2dsd_draft.cpp
     src/inkling2/inkling2_2dsd_graph.cpp
     src/inkling2/inkling2_2dsd_executor.cpp
@@ -2392,13 +2393,6 @@ if(LUCE_TESTS)
             inkling2_fingerprint_support luce_common ggml ${LUCE_GGML_BACKEND_TARGET})
         add_test(NAME inkling2_graph_fingerprint COMMAND test_inkling2_graph_fingerprint)
         set_tests_properties(inkling2_graph_fingerprint PROPERTIES LABELS cpu TIMEOUT 120)
-        # Passes only while the `mixed` wavefront prefill dies by SIGSEGV (#1114);
-        # runs it in a fork()ed child, so not on Windows.
-        if(NOT WIN32)
-            add_test(NAME inkling2_graph_fingerprint_mixed
-                     COMMAND test_inkling2_graph_fingerprint --mixed-wavefront-segv)
-            set_tests_properties(inkling2_graph_fingerprint_mixed PROPERTIES LABELS cpu TIMEOUT 120)
-        endif()
         list(APPEND _luce_cpu_test_targets test_inkling2_graph_fingerprint)
     endif()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/smoke/smoke_inkling2_forward.cpp")
