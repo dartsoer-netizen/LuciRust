@@ -2374,9 +2374,10 @@ if(LUCE_TESTS)
     endif()
     # Shared graph-fingerprint test support (test/support, see
     # test/README.md): recording backend (graph_compute serializes instead of
-    # computing). Model-agnostic; CPU only.
+    # computing) and the fingerprint format. Model-agnostic; CPU only.
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/support/recording_backend.cpp")
         add_library(luce_test_support STATIC
+            test/support/graph_fingerprint.cpp
             test/support/recording_backend.cpp)
         target_include_directories(luce_test_support
             PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/test/support
@@ -2391,12 +2392,11 @@ if(LUCE_TESTS)
         set_tests_properties(fingerprint_support PROPERTIES LABELS cpu TIMEOUT 60)
         list(APPEND _luce_cpu_test_targets test_fingerprint_support)
     endif()
-    # Inkling2 graph fingerprint support: synthetic model writer, tensor names
-    # and the fingerprint format. CPU only; see test/unit/inkling2_fingerprint.h.
+    # Inkling2 graph fingerprint support: synthetic model writer and tensor
+    # names. CPU only; see test/README.md.
     if(TARGET luce_test_support AND
        EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/inkling2_synthetic_model.cpp")
         add_library(inkling2_fingerprint_support STATIC
-            test/unit/inkling2_fingerprint.cpp
             test/unit/inkling2_synthetic_model.cpp
             test/unit/inkling2_tensor_names.cpp)
         target_include_directories(inkling2_fingerprint_support PUBLIC

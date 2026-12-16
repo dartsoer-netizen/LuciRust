@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Inkling2 graph fingerprint: text format, parser and comparison.
+// Graph fingerprint: text format, serializer, parser and comparison.
 //
 // The format is plain text and depends only on graph structure, so another
 // graph builder (the planned Rust one) can emit the same text and be compared
@@ -25,8 +25,9 @@
 //   non-null src; null srcs before it are "-".
 //
 // - Leaf names are positional where the graph builder left a tensor unnamed:
-//   ggml names it leaf_<n> by its position in the graph. Persistent tensors of
-//   the model and cache carry field-derived names (inkling2_tensor_names.h).
+//   ggml names it leaf_<n> by its position in the graph. A model's test gives
+//   the persistent tensors of its weights and caches stable, field-derived
+//   names, so a fingerprint tells one layer's tensor from another's.
 //
 // Comparison is strict: byte-for-byte equality of the text. Two uses of one
 // tensor point to the same L<i>, so aliasing two tensors shows as a difference.
@@ -36,7 +37,9 @@
 #include <string>
 #include <vector>
 
-namespace luce_test::inkling2_fp {
+struct ggml_cgraph;
+
+namespace luce_test {
 
 struct FpLeaf {
     std::string name;
@@ -65,4 +68,15 @@ bool parse_fingerprint(const std::string & text, std::vector<FpGraph> & out, std
 // Returns "" when equal, else a description of the first difference.
 std::string compare_strict(const std::string & expected, const std::string & actual);
 
-} // namespace luce_test::inkling2_fp
+// Serializes one graph in the format above. `index` is the graph's position in
+// the scenario.
+std::string serialize_graph(const ggml_cgraph * graph, int index);
+
+// Diagnostic: while on, serialize_graph scans every node's op_params for
+// 8-byte values that point into mapped memory (/proc/self/maps) and reports
+// each hit on stderr. A pointer in op_params makes a fingerprint differ from
+// run to run. op_params_pointer_hits returns the number of hits so far.
+void set_op_params_pointer_scan(bool on);
+int  op_params_pointer_hits();
+
+} // namespace luce_test

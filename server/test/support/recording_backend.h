@@ -35,17 +35,8 @@ void recording_start(ggml_backend_t backend);
 void recording_pause(ggml_backend_t backend);
 void recording_resume(ggml_backend_t backend);
 // Turns recording off and returns the fingerprint of every recorded
-// graph_compute call since recording_start, in call order.
+// graph_compute call since recording_start, in call order, in the format of
+// graph_fingerprint.h.
 std::string recording_stop(ggml_backend_t backend);
-
-// Diagnostic: while on, every serialized node's op_params are scanned for
-// 8-byte values that point into mapped memory (/proc/self/maps), and each hit is
-// reported on stderr. Returns the number of hits so far.
-void recording_set_pointer_scan(bool on);
-int  recording_pointer_hits();
-
-// Serializes one graph in the strict fingerprint format (see the format notes
-// in the fingerprint format header). `index` is the graph's position in the scenario.
-std::string serialize_graph(const struct ggml_cgraph * graph, int index);
 
 } // namespace luce_test

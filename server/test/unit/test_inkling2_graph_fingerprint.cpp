@@ -6,7 +6,7 @@
 // loads it onto a recording backend (see test/support/recording_backend.h), drives
 // the Inkling2 graph builders directly, and compares the recorded graphs with
 // the fixtures in test/fixtures/inkling2_fingerprint/<variant>/<scenario>.txt,
-// line by line (see inkling2_fingerprint.h).
+// line by line (see test/support/graph_fingerprint.h).
 //
 //   test_inkling2_graph_fingerprint                     run every scenario
 //   test_inkling2_graph_fingerprint --update            rewrite the fixtures
@@ -14,10 +14,11 @@
 //   test_inkling2_graph_fingerprint --dump=<dir>        also write the recordings
 //   test_inkling2_graph_fingerprint --scan-op-params    report pointer-like op_params
 
-#include "inkling2_fingerprint.h"
-#include "recording_backend.h"
 #include "inkling2_synthetic_model.h"
 #include "inkling2_tensor_names.h"
+
+#include "graph_fingerprint.h"
+#include "recording_backend.h"
 
 #include "inkling2_2dsd_draft.h"
 #include "inkling2_2dsd_graph.h"
@@ -505,7 +506,7 @@ int run_scenarios(const Options & opt) {
         }
     }
 
-    recording_set_pointer_scan(opt.scan_op_params);
+    set_op_params_pointer_scan(opt.scan_op_params);
     const BackendPtr backend = recording_backend_new();
     ggml_backend_t be = backend.get();
     int n_run = 0, n_fail = 0, n_updated = 0;
@@ -572,7 +573,7 @@ int run_scenarios(const Options & opt) {
                 opt.update ? (", " + std::to_string(n_updated) + " fixture(s) rewritten").c_str() : "",
                 fixture_bytes / 1024.0, total);
     if (opt.scan_op_params) {
-        std::printf("op_params pointer candidates: %d\n", recording_pointer_hits());
+        std::printf("op_params pointer candidates: %d\n", op_params_pointer_hits());
     }
     if (n_run == 0) {
         std::printf("FAIL: no scenario matched\n");
