@@ -21,14 +21,61 @@ struct Inkling2ForwardOut {
     ggml_tensor *        logits_dev = nullptr; // device logits pointer for rare single-row fallback
 };
 
-// How inkling2_forward runs a step; the wavefront prefill reads need_logits and
-// capture_taps_for_dspark only.
-struct Inkling2ForwardOptions {
-    bool  verify                  = false;
-    bool  need_logits             = false;
-    bool  capture_taps_for_dspark = false;
-    bool  allow_split             = true;
-    float fast_sample_temp        = 0.0f;
+// How inkling2_forward runs a step. verify, need_logits and
+// capture_taps_for_dspark have no default: build the options with the named
+// constructor for the step (prefill, decode or verify), so a call site states
+// which path it takes. allow_split (default true) and fast_sample_temp
+// (default 0) are set with with_split / with_sample_temp.
+class Inkling2ForwardOptions {
+public:
+    // Chunked prefill (n_tokens > 1, no verify).
+    static Inkling2ForwardOptions prefill(bool need_logits, bool capture_taps_for_dspark) {
+        return Inkling2ForwardOptions(false, need_logits, capture_taps_for_dspark);
+    }
+    // Single-token decode (n_tokens == 1, no verify).
+    static Inkling2ForwardOptions decode(bool need_logits, bool capture_taps_for_dspark) {
+        return Inkling2ForwardOptions(false, need_logits, capture_taps_for_dspark);
+    }
+    // Speculative verify (2 <= n_tokens <= kInkling2MaxVerify).
+    static Inkling2ForwardOptions verify(bool need_logits, bool capture_taps_for_dspark) {
+        return Inkling2ForwardOptions(true, need_logits, capture_taps_for_dspark);
+    }
+
+    Inkling2ForwardOptions with_split(bool allow) const {
+        Inkling2ForwardOptions o = *this;
+        o.allow_split_ = allow;
+        return o;
+    }
+    Inkling2ForwardOptions with_sample_temp(float temp) const {
+        Inkling2ForwardOptions o = *this;
+        o.fast_sample_temp_ = temp;
+        return o;
+    }
+
+    bool  is_verify() const { return verify_; }
+    bool  need_logits() const { return need_logits_; }
+    bool  capture_taps_for_dspark() const { return capture_taps_; }
+    bool  allow_split() const { return allow_split_; }
+    float fast_sample_temp() const { return fast_sample_temp_; }
+
+private:
+    Inkling2ForwardOptions(bool verify, bool need_logits, bool capture_taps)
+        : verify_(verify), need_logits_(need_logits), capture_taps_(capture_taps) {}
+
+    bool  verify_;
+    bool  need_logits_;
+    bool  capture_taps_;
+    bool  allow_split_      = true;
+    float fast_sample_temp_ = 0.0f;
+};
+
+// What inkling2_prefill_wavefront reads; both values are required.
+struct Inkling2WavefrontOptions {
+    Inkling2WavefrontOptions(bool need_logits, bool capture_taps_for_dspark)
+        : need_logits(need_logits), capture_taps_for_dspark(capture_taps_for_dspark) {}
+
+    bool need_logits;
+    bool capture_taps_for_dspark;
 };
 
 // Run n_tokens starting at pos0 through Inkling 2 Mini (48 effective layers).
@@ -59,7 +106,7 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
     int n_tokens,
     int pos0,
     int chunk_size,
-    const Inkling2ForwardOptions & opt);
+    const Inkling2WavefrontOptions & opt);
 
 // Exact O(1)-launch GPU rollback after speculative verify:
 // Restores all 48 conv states to post-token `retained - 1` (1 <= retained <= verify_n)
