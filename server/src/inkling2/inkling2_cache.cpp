@@ -392,6 +392,10 @@ void reset_inkling2_cache(Inkling2Cache & cache) {
 }
 
 void free_inkling2_cache(Inkling2Cache & cache) {
+    // GraphArena lifetime rule (common/graph/graph_arena.h): every cached graph's arena
+    // goes first, before split_cpu below (a scheduler backend) and before the caller frees
+    // target_backend / expert_backend. Inkling2Backend::release_device_state calls this
+    // before shutdown() frees the backends.
     free_inkling2_workspace(cache.decode_ws);
     for (auto & ws : cache.verify_ws) free_inkling2_workspace(ws);
     free_dspark_workspace(cache.dspark_ws);

@@ -450,7 +450,7 @@ static bool alloc_phase_graph(
     const bool need_sched = use_split && !g.expert_nodes.empty() && w.expert_backend && cache.split_cpu;
     if (need_sched) {
         ggml_backend_t backends[3] = { target_backend, w.expert_backend, cache.split_cpu };
-        ggml_backend_sched_t sched = g.arena.adopt_sched(
+        ggml_backend_sched_t sched = g.arena->adopt_sched(
             ggml_backend_sched_new(backends, nullptr, 3, max_nodes, true, false), w.expert_backend);
         if (!sched) return false;
         ggml_backend_sched_set_late_cross_input_split(sched, true);
@@ -478,7 +478,7 @@ static bool alloc_phase_graph(
         }
         return ggml_backend_sched_alloc_graph(sched, g.gf);
     }
-    ggml_gallocr_t ga = g.arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+    ggml_gallocr_t ga = g.arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
     return ga && ggml_gallocr_alloc_graph(ga, g.gf);
 }
 
@@ -496,8 +496,7 @@ static bool build_phase_graph(
     const int m_stride = 11 + path_b;
     const size_t max_nodes = (phase_id == 1) ? 12288 : 6144;
     struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (12 << 20), nullptr, true };
-    ggml_context * c = g.arena.init(target_backend, gp);
-    if (!c) return false;
+    ggml_context * c = g.arena.emplace(target_backend, gp).ctx();
     g.gf = ggml_new_graph_custom(c, max_nodes, false);
     g.expert_nodes.clear();
 
@@ -764,15 +763,16 @@ static bool run_phase(
     if (g.inp_flat_prev) ggml_backend_tensor_set(g.inp_flat_prev, st.flat_prev.data(), 0, st.flat_prev.size() * sizeof(int32_t));
 
     ggml_status status = GGML_STATUS_SUCCESS;
-    if (g.arena.sched()) {
-        status = ggml_backend_sched_graph_compute_async(g.arena.sched(), g.gf);
+    ggml_backend_sched_t sched = g.arena ? g.arena->sched() : nullptr;
+    if (sched) {
+        status = ggml_backend_sched_graph_compute_async(sched, g.gf);
         // Only issue Strix idle hold on Coda (or when explicitly synced) to keep Strix warm across
         // the ~2.6 ms drafter window without injecting a hold barrier between Prelude -> Core -> Coda!
         if (status == GGML_STATUS_SUCCESS && w.expert_backend && out_greedy) {
             ggml_backend_cuda_hold(w.expert_backend, 8000);
         }
         if (status == GGML_STATUS_SUCCESS && out_greedy) {
-            ggml_backend_sched_synchronize(g.arena.sched());
+            ggml_backend_sched_synchronize(sched);
         }
     } else {
         // Chain Prelude/Core asynchronously on the same GPU stream when no host readback is requested;
@@ -1383,7 +1383,7 @@ bool inkling2_2dsd_commit_nodes(
     if (!cg.built) {
         const size_t max_nodes = (size_t) w.n_layer_phys * 16 + 64;
         struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + 65536, nullptr, true };
-        ggml_context * c = cg.arena.init(target_backend, gp);
+        ggml_context * c = cg.arena.emplace(target_backend, gp).ctx();
         cg.gf  = ggml_new_graph_custom(c, max_nodes, false);
         cg.slots = ggml_new_tensor_1d(c, GGML_TYPE_I32, kInkling2TwoDSDMaxCommit);
         cg.meta  = ggml_new_tensor_1d(c, GGML_TYPE_I32, 2);
@@ -1397,7 +1397,7 @@ bool inkling2_2dsd_commit_nodes(
                 tc.prefix_conv[ip], tc.tree_conv[ip], cg.slots, cg.meta, swa);
             ggml_build_forward_expand(cg.gf, op);
         }
-        ggml_gallocr_t ga = cg.arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        ggml_gallocr_t ga = cg.arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
         if (!ga || !ggml_gallocr_alloc_graph(ga, cg.gf)) {
             cg.arena.reset();
             cg.gf = nullptr;

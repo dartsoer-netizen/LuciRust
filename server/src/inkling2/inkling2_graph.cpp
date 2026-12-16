@@ -23,6 +23,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <optional>
 #include <unordered_set>
 #include <vector>
 
@@ -89,8 +90,7 @@ static bool build_inkling2_target_graph(
     const size_t max_nodes = 16384;
     const size_t ctx_bytes = max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (16 << 20);
     struct ggml_init_params gp = { ctx_bytes, nullptr, true };
-    ggml_context * c = ws.arena.init(target_backend, gp);
-    if (!c) return false;
+    ggml_context * c = ws.arena.emplace(target_backend, gp).ctx();
 
     ggml_cgraph * gf = ggml_new_graph_custom(c, max_nodes, false);
     ws.gf = gf;
@@ -498,7 +498,7 @@ static bool build_inkling2_target_graph(
     if (need_sched) {
         ggml_backend_t backends[3] = { target_backend, w.expert_backend, cache.split_cpu };
         // parallel=true, op_offload=false: per-copy GPU events keep R9700 and Strix running concurrently!
-        ggml_backend_sched_t sched = ws.arena.adopt_sched(
+        ggml_backend_sched_t sched = ws.arena->adopt_sched(
             ggml_backend_sched_new(backends, nullptr, 3, max_nodes, true, false), w.expert_backend);
         if (!sched) {
             free_inkling2_workspace(ws);
@@ -539,7 +539,7 @@ static bool build_inkling2_target_graph(
             return false;
         }
     } else {
-        ggml_gallocr_t ga = ws.arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        ggml_gallocr_t ga = ws.arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
         if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) {
             std::fprintf(stderr, "[inkling2] ggml_gallocr_alloc_graph failed (T=%d)\n", n_tokens);
             free_inkling2_workspace(ws);
@@ -634,15 +634,16 @@ Inkling2ForwardOut inkling2_forward(
     }
 
     ggml_status st = GGML_STATUS_SUCCESS;
-    if (ws->arena.sched()) {
+    ggml_backend_sched_t sched = ws->arena ? ws->arena->sched() : nullptr;
+    if (sched) {
         ScopedCudaGraphOverrides disable_temp(/*disable_graphs=*/ws == &temp_ws);
-        st = ggml_backend_sched_graph_compute_async(ws->arena.sched(), ws->gf);
+        st = ggml_backend_sched_graph_compute_async(sched, ws->gf);
         if (st == GGML_STATUS_SUCCESS && w.expert_backend && n_tokens <= kInkling2MaxVerify) {
             // Keep Strix Halo awake between verify steps (~4 ms draft window) so layers 0..2 don't wake cold!
             ggml_backend_cuda_hold(w.expert_backend, 8000);
         }
         if (st == GGML_STATUS_SUCCESS) {
-            ggml_backend_sched_synchronize(ws->arena.sched());
+            ggml_backend_sched_synchronize(sched);
         }
     } else {
         ScopedCudaGraphOverrides disable_temp(/*disable_graphs=*/ws == &temp_ws);
@@ -662,7 +663,7 @@ Inkling2ForwardOut inkling2_forward(
         // Cached 1-node exact GPU top-candidate extractor (~20 us on GPU, 2 KB/row PCIe vs 804 KB/row!)
         if (!ws->sample_gf) {
             struct ggml_init_params sgp = { 16 * ggml_tensor_overhead() + ggml_graph_overhead() + 4096, nullptr, true };
-            ggml_context * sc = ws->sample_arena.init(target_backend, sgp);
+            ggml_context * sc = ws->sample_arena.emplace(target_backend, sgp).ctx();
             ws->sample_gf  = ggml_new_graph_custom(sc, 16, false);
             // Leaf alias pointing directly to ws->logits device memory (prevents walking the 48-layer graph!)
             ws->sample_logits = ggml_new_tensor_2d(sc, GGML_TYPE_F32, w.n_vocab_unpadded, n_out);
@@ -672,7 +673,7 @@ Inkling2ForwardOut inkling2_forward(
             inkling2_ops::exact_gpu_top_cands_into(ws->sample_cands, ws->sample_logits, fast_sample_temp);
             ggml_set_output(ws->sample_cands);
             ggml_build_forward_expand(ws->sample_gf, ws->sample_cands);
-            ggml_gallocr_t sa = ws->sample_arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+            ggml_gallocr_t sa = ws->sample_arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
             if (!sa || !ggml_gallocr_alloc_graph(sa, ws->sample_gf)) {
                 ws->sample_arena.reset();
                 ws->sample_gf = nullptr;
@@ -1460,7 +1461,7 @@ bool inkling2_verify_rollback(
     if (!dw.rb_built) {
         const size_t n_nodes = (size_t) w.n_layer_eff * 2 + 16;
         struct ggml_init_params gp = { n_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(n_nodes, false) + 4096, nullptr, true };
-        ggml_context * c = dw.rb_arena.init(target_backend, gp);
+        ggml_context * c = dw.rb_arena.emplace(target_backend, gp).ctx();
         dw.gf_rb = ggml_new_graph_custom(c, n_nodes, false);
         dw.rb_slot = ggml_new_tensor_1d(c, GGML_TYPE_I32, 1);
         ggml_set_input(dw.rb_slot);
@@ -1468,7 +1469,7 @@ bool inkling2_verify_rollback(
             ggml_tensor * r = ggml_inkling2_state_restore(c, cache.conv_ring[il], cache.conv_state[il], dw.rb_slot);
             ggml_build_forward_expand(dw.gf_rb, r);
         }
-        ggml_gallocr_t ga = dw.rb_arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        ggml_gallocr_t ga = dw.rb_arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
         if (!ga || !ggml_gallocr_alloc_graph(ga, dw.gf_rb)) {
             dw.rb_arena.reset();
             dw.gf_rb = nullptr;
@@ -1520,7 +1521,7 @@ static bool dspark_commit_taps_impl(
         ? ext_slot
         : ((retained >= 1 && retained <= kInkling2MaxVerify) ? &cache.dspark_ws.store[retained] : nullptr);
     // Holds the graph when there is no slot to keep it.
-    Inkling2GraphArena one_shot;
+    std::optional<GraphArena> one_shot;
     ggml_cgraph * gf = nullptr;
     ggml_tensor * t_in = nullptr;
     ggml_tensor * t_pos = nullptr;
@@ -1531,8 +1532,8 @@ static bool dspark_commit_taps_impl(
     } else {
         const size_t max_nodes = 512;
         struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (1 << 20), nullptr, true };
-        Inkling2GraphArena & arena = slot ? slot->arena : one_shot;
-        ggml_context * sc = arena.init(target_backend, gp);
+        std::optional<GraphArena> & arena = slot ? slot->arena : one_shot;
+        ggml_context * sc = arena.emplace(target_backend, gp).ctx();
         gf = ggml_new_graph_custom(sc, max_nodes, false);
         t_in  = ggml_new_tensor_3d(sc, GGML_TYPE_F32, ds.n_embd, 4, retained);
         t_pos = ggml_new_tensor_1d(sc, GGML_TYPE_I32, retained);
@@ -1556,7 +1557,7 @@ static bool dspark_commit_taps_impl(
             ggml_build_forward_expand(gf, dst_k);
             ggml_build_forward_expand(gf, dst_v);
         }
-        ggml_gallocr_t sa = arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        ggml_gallocr_t sa = arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
         if (!sa || !ggml_gallocr_alloc_graph(sa, gf)) {
             arena.reset();
             return false;
@@ -1646,7 +1647,7 @@ bool inkling2_dspark_draft(
 
         const size_t max_nodes = 2048;
         struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (4 << 20), nullptr, true };
-        ggml_context * c = ws.draft_arena.init(target_backend, gp);
+        ggml_context * c = ws.draft_arena.emplace(target_backend, gp).ctx();
         ws.gf_draft  = ggml_new_graph_custom(c, max_nodes, false);
 
         ws.draft_anchor     = ggml_new_tensor_1d(c, GGML_TYPE_I32, 1);
@@ -1761,7 +1762,7 @@ bool inkling2_dspark_draft(
         ggml_set_output(ws.draft_out_all);
         ggml_build_forward_expand(ws.gf_draft, ws.draft_out_all);
 
-        ggml_gallocr_t ga = ws.draft_arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        ggml_gallocr_t ga = ws.draft_arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
         if (!ga || !ggml_gallocr_alloc_graph(ga, ws.gf_draft)) {
             std::fprintf(stderr, "[inkling2] DSpark draft graph alloc failed\n");
             ws.draft_arena.reset();
