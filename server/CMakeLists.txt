@@ -2374,10 +2374,12 @@ if(LUCE_TESTS)
     endif()
     # Shared graph-fingerprint test support (test/support, see
     # test/README.md): recording backend (graph_compute serializes instead of
-    # computing), the fingerprint format and the GGUF / safetensors / .pt
-    # writers for synthetic models. Model-agnostic; CPU only.
+    # computing), the fingerprint format, the GGUF / safetensors / .pt
+    # writers for synthetic models and the scenario driver. Model-agnostic;
+    # CPU only.
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/support/recording_backend.cpp")
         add_library(luce_test_support STATIC
+            test/support/fingerprint_harness.cpp
             test/support/graph_fingerprint.cpp
             test/support/model_writers.cpp
             test/support/recording_backend.cpp)

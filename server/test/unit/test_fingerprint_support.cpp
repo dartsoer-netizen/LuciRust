@@ -6,8 +6,11 @@
 // - the fingerprint format round-trips through serialize_graph and
 //   parse_fingerprint, and compare_strict reports a changed op param;
 // - the GGUF writer's output loads with gguf_init_from_file, the safetensors
-//   header matches its data, and the .pt file is a stored ZIP.
+//   header matches its data, and the .pt file is a stored ZIP;
+// - the harness writes fixtures with --update, then passes on them, fails on
+//   a changed fixture or a failing scenario, and parses its options.
 
+#include "fingerprint_harness.h"
 #include "graph_fingerprint.h"
 #include "model_writers.h"
 #include "recording_backend.h"
@@ -19,13 +22,15 @@
 
 #include <nlohmann/json.hpp>
 
-#include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -246,6 +251,80 @@ void torch_writer(const std::string & dir) {
           "the .pt file ends with the ZIP end-of-central-directory record");
 }
 
+// A scenario that records `n_graphs` computes of a TinyGraph; `prepare_ok` /
+// `body_ok` false make that step fail.
+FingerprintScenario tiny_scenario(const std::string & id, int n_graphs, bool prepare_ok = true, bool body_ok = true) {
+    return { id, [=](ggml_backend_t be, std::string & error) -> ScenarioBody {
+        if (!prepare_ok) {
+            error = "prepare failed";
+            return {};
+        }
+        auto g = std::make_shared<TinyGraph>(be);
+        ggml_backend_graph_compute(be, g->graph); // set-up: not recorded
+        return [=](std::string & err) {
+            for (int i = 0; i < n_graphs; ++i) ggml_backend_graph_compute(be, g->graph);
+            if (!body_ok) err = "body failed";
+            return body_ok;
+        };
+    } };
+}
+
+void harness(const std::string & dir) {
+    const TempDir tmp("luce-fp-harness");
+    check(!tmp.path().empty() && std::filesystem::is_directory(tmp.path()), "TempDir creates a directory");
+
+    FingerprintSuite suite;
+    suite.header = "test fingerprint v1";
+    suite.scenarios = { tiny_scenario("g/one", 1), tiny_scenario("g/two", 2) };
+    std::map<std::string, std::string> seen;
+    suite.check_recorded = [&](const std::map<std::string, std::string> & rec) {
+        seen = rec;
+        return true;
+    };
+
+    FingerprintOptions opt;
+    opt.fixture_dir = dir + "/fixtures";
+    opt.update = true;
+    check(run_fingerprint_suite(suite, opt) == 0, "--update writes the fixtures");
+    std::string one;
+    check(read_file(opt.fixture_dir + "/g/one.txt", one) && one.rfind("# test fingerprint v1: g/one\ngraph 0 ", 0) == 0 &&
+          !contains(one, "graph 1"), "a fixture holds the header line and only the recorded graphs");
+    check(seen.size() == 2 && seen["g/two"].find("graph 1") != std::string::npos, "check_recorded sees every recording");
+
+    opt.update = false;
+    check(run_fingerprint_suite(suite, opt) == 0, "the suite passes on the fixtures it wrote");
+
+    check(write_file(opt.fixture_dir + "/g/one.txt", one + "graph 1 leafs 0 nodes 0\n"), "fixture rewrite");
+    check(run_fingerprint_suite(suite, opt) == 1, "a changed fixture fails");
+    opt.only = "two";
+    check(run_fingerprint_suite(suite, opt) == 0, "--only skips scenarios that do not match");
+    opt.only = "nothing";
+    check(run_fingerprint_suite(suite, opt) == 1, "no matching scenario fails");
+    opt.only.clear();
+
+    FingerprintSuite bad = suite;
+    bad.scenarios = { tiny_scenario("g/two", 2, /*prepare_ok=*/false) };
+    check(run_fingerprint_suite(bad, opt) == 1, "a failing prepare fails");
+    bad.scenarios = { tiny_scenario("g/two", 2, true, /*body_ok=*/false) };
+    check(run_fingerprint_suite(bad, opt) == 1, "a failing body fails");
+    bad.scenarios = { tiny_scenario("g/two", 2) };
+    bad.check_recorded = [](const std::map<std::string, std::string> &) { return false; };
+    check(run_fingerprint_suite(bad, opt) == 1, "a failing check_recorded fails");
+
+    const char * argv_ok[] = { "t", "--update", "--only=x", "--dump=d", "--fixtures=f", "--scan-op-params" };
+    FingerprintOptions parsed;
+    check(parse_fingerprint_options(6, const_cast<char **>(argv_ok), parsed) && parsed.update && parsed.scan_op_params &&
+          parsed.only == "x" && parsed.dump_dir == "d" && parsed.fixture_dir == "f", "every option parses");
+    const char * argv_bad[] = { "t", "--nope" };
+    check(!parse_fingerprint_options(2, const_cast<char **>(argv_bad), parsed), "an unknown option is rejected");
+
+#if !defined(_WIN32)
+    setenv("LUCE_FP_SUPPORT_TEST", "1", 1);
+    clear_luce_env();
+    check(std::getenv("LUCE_FP_SUPPORT_TEST") == nullptr, "clear_luce_env unsets LUCE_* variables");
+#endif
+}
+
 } // namespace
 
 int main() {
@@ -253,15 +332,11 @@ int main() {
     recording(backend.get());
     format();
 
-    namespace fs = std::filesystem;
-    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    const fs::path dir = fs::temp_directory_path() / ("luce-fp-support-" + std::to_string(stamp));
-    fs::create_directories(dir);
-    gguf_writer(dir.string());
-    safetensors_writer(dir.string());
-    torch_writer(dir.string());
-    std::error_code ec;
-    fs::remove_all(dir, ec);
+    const TempDir dir("luce-fp-support");
+    gguf_writer(dir.path());
+    safetensors_writer(dir.path());
+    torch_writer(dir.path());
+    harness(dir.path());
     if (g_failures) return 1;
     std::printf("fingerprint support: all checks passed\n");
     return 0;
