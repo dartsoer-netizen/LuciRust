@@ -412,8 +412,14 @@ write_basic_package_version_file(
 
 target_compile_definitions(ggml-base PRIVATE
     GGML_VERSION="${GGML_INSTALL_VERSION}"
-    GGML_COMMIT="${GGML_BUILD_COMMIT}"
 )
+# Hub-local: only ggml.c (ggml_commit()) reads GGML_COMMIT. Defining it for
+# that file alone keeps each new commit from changing the compile flags of the
+# other ggml-base sources, which then missed every compiler cache.
+# TARGET_DIRECTORY needs CMake 3.18; both consumers (server/, ds4_mix_converter)
+# require 3.21.
+set_property(SOURCE src/ggml.c TARGET_DIRECTORY ggml-base APPEND PROPERTY
+    COMPILE_DEFINITIONS "GGML_COMMIT=\"${GGML_BUILD_COMMIT}\"")
 message(STATUS "ggml version: ${GGML_INSTALL_VERSION}")
 message(STATUS "ggml commit:  ${GGML_BUILD_COMMIT}")
 

@@ -40,6 +40,8 @@ PY_CPP = frozenset({"python", "cpp"})
 PY_MK = frozenset({"python", "megakernel"})
 CPP_ALL = frozenset({"cpp", "windows", "dgx", "gpu", "qwen38", "ds41"})
 CPP_GPU = frozenset({"cpp", "windows", "dgx", "gpu"})
+# C++ tests: the Windows jobs build no test except test_platform_compat.
+CPP_TESTS = frozenset({"cpp", "dgx", "gpu"})
 CPP_QWEN38 = frozenset({"cpp", "windows", "dgx", "gpu", "qwen38"})
 CPP_DS41 = frozenset({"cpp", "windows", "dgx", "gpu", "ds41"})
 DS41_PROFILE = frozenset({"cpp", "gpu", "ds41"})
@@ -72,12 +74,18 @@ RULES = [
     ("share/model_cards/qwen3.8-27b.json", CARD_QWEN38, "Qwen 3.8 27B's model card"),
     ("share/model_cards/deepseek-v4.1-flash.json", CARD_DS41, "DeepSeek V4.1 Flash's model card"),
     ("share/model_cards/", CARD_OTHER, "cards of models the serve jobs don't run"),
-    ("server/test/python/", PY, "Python server tests"),
-    ("server/test/", CPP_GPU, "C++ tests (luce_server links none of them)"),
     # Markdown runs the Python lane so test_docs_paths.py can check that the
-    # quick-start commands still resolve against this tree. Other static media
-    # affects no build or test target.
+    # quick-start commands still resolve against this tree. It precedes
+    # server/test/ so a test README does not start the C++ builds.
     ("*.md", PY, "documentation, whose quick-start paths the Python lane checks"),
+    ("server/test/python/", PY, "Python server tests"),
+    # The Windows job builds and runs test_platform_compat (a CppUnit binary);
+    # it builds no other test.
+    ("server/test/unit/test_platform_compat.cpp", CPP_GPU, "the Windows platform smoke test"),
+    ("server/test/unit/test_unit_main.cpp", CPP_GPU, "the CppUnit main, linked into test_platform_compat"),
+    ("server/test/CppUnitTestFramework.hpp", CPP_GPU, "the CppUnit framework, used by test_platform_compat"),
+    ("server/test/", CPP_TESTS, "C++ tests (luce_server links none of them)"),
+    # Other static media affects no build or test target.
     ("docs/", NONE, "documentation"),
     ("server/docs/", NONE, "documentation"),
     ("server/hero.png", NONE, "images"),

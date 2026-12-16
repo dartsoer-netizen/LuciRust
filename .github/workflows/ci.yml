@@ -125,6 +125,18 @@ jobs:
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
 
+      - name: Log sccache lookups
+        # Must run before the first compile starts the sccache server. Logs only
+        # sccache's own messages (not the cache client's, which sees the token);
+        # the report step below prints a filtered summary, never the raw log.
+        shell: bash
+        run: |
+          {
+            echo "SCCACHE_LOG=sccache=debug"
+            echo "SCCACHE_LOG_MILLIS=1"
+            echo "SCCACHE_ERROR_LOG=$RUNNER_TEMP/sccache.log"
+          } >> "$GITHUB_ENV"
+
       - name: Add a last-resort Ubuntu mirror outside Canonical's DNS
         # The CUDA install below runs apt. The runner reads its Ubuntu mirrors from
         # /etc/apt/apt-mirrors.txt and tries them in priority order, but all three are
@@ -173,6 +185,33 @@ jobs:
         # check-cpu builds every test labeled `cpu` in CMakeLists.txt and runs
         # `ctest -L cpu`, so a new CPU-safe test needs no edit here.
         run: cmake --build server/build --target check-cpu -j$(nproc)
+
+      - name: Report sccache lookups
+        # Per object: which ones missed the cache and were compiled, which were
+        # stored, and when the sccache server started and stopped.
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          log="${RUNNER_TEMP//\\//}/sccache.log"
+          if [ ! -f "$log" ]; then echo "no sccache log"; exit 0; fi
+          count() { grep -c -- "$1" "$log" || true; }
+          secs() { grep -oE -- "$1 [0-9.]+ s" "$log" | awk '{s += $(NF-1)} END {printf "%.0f", s}'; }
+          {
+            echo "### sccache lookups"
+            echo
+            cu_miss=$(grep -cE '\.cu\.o(bj)?\]: Cache miss in' "$log" || true)
+            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in') ($cu_miss of them .cu objects, whose nvcc steps are looked up separately), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
+            echo "seconds summed over objects: hashing (runs the preprocessor) $(secs 'generate_hash_key took'), hit lookups $(secs 'Cache hit in'), miss lookups $(secs 'Cache miss in')"
+            echo
+            echo
+            echo "non-cacheable calls, by reason and -Xclang argument:"
+            { grep -oE 'CannotCache\([^)]*\)' "$log" || true; } | sort | uniq -c
+            { grep -E 'CannotCache' "$log" || true; } | { grep -oE '"-Xclang", "[^"]*"' || true; } | sort | uniq -c
+            echo '```'
+            { grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" || true; } \
+              | tail -n 500
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   build-megakernel:
     name: Build megakernel (uv sync --extra megakernel)
@@ -278,6 +317,18 @@ jobs:
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
 
+      - name: Log sccache lookups
+        # Must run before the first compile starts the sccache server. Logs only
+        # sccache's own messages (not the cache client's, which sees the token);
+        # the report step below prints a filtered summary, never the raw log.
+        shell: bash
+        run: |
+          {
+            echo "SCCACHE_LOG=sccache=debug"
+            echo "SCCACHE_LOG_MILLIS=1"
+            echo "SCCACHE_ERROR_LOG=$RUNNER_TEMP/sccache.log"
+          } >> "$GITHUB_ENV"
+
       - name: Set up MSVC Developer Command Prompt
         uses: ilammy/msvc-dev-cmd@a102174a2b586eec2ea151a69e6fd14404a8ce7c # v1.13.0
         with:
@@ -295,6 +346,9 @@ jobs:
       - name: Configure (cmake)
         working-directory: server
         shell: cmd
+        # CUDA goes through .github/ci/sccache_launcher.py: sccache for every
+        # source except mmvq.cu, which hangs in the sccache server on this
+        # runner and is compiled by nvcc directly (about 8 minutes, uncached).
         run: |
           cmake -B build -G Ninja ^
             -DCMAKE_BUILD_TYPE=Release ^
@@ -304,7 +358,7 @@ jobs:
             -DGGML_CCACHE=OFF ^
             -DCMAKE_C_COMPILER_LAUNCHER=sccache ^
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache ^
-            -DCMAKE_CUDA_COMPILER_LAUNCHER=sccache ^
+            -DCMAKE_CUDA_COMPILER_LAUNCHER="python;%GITHUB_WORKSPACE%\.github\ci\sccache_launcher.py" ^
             -DCMAKE_CUDA_COMPILER="%CUDA_PATH%\bin\nvcc.exe"
 
       - name: Build Windows targets
@@ -337,6 +391,33 @@ jobs:
             Write-Host "Built: $($binary.FullName)"
           }
 
+      - name: Report sccache lookups
+        # Per object: which ones missed the cache and were compiled, which were
+        # stored, and when the sccache server started and stopped.
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          log="${RUNNER_TEMP//\\//}/sccache.log"
+          if [ ! -f "$log" ]; then echo "no sccache log"; exit 0; fi
+          count() { grep -c -- "$1" "$log" || true; }
+          secs() { grep -oE -- "$1 [0-9.]+ s" "$log" | awk '{s += $(NF-1)} END {printf "%.0f", s}'; }
+          {
+            echo "### sccache lookups"
+            echo
+            cu_miss=$(grep -cE '\.cu\.o(bj)?\]: Cache miss in' "$log" || true)
+            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in') ($cu_miss of them .cu objects, whose nvcc steps are looked up separately), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
+            echo "seconds summed over objects: hashing (runs the preprocessor) $(secs 'generate_hash_key took'), hit lookups $(secs 'Cache hit in'), miss lookups $(secs 'Cache miss in')"
+            echo
+            echo
+            echo "non-cacheable calls, by reason and -Xclang argument:"
+            { grep -oE 'CannotCache\([^)]*\)' "$log" || true; } | sort | uniq -c
+            { grep -E 'CannotCache' "$log" || true; } | { grep -oE '"-Xclang", "[^"]*"' || true; } | sort | uniq -c
+            echo '```'
+            { grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" || true; } \
+              | tail -n 500
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
   build-windows-hip:
     # The Windows build above compiles CUDA only. This one compiles the HIP backend
     # with AMD's ROCm SDK for Windows (pip wheels), where clang resolves some calls
@@ -357,6 +438,18 @@ jobs:
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      - name: Log sccache lookups
+        # Must run before the first compile starts the sccache server. Logs only
+        # sccache's own messages (not the cache client's, which sees the token);
+        # the report step below prints a filtered summary, never the raw log.
+        shell: bash
+        run: |
+          {
+            echo "SCCACHE_LOG=sccache=debug"
+            echo "SCCACHE_LOG_MILLIS=1"
+            echo "SCCACHE_ERROR_LOG=$RUNNER_TEMP/sccache.log"
+          } >> "$GITHUB_ENV"
 
       - name: Set up MSVC Developer Command Prompt
         # clang targets the MSVC ABI and needs its headers, libraries and linker.
@@ -445,3 +538,30 @@ jobs:
             }
             Write-Host "Built: $($binary.FullName) ($([math]::Round($binary.Length / 1MB, 1)) MB)"
           }
+
+      - name: Report sccache lookups
+        # Per object: which ones missed the cache and were compiled, which were
+        # stored, and when the sccache server started and stopped.
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          log="${RUNNER_TEMP//\\//}/sccache.log"
+          if [ ! -f "$log" ]; then echo "no sccache log"; exit 0; fi
+          count() { grep -c -- "$1" "$log" || true; }
+          secs() { grep -oE -- "$1 [0-9.]+ s" "$log" | awk '{s += $(NF-1)} END {printf "%.0f", s}'; }
+          {
+            echo "### sccache lookups"
+            echo
+            cu_miss=$(grep -cE '\.cu\.o(bj)?\]: Cache miss in' "$log" || true)
+            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in') ($cu_miss of them .cu objects, whose nvcc steps are looked up separately), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
+            echo "seconds summed over objects: hashing (runs the preprocessor) $(secs 'generate_hash_key took'), hit lookups $(secs 'Cache hit in'), miss lookups $(secs 'Cache miss in')"
+            echo
+            echo
+            echo "non-cacheable calls, by reason and -Xclang argument:"
+            { grep -oE 'CannotCache\([^)]*\)' "$log" || true; } | sort | uniq -c
+            { grep -E 'CannotCache' "$log" || true; } | { grep -oE '"-Xclang", "[^"]*"' || true; } | sort | uniq -c
+            echo '```'
+            { grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" || true; } \
+              | tail -n 500
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

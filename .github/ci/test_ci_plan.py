@@ -16,6 +16,7 @@ from ci_plan import (
     CPP_DS41,
     CPP_GPU,
     CPP_QWEN38,
+    CPP_TESTS,
     DS41_PROFILE,
     JOBS,
     NONE,
@@ -37,7 +38,14 @@ REPO = Path(__file__).resolve().parents[2]
         (["server/src/deepseek4/deepseek4_dspark.cpp"], CPP_DS41),
         # The doc also runs the Python lane, which holds the quick-start path check.
         (["server/share/deepseek41/placement_lucebox.json", "server/docs/DS41.md"], DS41_PROFILE | PY),
-        (["server/test/unit/test_server_unit.cpp"], CPP_GPU),
+        # The Windows jobs build only test_platform_compat (and what it links).
+        (["server/test/unit/test_server_unit.cpp"], CPP_TESTS),
+        (["server/test/fixtures/inkling2_fingerprint/fused/decode_t1.txt"], CPP_TESTS),
+        (["server/test/unit/test_platform_compat.cpp"], CPP_GPU),
+        (["server/test/unit/test_unit_main.cpp"], CPP_GPU),
+        (["server/test/CppUnitTestFramework.hpp"], CPP_GPU),
+        # A test README is documentation: no C++ build.
+        (["server/test/chat_golden/README.md"], PY),
         (["server/test/python/test_bench_ds4_decode.py"], PY),
         (["share/model_cards/qwen3.8-27b.json"], CARD_QWEN38),
         (["share/model_cards/deepseek-v4.1-flash.json", "share/model_cards/README.md"], CARD_DS41 | PY),

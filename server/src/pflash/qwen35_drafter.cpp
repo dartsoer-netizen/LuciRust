@@ -839,9 +839,9 @@ std::string qwen35_session_identity(const DrafterContext & ctx, const Qwen35Draf
         : luce::pflash::pflash_file_identity(st.gguf_path);
     const TargetWeights & w = st.weights;
     std::ostringstream id;
-    // The store lives in this process's memory, so the build cannot change under it; the stamp names it anyway.
+    // The store lives in this process's memory, so the build cannot change under it and is not part of the
+    // identity (a __DATE__/__TIME__ stamp here made this file miss every compiler cache).
     id << "format=2\n"
-       << "build=" << __DATE__ << ' ' << __TIME__ << '\n'
        << "drafter=" << drafter_id << '\n'
        << "drafter_sha256=" << st.gguf_sha256 << '\n'
        << "gpu=" << ctx.gpu << '\n'
