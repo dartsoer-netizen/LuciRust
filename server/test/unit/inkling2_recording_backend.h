@@ -44,18 +44,8 @@ std::string recording_stop(ggml_backend_t backend);
 void recording_set_pointer_scan(bool on);
 int  recording_pointer_hits();
 
-// True for an empty name, a ggml auto-name (leaf_12, node_3) and the names ggml
-// derives from them for views (" (view)", "leaf_12 (reshaped)", ...).
-bool is_auto_tensor_name(const std::string & name);
-
 // Serializes one graph in the strict fingerprint format (see the format notes
 // in inkling2_fingerprint.h). `index` is the graph's position in the scenario.
-// A leaf without a real name (one the graph builder created and left unnamed:
-// token and position inputs, tap outputs, wavefront ring buffers) is written as
-// "in:<op>.<slot>[@<name>]": the op and source slot of its first consumer and,
-// when it has one, the first real name among that consumer's other inputs
-// (in:GET_ROWS.1@token_embd.weight, in:MUL.0@blk.3.attn_norm). Such names
-// depend only on what the leaf feeds, not on build order.
 std::string serialize_graph(const struct ggml_cgraph * graph, int index);
 
 } // namespace luce_test::inkling2_fp

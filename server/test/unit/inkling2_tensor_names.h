@@ -18,12 +18,15 @@
 
 #include "inkling2_cache.h"
 #include "inkling2_internal.h"
-#include "inkling2_recording_backend.h" // is_auto_tensor_name
 
 #include <string>
 #include <vector>
 
 namespace luce_test::inkling2_fp {
+
+// True for an empty name, a ggml auto-name (leaf_12, node_3) and the names ggml
+// derives from them for views (" (view)", "leaf_12 (reshaped)", ...).
+bool is_auto_tensor_name(const std::string & name);
 
 // Names every unnamed / auto-named persistent tensor of `w` and `cache`.
 void name_inkling2_tensors(luce::common::Inkling2Weights & w, luce::common::Inkling2Cache & cache);

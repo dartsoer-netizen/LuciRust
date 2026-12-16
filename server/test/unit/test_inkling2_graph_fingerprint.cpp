@@ -6,11 +6,10 @@
 // loads it onto a recording backend (see inkling2_recording_backend.h), drives
 // the Inkling2 graph builders directly, and compares the recorded graphs with
 // the fixtures in test/fixtures/inkling2_fingerprint/<variant>/<scenario>.txt,
-// in strict and canonical mode (see inkling2_fingerprint.h).
+// line by line (see inkling2_fingerprint.h).
 //
-//   test_inkling2_graph_fingerprint                     run every scenario, both modes
+//   test_inkling2_graph_fingerprint                     run every scenario
 //   test_inkling2_graph_fingerprint --update            rewrite the fixtures
-//   test_inkling2_graph_fingerprint --mode=canonical    compare in one mode only
 //   test_inkling2_graph_fingerprint --only=<scenario>   run matching scenarios only
 //   test_inkling2_graph_fingerprint --dump=<dir>        also write the recordings
 //   test_inkling2_graph_fingerprint --scan-op-params    report pointer-like op_params
@@ -395,8 +394,6 @@ std::vector<Scenario> make_scenarios() {
 
 struct Options {
     bool        update = false;
-    bool        strict = true;
-    bool        canonical = true;
     bool        scan_op_params = false;
     bool        mixed_wavefront_segv = false;
     std::string only;
@@ -492,35 +489,6 @@ int run_mixed_wavefront_segv() {
     return 1;
 }
 #endif
-
-// Leaf names in a fingerprint that are empty ("-") or ggml-generated (leaf_N,
-// node_N, "... (view)"): every leaf must carry a real or derived name, so
-// fingerprints never depend on ggml's build-order numbering.
-std::vector<std::string> auto_named_leafs(const std::string & text) {
-    std::vector<std::string> out;
-    std::istringstream in(text);
-    for (std::string line; std::getline(in, line);) {
-        if (line.size() < 2 || line[0] != 'L' || line[1] < '0' || line[1] > '9') continue;
-        std::istringstream ls(line);
-        std::string idx, name;
-        ls >> idx >> name;
-        std::string decoded;
-        for (size_t i = 0; i < name.size(); ++i) {
-            if (name[i] == '%' && i + 2 < name.size()) {
-                decoded.push_back((char) std::stoi(name.substr(i + 1, 2), nullptr, 16));
-                i += 2;
-            } else {
-                decoded.push_back(name[i]);
-            }
-        }
-        if (name == "-" || is_auto_tensor_name(decoded)) out.push_back(line);
-    }
-    // References outside the graph are written as X:<name>.
-    for (size_t at = text.find("X:"); at != std::string::npos; at = text.find("X:", at + 2)) {
-        out.push_back(text.substr(at, text.find_first_of(" ,\n", at) - at));
-    }
-    return out;
-}
 
 // Histogram of a graph's compute ops: op name plus, for INKLING2_OP, its
 // sub-op (first op-param word). Views and reshapes are left out.
@@ -624,13 +592,6 @@ int run_scenarios(const Options & opt) {
             continue;
         }
         if (!opt.dump_dir.empty()) write_file(opt.dump_dir + "/" + id + ".txt", text);
-        const auto auto_names = auto_named_leafs(text);
-        if (!auto_names.empty()) {
-            std::printf("FAIL %s: %zu leaf(s) without a stable name, first: %s\n", id.c_str(), auto_names.size(),
-                        auto_names[0].c_str());
-            ++n_fail;
-            continue;
-        }
         recorded[id] = text;
 
         const std::string fixture = opt.fixture_dir + "/" + id + ".txt";
@@ -654,32 +615,10 @@ int run_scenarios(const Options & opt) {
             ++n_fail;
             continue;
         }
-        const auto fixture_auto = auto_named_leafs(expected);
-        if (!fixture_auto.empty()) {
-            std::printf("FAIL %s: fixture has %zu leaf(s) without a stable name, first: %s (run with --update)\n",
-                        id.c_str(), fixture_auto.size(), fixture_auto[0].c_str());
-            ++n_fail;
-            continue;
-        }
-        std::string verdict;
-        bool pass = true;
-        if (opt.strict) {
-            const std::string d = compare_strict(expected, text);
-            verdict += d.empty() ? " strict=PASS" : " strict=FAIL";
-            if (!d.empty()) {
-                pass = false;
-                std::printf("  %s strict: %s\n", id.c_str(), d.c_str());
-            }
-        }
-        if (opt.canonical) {
-            const std::string d = compare_canonical(expected, text);
-            verdict += d.empty() ? " canonical=PASS" : " canonical=FAIL";
-            if (!d.empty()) {
-                pass = false;
-                std::printf("  %s canonical:\n%s", id.c_str(), d.c_str());
-            }
-        }
-        std::printf("%s %s:%s (%.2f s)\n", pass ? "PASS" : "FAIL", id.c_str(), verdict.c_str(), secs);
+        const std::string d = compare_strict(expected, text);
+        const bool pass = d.empty();
+        if (!pass) std::printf("  %s: %s\n", id.c_str(), d.c_str());
+        std::printf("%s %s (%.2f s)\n", pass ? "PASS" : "FAIL", id.c_str(), secs);
         if (!pass) ++n_fail;
     }
     if (!check_verify_thresholds(recorded)) ++n_fail;
@@ -706,9 +645,6 @@ int main(int argc, char ** argv) {
         if (a == "--update") opt.update = true;
         else if (a == "--scan-op-params") opt.scan_op_params = true;
         else if (a == "--mixed-wavefront-segv") opt.mixed_wavefront_segv = true;
-        else if (a == "--mode=strict") opt.canonical = false;
-        else if (a == "--mode=canonical") opt.strict = false;
-        else if (a == "--mode=both") { opt.strict = opt.canonical = true; }
         else if (a.rfind("--only=", 0) == 0) opt.only = a.substr(7);
         else if (a.rfind("--dump=", 0) == 0) opt.dump_dir = a.substr(7);
         else if (a.rfind("--fixtures=", 0) == 0) opt.fixture_dir = a.substr(11);

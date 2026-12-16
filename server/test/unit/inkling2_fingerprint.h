@@ -24,28 +24,15 @@
 //   view_offs relative to that root). src lists src[0..k], where k is the last
 //   non-null src; null srcs before it are "-".
 //
-// Strict comparison: byte-for-byte equality of the text.
+// - Leaf names are positional where the graph builder left a tensor unnamed:
+//   ggml names it leaf_<n> by its position in the graph. Persistent tensors of
+//   the model and cache carry field-derived names (inkling2_tensor_names.h).
 //
-// Canonical comparison: every leaf and node gets a 64-bit FNV-1a hash of a
-// canonical string, recursively over its inputs:
-//   leaf:       "L|" + name + "|" + type + "|" + ne
-//               (ggml's auto-names leaf_<n> / node_<n> count as no name: "")
-//   view-like   (VIEW, RESHAPE, PERMUTE, TRANSPOSE):
-//               "V|" + type + "|" + ne + "|" + nb + "|" + offs + "|" + hash(vs)
-//               + "|" + hash(producer), where producer is the first input
-//               reached from src[0] through view-like nodes. A view therefore
-//               hashes by its final shape and offset in its root tensor, not by
-//               the chain of views that produced it.
-//   other node: "N|" + op + "|" + op_params + "|" + type + "|" + ne + "|" + nb
-//               + "|" + offs + "|" + (hash(vs) or "-") + "|" + src hashes
-//               (hex, ',' separated, "-" for null)
-// Node names are never hashed. Two graphs match canonically when they have the
-// same multiset of output hashes (nodes no other node reads) and the same
-// multiset of non-view node hashes. Build order does not matter.
+// Comparison is strict: byte-for-byte equality of the text. Two uses of one
+// tensor point to the same L<i>, so aliasing two tensors shows as a difference.
 
 #pragma once
 
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -75,12 +62,7 @@ struct FpGraph {
 
 bool parse_fingerprint(const std::string & text, std::vector<FpGraph> & out, std::string & error);
 
-// Strict mode. Returns "" when equal, else a description of the first difference.
+// Returns "" when equal, else a description of the first difference.
 std::string compare_strict(const std::string & expected, const std::string & actual);
-
-// Canonical mode. Returns "" when equal, else a description of the difference.
-std::string compare_canonical(const std::string & expected, const std::string & actual);
-
-uint64_t fnv1a64(const std::string & s);
 
 } // namespace luce_test::inkling2_fp

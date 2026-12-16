@@ -297,65 +297,7 @@ std::string join4(const size_t v[4]) {
     return os.str();
 }
 
-constexpr const char * kDerivedSuffixes[] = {
-    " (view)", " (reshaped)", " (permuted)", " (transposed)", " (cont)", " (copy)",
-};
-
-bool is_ggml_index_name(const std::string & s, const char * prefix) {
-    const size_t n = std::strlen(prefix);
-    if (s.size() <= n || s.compare(0, n, prefix) != 0) return false;
-    for (size_t i = n; i < s.size(); ++i) {
-        if (s[i] < '0' || s[i] > '9') return false;
-    }
-    return true;
-}
-
-// The real name of `t`, or of the tensor it views, following view chains; "" if none.
-std::string real_name(const ggml_tensor * t) {
-    for (; t; t = t->view_src) {
-        if (!is_auto_tensor_name(t->name)) return t->name;
-    }
-    return "";
-}
-
-// Name written for leaf `t`: its own if real, else derived from its first consumer.
-std::string leaf_name(const ggml_cgraph * graph, const ggml_tensor * t) {
-    if (!is_auto_tensor_name(t->name)) return t->name;
-    for (int i = 0; i < graph->n_nodes; ++i) {
-        const ggml_tensor * n = graph->nodes[i];
-        std::string slot;
-        if (n->view_src == t) slot = "vs";
-        for (int s = 0; slot.empty() && s < GGML_MAX_SRC; ++s) {
-            if (n->src[s] == t) slot = std::to_string(s);
-        }
-        if (slot.empty()) continue;
-        std::string out = std::string("in:") + ggml_op_desc(n) + "." + slot;
-        for (int s = 0; s < GGML_MAX_SRC; ++s) {
-            if (!n->src[s] || n->src[s] == t) continue;
-            const std::string other = real_name(n->src[s]);
-            if (!other.empty()) return out + "@" + other;
-        }
-        return out;
-    }
-    return "in:unused";
-}
-
 } // namespace
-
-bool is_auto_tensor_name(const std::string & name) {
-    std::string s = name;
-    for (bool stripped = true; stripped;) {
-        stripped = false;
-        for (const char * sfx : kDerivedSuffixes) {
-            const size_t n = std::strlen(sfx);
-            if (s.size() >= n && s.compare(s.size() - n, n, sfx) == 0) {
-                s.resize(s.size() - n);
-                stripped = true;
-            }
-        }
-    }
-    return s.empty() || is_ggml_index_name(s, "leaf_") || is_ggml_index_name(s, "node_");
-}
 
 void BackendFree::operator()(ggml_backend_t backend) const { ggml_backend_free(backend); }
 
@@ -412,7 +354,7 @@ std::string serialize_graph(const ggml_cgraph * graph, int index) {
     os << "graph " << index << " leafs " << graph->n_leafs << " nodes " << graph->n_nodes << '\n';
     for (int i = 0; i < graph->n_leafs; ++i) {
         const ggml_tensor * t = graph->leafs[i];
-        os << 'L' << i << ' ' << encode_name(leaf_name(graph, t).c_str()) << ' ' << ggml_type_name(t->type)
+        os << 'L' << i << ' ' << encode_name(t->name) << ' ' << ggml_type_name(t->type)
            << ' ' << join4(t->ne) << '\n';
     }
     for (int i = 0; i < graph->n_nodes; ++i) {

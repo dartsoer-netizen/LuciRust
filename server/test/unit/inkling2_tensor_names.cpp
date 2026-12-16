@@ -14,6 +14,19 @@ namespace luce_test::inkling2_fp {
 
 namespace {
 
+constexpr const char * kDerivedSuffixes[] = {
+    " (view)", " (reshaped)", " (permuted)", " (transposed)", " (cont)", " (copy)",
+};
+
+bool is_ggml_index_name(const std::string & s, const char * prefix) {
+    const size_t n = std::strlen(prefix);
+    if (s.size() <= n || s.compare(0, n, prefix) != 0) return false;
+    for (size_t i = n; i < s.size(); ++i) {
+        if (s[i] < '0' || s[i] > '9') return false;
+    }
+    return true;
+}
+
 // Sets `name` on `t` unless it already has a real (non-auto) name.
 void put(ggml_tensor * t, const std::string & name) {
     if (t && is_auto_tensor_name(t->name)) ggml_set_name(t, name.c_str());
@@ -164,6 +177,21 @@ struct NamedCtx {
 };
 
 } // namespace
+
+bool is_auto_tensor_name(const std::string & name) {
+    std::string s = name;
+    for (bool stripped = true; stripped;) {
+        stripped = false;
+        for (const char * sfx : kDerivedSuffixes) {
+            const size_t n = std::strlen(sfx);
+            if (s.size() >= n && s.compare(s.size() - n, n, sfx) == 0) {
+                s.resize(s.size() - n);
+                stripped = true;
+            }
+        }
+    }
+    return s.empty() || is_ggml_index_name(s, "leaf_") || is_ggml_index_name(s, "node_");
+}
 
 void name_inkling2_tensors(Inkling2Weights & w, Inkling2Cache & cache) {
     put(w.split_hot_lut, "split_hot_lut");
