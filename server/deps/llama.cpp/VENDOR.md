@@ -51,3 +51,12 @@ per backend context that uses it, released when the context is destroyed.
 
 Rebuild ggml-base, the backends and their consumers together; do not mix older
 shared libraries with this header.
+
+## Hub-local Inkling2 sub-op names
+
+`enum ggml_inkling2_subop` in `ggml.h` also names the hub-local Inkling2 sub-ops
+24-45, which `GGML_OP_INKLING2_OP` dispatches in `ggml-cuda/inkling2-ops.cu`.
+The values are the ones the kernel switch already used; only the case labels
+changed from numbers to names. Sub-ops 0-23 keep their builders in `ggml.c`;
+24-45 are built by `server/src/inkling2/ops/inkling2_ops.cpp`. Append new
+sub-ops at the end and never renumber one.
