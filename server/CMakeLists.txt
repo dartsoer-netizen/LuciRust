@@ -595,6 +595,7 @@ add_library(luce_common STATIC
     src/inkling2/inkling2_cache.cpp
     src/inkling2/inkling2_graph.cpp
     src/inkling2/inkling2_attn_proj.cpp
+    src/inkling2/ops/inkling2_ops.cpp
     src/inkling2/inkling2_2dsd_draft.cpp
     src/inkling2/inkling2_2dsd_graph.cpp
     src/inkling2/inkling2_2dsd_executor.cpp

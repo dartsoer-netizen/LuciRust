@@ -1,6 +1,7 @@
 // 2DSD Loop-Context 5-Layer Qwen3-DFlash + Vanilla DSpark Markov + Confidence Head Drafter.
 
 #include "inkling2_2dsd_draft.h"
+#include "ops/inkling2_ops.h"
 
 #include "common/step_graph.h"
 
@@ -10,61 +11,6 @@
 
 namespace luce::common {
 namespace {
-
-// Subop 40: single-launch batched top-1024 candidate vanilla DSpark Markov argmax across L_b leaves.
-static ggml_tensor * inkling2_2dsd_markov_topk_step(
-        ggml_context * c,
-        ggml_tensor * cand_ids,    // I32 [1024, L_b]
-        ggml_tensor * base_logits, // F32 [V, L_b]
-        ggml_tensor * prev_tok,    // I32 [L_b]
-        ggml_tensor * markov_w1,   // F16 [R, V]
-        ggml_tensor * markov_w2,   // Q8_0/F16 [R, V]
-        int n_vocab) {
-    ggml_tensor * res = ggml_new_tensor_1d(c, GGML_TYPE_I32, prev_tok->ne[0]);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = cand_ids;
-    res->src[1] = base_logits;
-    res->src[2] = prev_tok;
-    res->src[3] = markov_w1;
-    res->src[4] = markov_w2;
-    set_op_i32(res, 0, 40);
-    set_op_i32(res, 1, n_vocab);
-    return res;
-}
-
-// Subop 38: vectorized confidence head over M = 7 * L_b slots.
-static ggml_tensor * inkling2_2dsd_conf_head(
-        ggml_context * c,
-        ggml_tensor * h_spec,      // F32 [H, M]
-        ggml_tensor * before_toks, // I32 [M]
-        ggml_tensor * markov_w1,   // F16 [R, V]
-        ggml_tensor * conf_w,      // F32 [H + R]
-        ggml_tensor * conf_b) {    // F32 [1]
-    ggml_tensor * res = ggml_new_tensor_1d(c, GGML_TYPE_F32, h_spec->ne[1]);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = h_spec;
-    res->src[1] = before_toks;
-    res->src[2] = markov_w1;
-    res->src[3] = conf_w;
-    res->src[4] = conf_b;
-    set_op_i32(res, 0, 38);
-    return res;
-}
-
-// Subop 39: on-device multi-leaf loop-context bidirectional F16 mask [kv_span, B * L_b].
-static ggml_tensor * inkling2_2dsd_draft_mask(
-        ggml_context * c,
-        ggml_tensor * draft_meta, // I32 [3 + L_b]
-        int64_t kv_span,
-        int B,
-        int L_b) {
-    ggml_tensor * res = ggml_new_tensor_2d(c, GGML_TYPE_F16, kv_span, (int64_t) B * L_b);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = draft_meta;
-    set_op_i32(res, 0, 39);
-    set_op_i32(res, 1, B);
-    return res;
-}
 
 static int bucket_leaf(int n) {
     if (n <= 1) return 1;
@@ -302,7 +248,7 @@ bool inkling2_2dsd_draft_batch(
                                                 td.n_embd, B - 1, L_b, 1);
         ggml_tensor * x = ggml_reshape_2d(c, ggml_concat(c, anch_3d, masks_3d, 1), td.n_embd, B * L_b);
         // On-device multi-leaf loop-context mask [kv_span, B * L_b]
-        ggml_tensor * attn_mask = inkling2_2dsd_draft_mask(c, g.inp_draft_meta, kv_span, B, L_b);
+        ggml_tensor * attn_mask = inkling2_ops::draft_mask_2dsd(c, g.inp_draft_meta, kv_span, B, L_b);
 
         const int q_sz  = td.n_head * td.head_dim;
         const int kv_sz = td.n_head_kv * td.head_dim;
@@ -374,13 +320,13 @@ bool inkling2_2dsd_draft_batch(
             ggml_tensor * cands_s = ggml_view_2d(
                 c, topk_cands, 1024, L_b, topk_cands->nb[1],
                 (size_t) (s * L_b) * topk_cands->nb[1]);
-            prev = inkling2_2dsd_markov_topk_step(c, cands_s, base_s, prev, td.markov_w1, td.markov_w2, td.vocab_size);
+            prev = inkling2_ops::markov_topk_step_2dsd(c, cands_s, base_s, prev, td.markov_w1, td.markov_w2, td.vocab_size);
             tokens_all = (s == 0) ? prev : ggml_concat(c, tokens_all, prev, 0); // I32 [L_b * 7]
         }
 
         // Vectorized confidence head over all 7 * L_b slots in ONE kernel!
         g.out_tokens = tokens_all;
-        g.out_conf   = inkling2_2dsd_conf_head(c, h_slot_major, before_all, td.markov_w1, td.conf_w, td.conf_b);
+        g.out_conf   = inkling2_ops::conf_head_2dsd(c, h_slot_major, before_all, td.markov_w1, td.conf_w, td.conf_b);
         ggml_set_output(g.out_tokens);
         ggml_set_output(g.out_conf);
         ggml_build_forward_expand(g.gf, g.out_tokens);

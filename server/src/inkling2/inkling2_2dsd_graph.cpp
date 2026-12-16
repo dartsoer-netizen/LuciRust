@@ -4,6 +4,7 @@
 #include "inkling2_2dsd_graph.h"
 #include "inkling2_attn_proj.h"
 #include "inkling2_2dsd_draft.h"
+#include "ops/inkling2_ops.h"
 
 #include "common/step_graph.h"
 #include "ggml-cuda.h"
@@ -18,258 +19,12 @@ namespace {
 
 static constexpr int kDual2DSDMinRows = 6;
 
-// Reused Inkling2 fused op builders (matching inkling2_graph.cpp)
-static ggml_tensor * make_clip_qr_rel_table(
-        ggml_context * c,
-        ggml_tensor * q_raw, ggml_tensor * q_clip_w,
-        ggml_tensor * r_raw, ggml_tensor * r_clip_w,
-        ggml_tensor * pos_buf, ggml_tensor * rel_bias, ggml_tensor * sink,
-        int head_dim, int d_rel, int n_head,
-        float q_thresh, float r_thresh, float eps, int log_floor, float log_alpha,
-        ggml_tensor ** out_q, ggml_tensor ** out_rt) {
-    const int64_t rel_extent = rel_bias->ne[1];
-    const int64_t T = q_raw->ne[1];
-    const int64_t q_elems  = (int64_t) head_dim * n_head * T;
-    const int64_t rt_elems = (rel_extent + 1) * n_head * T;
-    ggml_tensor * buf = ggml_new_tensor_1d(c, GGML_TYPE_F32, q_elems + rt_elems);
-    buf->op = GGML_OP_INKLING2_OP;
-    buf->src[0] = q_raw;
-    buf->src[1] = q_clip_w;
-    buf->src[2] = r_raw;
-    buf->src[3] = r_clip_w;
-    buf->src[4] = pos_buf;
-    buf->src[5] = rel_bias;
-    buf->src[6] = sink;
-    set_op_i32(buf, 0, 31);
-    set_op_i32(buf, 1, head_dim);
-    set_op_i32(buf, 2, d_rel);
-    set_op_i32(buf, 3, n_head);
-    set_op_f32(buf, 4, q_thresh);
-    set_op_f32(buf, 5, r_thresh);
-    set_op_f32(buf, 6, eps);
-    set_op_i32(buf, 7, log_floor);
-    set_op_f32(buf, 8, log_alpha);
-
-    *out_q = ggml_view_3d(c, buf, head_dim, n_head, T,
-                          (size_t) head_dim * sizeof(float),
-                          (size_t) head_dim * n_head * sizeof(float), 0);
-    *out_rt = ggml_view_3d(c, buf, rel_extent + 1, n_head, T,
-                           (size_t) (rel_extent + 1) * sizeof(float),
-                           (size_t) (rel_extent + 1) * n_head * sizeof(float),
-                           (size_t) q_elems * sizeof(float));
-    return buf;
-}
-
-static ggml_tensor * make_fused_router_q8_topk(
-        ggml_context * c, ggml_tensor * w_q8, ggml_tensor * cur, ggml_tensor * bias,
-        ggml_tensor * flags, int top_k, float route_scale, float eps, int target_pct) {
-    const int64_t T = cur->ne[1];
-    ggml_tensor * logits = ggml_mul_mat(c, w_q8, cur);
-    ggml_tensor * res = ggml_new_tensor_3d(c, GGML_TYPE_I32, top_k, T, target_pct > 0 ? 3 : 2);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = logits;
-    res->src[1] = nullptr;
-    res->src[2] = bias;
-    res->src[3] = flags;
-    set_op_i32(res, 0, 24);
-    set_op_i32(res, 1, top_k);
-    set_op_f32(res, 2, route_scale);
-    set_op_f32(res, 3, eps);
-    set_op_i32(res, 4, target_pct);
-    return res;
-}
-
 static ggml_tensor * make_loop_ctrl_post_flagged(
         ggml_context * c,
         ggml_tensor * cur, ggml_tensor * msg, ggml_tensor * gf_out,
         ggml_tensor * norm_w, ggml_tensor * flags, float eps) {
     ggml_tensor * res = ggml_inkling2_loop_ctrl_post(c, cur, msg, gf_out, norm_w, eps);
     res->src[4] = flags;
-    return res;
-}
-
-static ggml_tensor * make_tree_sconv(
-        ggml_context * c,
-        ggml_tensor * x, ggml_tensor * w_static,
-        ggml_tensor * prefix_conv, ggml_tensor * tree_conv,
-        ggml_tensor * meta, ggml_tensor * dyn_taps, ggml_tensor * addend,
-        int chan_offset, int head_dim_dyn, int m_stride) {
-    ggml_tensor * res = ggml_new_tensor_2d(c, GGML_TYPE_F32, x->ne[0], x->ne[1]);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = x;
-    res->src[1] = w_static;
-    res->src[2] = prefix_conv;
-    res->src[3] = tree_conv;
-    res->src[4] = meta;
-    res->src[5] = dyn_taps;
-    res->src[6] = addend;
-    set_op_i32(res, 0, 44);
-    set_op_i32(res, 1, chan_offset);
-    set_op_i32(res, 2, head_dim_dyn);
-    set_op_i32(res, 3, m_stride);
-    return res;
-}
-
-static ggml_tensor * make_tree_sconv_kv_write(
-        ggml_context * c,
-        ggml_tensor * x, ggml_tensor * w_static,
-        ggml_tensor * prefix_conv, ggml_tensor * tree_conv,
-        ggml_tensor * meta, ggml_tensor * dyn_taps,
-        ggml_tensor * tree_kv, ggml_tensor * prev_dep,
-        int chan_offset, int head_dim, int n_head_kv, int is_v,
-        int m_stride, float threshold, float eps) {
-    ggml_tensor * res = ggml_new_tensor_1d(c, GGML_TYPE_I32, 1);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = x;
-    res->src[1] = w_static;
-    res->src[2] = prefix_conv;
-    res->src[3] = tree_conv;
-    res->src[4] = meta;
-    res->src[5] = dyn_taps;
-    res->src[6] = tree_kv;
-    res->src[7] = prev_dep;
-    set_op_i32(res, 0, 45);
-    set_op_i32(res, 1, chan_offset);
-    set_op_i32(res, 2, head_dim);
-    set_op_i32(res, 3, n_head_kv);
-    set_op_i32(res, 4, is_v);
-    set_op_i32(res, 5, m_stride);
-    set_op_f32(res, 6, threshold);
-    set_op_f32(res, 7, eps);
-    return res;
-}
-
-static ggml_tensor * make_tree_attn_rel(
-        ggml_context * c,
-        ggml_tensor * q,
-        ggml_tensor * prefix_k, ggml_tensor * prefix_v,
-        ggml_tensor * tree_k,   ggml_tensor * tree_v,
-        ggml_tensor * rel_table, ggml_tensor * meta, ggml_tensor * prefix_len_buf,
-        ggml_tensor * gate, ggml_tensor * dep_kv,
-        int swa_window, int rel_extent, int m_stride, int path_w) {
-    const int64_t Hq = q->ne[1];
-    const int64_t T  = q->ne[2];
-    ggml_tensor * res = ggml_new_tensor_2d(c, GGML_TYPE_F32, q->ne[0] * Hq, T);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = q;
-    res->src[1] = prefix_k;
-    res->src[2] = prefix_v;
-    res->src[3] = tree_k;
-    res->src[4] = tree_v;
-    res->src[5] = rel_table;
-    res->src[6] = meta;
-    res->src[7] = prefix_len_buf;
-    res->src[8] = gate;
-    res->src[9] = dep_kv;
-    set_op_i32(res, 0, 35);
-    set_op_i32(res, 1, swa_window);
-    set_op_i32(res, 2, rel_extent);
-    set_op_i32(res, 3, m_stride);
-    set_op_i32(res, 4, path_w);
-    return res;
-}
-
-static ggml_tensor * make_tree_prefill_clone_coda(
-        ggml_context * c,
-        ggml_tensor * prefix_k, ggml_tensor * prefix_v, ggml_tensor * prefix_conv,
-        ggml_tensor * dep, int pos0, int n_tokens, int swa_window) {
-    ggml_tensor * res = ggml_new_tensor_1d(c, GGML_TYPE_I32, 1);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = prefix_k;
-    res->src[1] = prefix_v;
-    res->src[2] = prefix_conv;
-    res->src[3] = dep;
-    set_op_i32(res, 0, 43);
-    set_op_i32(res, 1, pos0);
-    set_op_i32(res, 2, n_tokens);
-    set_op_i32(res, 3, swa_window);
-    return res;
-}
-
-static ggml_tensor * make_tree_commit(
-        ggml_context * c,
-        ggml_tensor * prefix_k, ggml_tensor * prefix_v,
-        ggml_tensor * tree_k,   ggml_tensor * tree_v,
-        ggml_tensor * prefix_conv, ggml_tensor * tree_conv,
-        ggml_tensor * commit_slots, ggml_tensor * commit_meta,
-        int swa_window) {
-    ggml_tensor * res = ggml_new_tensor_1d(c, GGML_TYPE_I32, 1);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = prefix_k;
-    res->src[1] = prefix_v;
-    res->src[2] = tree_k;
-    res->src[3] = tree_v;
-    res->src[4] = prefix_conv;
-    res->src[5] = tree_conv;
-    res->src[6] = commit_slots;
-    res->src[7] = commit_meta;
-    set_op_i32(res, 0, 36);
-    set_op_i32(res, 1, swa_window);
-    return res;
-}
-
-static ggml_tensor * make_fused_loop_ctrl_pre_down(
-        ggml_context * c, ggml_tensor * cur, ggml_tensor * msg, ggml_tensor * w_q8, float eps) {
-    ggml_tensor * res = (msg->ne[2] > 1)
-        ? ggml_new_tensor_3d(c, GGML_TYPE_F32, w_q8->ne[1], msg->ne[1], msg->ne[2])
-        : ggml_new_tensor_2d(c, GGML_TYPE_F32, w_q8->ne[1], msg->ne[1]);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = cur;
-    res->src[1] = msg;
-    res->src[2] = w_q8;
-    set_op_i32(res, 0, 25);
-    set_op_f32(res, 1, eps);
-    return res;
-}
-
-static ggml_tensor * make_tree_sconv_kv_write_kv(
-        ggml_context * c,
-        ggml_tensor * x_k, ggml_tensor * x_v,
-        ggml_tensor * wk_static, ggml_tensor * wv_static,
-        ggml_tensor * prefix_conv, ggml_tensor * tree_conv,
-        ggml_tensor * meta,
-        ggml_tensor * tree_k, ggml_tensor * tree_v,
-        int head_dim, int n_head_kv, int m_stride, float threshold, float eps) {
-    ggml_tensor * res = ggml_new_tensor_1d(c, GGML_TYPE_I32, 1);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = x_k;
-    res->src[1] = x_v;
-    res->src[2] = wk_static;
-    res->src[3] = wv_static;
-    res->src[4] = prefix_conv;
-    res->src[5] = tree_conv;
-    res->src[6] = meta;
-    res->src[7] = tree_k;
-    res->src[8] = tree_v;
-    set_op_i32(res, 0, 41);
-    set_op_i32(res, 1, head_dim);
-    set_op_i32(res, 2, n_head_kv);
-    set_op_i32(res, 3, m_stride);
-    set_op_f32(res, 4, threshold);
-    set_op_f32(res, 5, eps);
-    return res;
-}
-
-static ggml_tensor * make_moe_masked_sum_tree_sconv_add(
-        ggml_context * c,
-        ggml_tensor * down, ggml_tensor * wsel, ggml_tensor * mask_sel, ggml_tensor * peer_sum,
-        ggml_tensor * w_static, ggml_tensor * prefix_conv, ggml_tensor * tree_conv,
-        ggml_tensor * meta, ggml_tensor * addend,
-        int chan_offset, int m_stride) {
-    ggml_tensor * res = ggml_new_tensor_2d(c, GGML_TYPE_F32, down->ne[0], down->ne[2]);
-    res->op = GGML_OP_INKLING2_OP;
-    res->src[0] = down;
-    res->src[1] = wsel;
-    res->src[2] = mask_sel;
-    res->src[3] = peer_sum;
-    res->src[4] = w_static;
-    res->src[5] = prefix_conv;
-    res->src[6] = tree_conv;
-    res->src[7] = meta;
-    res->src[8] = addend;
-    set_op_i32(res, 0, 42);
-    set_op_i32(res, 1, chan_offset);
-    set_op_i32(res, 2, m_stride);
     return res;
 }
 
@@ -358,7 +113,7 @@ static AttnInputs build_attn_qkv_inputs(
         ggml_tensor * msg_qkv   = ggml_permute(c, msg_qkv_v, 0, 2, 1, 3); // [H, T, 3]
         ggml_tensor * nw_qkv    = L.is_swa ? L.attn_norm : L.attn_qkv_norm;
         ggml_tensor * gate      = (use_fused_ctrl && loop->ctrl_down_qkv->type == GGML_TYPE_Q8_0 && T <= 32)
-            ? make_fused_loop_ctrl_pre_down(c, pre_qkv, msg_qkv, loop->ctrl_down_qkv, w.rms_eps)
+            ? inkling2_ops::fused_loop_ctrl_pre_down(c, pre_qkv, msg_qkv, loop->ctrl_down_qkv, w.rms_eps)
             : ggml_mul_mat(c, loop->ctrl_down_qkv, ggml_inkling2_loop_ctrl_pre(c, pre_qkv, msg_qkv, w.rms_eps));
         ggml_tensor * gf_o      = ggml_mul_mat(c, loop->ctrl_gf_qkv, gate);
         ggml_tensor * qkv_in    = inp_flags
@@ -400,7 +155,7 @@ static ggml_tensor * build_ffn_input(
         ? loop.ctrl_down_f16[Inkling2LoopLayer::CTRL_FFN]
         : cd_q8;
     ggml_tensor * gate  = (use_fused_ctrl && cd_q8 && cd_q8->type == GGML_TYPE_Q8_0 && T <= 32)
-        ? make_fused_loop_ctrl_pre_down(c, cur, mf, cd_q8, w.rms_eps)
+        ? inkling2_ops::fused_loop_ctrl_pre_down(c, cur, mf, cd_q8, w.rms_eps)
         : ggml_mul_mat(c, cd_w, ggml_inkling2_loop_ctrl_pre(c, cur, mf, w.rms_eps));
     ggml_tensor * gf_o  = ggml_mul_mat(c, loop.ctrl_gf[Inkling2LoopLayer::CTRL_FFN], gate);
     return inp_flags
@@ -435,12 +190,15 @@ static ggml_tensor * build_prefill_attn_core(
     const int kv_sz = Hk * D;
     const int swa = L.is_swa ? w.swa_window : 0;
     ggml_tensor * Q = nullptr, * rt = nullptr;
-    make_clip_qr_rel_table(
-        c, p.Q, L.attn_q_clip, p.R, L.attn_rel_clip,
-        L.is_swa ? nullptr : inp_pos, L.attn_rel_bias, p.Sink,
-        D, w.d_rel, Hq, w.qk_clip, w.rel_clip, w.rms_eps,
-        L.is_swa ? 0 : w.log_scale_floor, L.is_swa ? 0.0f : w.log_scale_alpha,
-        &Q, &rt);
+    {
+        const inkling2_ops::QrRelTable qr = inkling2_ops::fused_clip_qr_rel_table(
+            c, p.Q, L.attn_q_clip, p.R, L.attn_rel_clip,
+            L.is_swa ? nullptr : inp_pos, L.attn_rel_bias, p.Sink,
+            inkling2_ops::ClipQrRelParams{ D, w.d_rel, Hq, w.qk_clip, w.rel_clip, w.rms_eps,
+                L.is_swa ? 0 : w.log_scale_floor, L.is_swa ? 0.0f : w.log_scale_alpha });
+        Q = qr.q;
+        rt = qr.rel_table;
+    }
     ggml_tensor * kd_dep = ggml_inkling2_sconv_kv_write(
         c, p.K, L.attn_k_conv, st, st, p.k_dyn, k_p, inp_pos,
         0, D, Hk, 0, swa, w.qk_clip, w.rms_eps, 1);
@@ -579,43 +337,48 @@ static ggml_tensor * build_tree_layer(
     AttnProj ap(c, w, L, ai.qkv, ai.same_qkv);
 
     ggml_tensor * Q = nullptr, * rt = nullptr;
-    make_clip_qr_rel_table(
-        c, ap.Q, L.attn_q_clip, ap.R, L.attn_rel_clip,
-        L.is_swa ? nullptr : g.inp_pos, L.attn_rel_bias, ap.Sink,
-        D, w.d_rel, Hq, w.qk_clip, w.rel_clip, w.rms_eps,
-        L.is_swa ? 0 : w.log_scale_floor, L.is_swa ? 0.0f : w.log_scale_alpha,
-        &Q, &rt);
+    {
+        const inkling2_ops::QrRelTable qr = inkling2_ops::fused_clip_qr_rel_table(
+            c, ap.Q, L.attn_q_clip, ap.R, L.attn_rel_clip,
+            L.is_swa ? nullptr : g.inp_pos, L.attn_rel_bias, ap.Sink,
+            inkling2_ops::ClipQrRelParams{ D, w.d_rel, Hq, w.qk_clip, w.rel_clip, w.rms_eps,
+                L.is_swa ? 0 : w.log_scale_floor, L.is_swa ? 0.0f : w.log_scale_alpha });
+        Q = qr.q;
+        rt = qr.rel_table;
+    }
 
     // Tree K/V ShortConv + KV write:
     // SWA layers (20/24) fuse K+V into 1 launch (subop 41); Global layers keep 2 launches (dynamic taps).
     ggml_tensor * dep_kv = nullptr;
     if (L.is_swa) {
-        dep_kv = make_tree_sconv_kv_write_kv(
+        dep_kv = inkling2_ops::tree_sconv_kv_write_kv(
             c, ap.K, ap.V, L.attn_k_conv, L.attn_v_conv,
             tc.prefix_conv[ip], tc.tree_conv[ip], g.inp_meta,
             tc.tree_k[ip], tc.tree_v[ip],
-            D, Hk, m_stride, w.qk_clip, w.rms_eps);
+            inkling2_ops::TreeSconvKvWriteKvParams{ D, Hk, m_stride, w.qk_clip, w.rms_eps });
     } else {
-        ggml_tensor * dep_k = make_tree_sconv_kv_write(
+        ggml_tensor * dep_k = inkling2_ops::tree_sconv_kv_write(
             c, ap.K, L.attn_k_conv, tc.prefix_conv[ip], tc.tree_conv[ip], g.inp_meta, ap.k_dyn,
-            tc.tree_k[ip], nullptr, 0, D, Hk, 0, m_stride, w.qk_clip, w.rms_eps);
-        dep_kv = make_tree_sconv_kv_write(
+            tc.tree_k[ip], nullptr,
+            inkling2_ops::TreeSconvKvWriteParams{ 0, D, Hk, 0, m_stride, w.qk_clip, w.rms_eps });
+        dep_kv = inkling2_ops::tree_sconv_kv_write(
             c, ap.V, L.attn_v_conv, tc.prefix_conv[ip], tc.tree_conv[ip], g.inp_meta, ap.v_dyn,
-            tc.tree_v[ip], dep_k, kv_sz, D, Hk, 1, m_stride, w.qk_clip, w.rms_eps);
+            tc.tree_v[ip], dep_k,
+            inkling2_ops::TreeSconvKvWriteParams{ kv_sz, D, Hk, 1, m_stride, w.qk_clip, w.rms_eps });
     }
 
-    ggml_tensor * attn_out = make_tree_attn_rel(
+    ggml_tensor * attn_out = inkling2_ops::tree_attn_rel(
         c, Q, tc.prefix_k[ip], tc.prefix_v[ip], tc.tree_k[ip], tc.tree_v[ip],
         rt, g.inp_meta, g.inp_prefix_len, ap.Gate, dep_kv, swa, w.rel_extent, m_stride, path_b);
 
     // Output proj + tree attn_post ShortConv
     cur = ggml_mul_mat(c, L.wo, attn_out);
     if (ip % w.attn_res_block == 0) {
-        cur = make_tree_sconv(c, cur, L.attn_post_conv, tc.prefix_conv[ip], tc.tree_conv[ip],
+        cur = inkling2_ops::tree_sconv(c, cur, L.attn_post_conv, tc.prefix_conv[ip], tc.tree_conv[ip],
                               g.inp_meta, nullptr, nullptr, 2 * kv_sz, 0, m_stride);
         blocks.push_back(inpSA);
     } else {
-        cur = make_tree_sconv(c, cur, L.attn_post_conv, tc.prefix_conv[ip], tc.tree_conv[ip],
+        cur = inkling2_ops::tree_sconv(c, cur, L.attn_post_conv, tc.prefix_conv[ip], tc.tree_conv[ip],
                               g.inp_meta, nullptr, inpSA, 2 * kv_sz, 0, m_stride);
     }
     ggml_tensor * ffn_inp = cur;
@@ -627,7 +390,7 @@ static ggml_tensor * build_tree_layer(
     ggml_tensor * w_router = L.ffn_gate_inp_q8 ? L.ffn_gate_inp_q8 : L.ffn_gate_inp;
 
     if (do_split) {
-        ggml_tensor * packed = make_fused_router_q8_topk(
+        ggml_tensor * packed = inkling2_ops::fused_router_q8_topk(
             c, w_router, cur, L.ffn_exp_probs_b, g.inp_flags, w.n_expert_used, w.route_scale, 1e-20f, w.split_pct);
         ggml_tensor * hot_sel  = ggml_view_2d(c, packed, w.n_expert_used, row_b, packed->nb[1], 0);
         ggml_tensor * cold_sel = ggml_view_2d(c, packed, w.n_expert_used, row_b, packed->nb[1], packed->nb[2]);
@@ -655,13 +418,13 @@ static ggml_tensor * build_tree_layer(
         ggml_build_forward_expand(gf, hot_down);
 
         // Fused MoE masked sum + peer join + tree ffn_post ShortConv + residual add (subop 42)
-        return make_moe_masked_sum_tree_sconv_add(
+        return inkling2_ops::fused_moe_masked_sum_tree_sconv_add(
             c, hot_down, wsel, hot_sel, cold_sum,
             L.ffn_post_conv, tc.prefix_conv[ip], tc.tree_conv[ip], g.inp_meta, ffn_inp,
             2 * kv_sz + w.n_embd, m_stride);
     }
 
-    ggml_tensor * packed = make_fused_router_q8_topk(
+    ggml_tensor * packed = inkling2_ops::fused_router_q8_topk(
         c, w_router, cur, L.ffn_exp_probs_b, g.inp_flags, w.n_expert_used, w.route_scale, 1e-20f, 0);
     ggml_tensor * sel  = ggml_view_2d(c, packed, w.n_expert_used, row_b, packed->nb[1], 0);
     ggml_tensor * wsel = ggml_view_2d(c, packed, w.n_expert_used, row_b, packed->nb[1], packed->nb[2]);
@@ -671,7 +434,7 @@ static ggml_tensor * build_tree_layer(
     ggml_tensor * act  = ggml_inkling2_situ(c, gu, w.situ_beta, w.situ_linear_beta);
     ggml_tensor * down = ggml_mul_mat_id(c, L.ffn_down_exps, act, sel);
     // Fused MoE masked sum + tree ffn_post ShortConv + residual add (subop 42)
-    return make_moe_masked_sum_tree_sconv_add(
+    return inkling2_ops::fused_moe_masked_sum_tree_sconv_add(
         c, down, wsel, sel, nullptr,
         L.ffn_post_conv, tc.prefix_conv[ip], tc.tree_conv[ip], g.inp_meta, ffn_inp,
         2 * kv_sz + w.n_embd, m_stride);
@@ -1100,7 +863,7 @@ bool inkling2_2dsd_prefill_chunk(
                 if (ip == w.twodsd.feature_layers[4]) loop3_taps[4] = c_cur;
                 c_cur = build_prefill_layer(c, w, tc, ip, pass, c_cur, coda_blocks, nullptr, nullptr, inp_pos, inp_meta, n_tokens);
                 const int swa = w.layers[ip].is_swa ? w.swa_window : 0;
-                ggml_build_forward_expand(gf, make_tree_prefill_clone_coda(
+                ggml_build_forward_expand(gf, inkling2_ops::tree_prefill_clone_coda(
                     c, tc.prefix_k[ip], tc.prefix_v[ip], tc.prefix_conv[ip], c_cur, pos0, n_tokens, swa));
             }
             final_out_norm = ggml_inkling2_attn_res_mix(
@@ -1478,7 +1241,7 @@ bool inkling2_2dsd_prefill_wavefront(
                 if (ip == w.twodsd.feature_layers[4]) tap_l22 = c_cur;
                 c_cur = build_prefill_layer(c, w, tc, ip, 2, c_cur, c_blocks, nullptr, nullptr, c_pos, c_meta, sd2.len);
                 const int swa = w.layers[ip].is_swa ? w.swa_window : 0;
-                ggml_build_forward_expand(gf, make_tree_prefill_clone_coda(
+                ggml_build_forward_expand(gf, inkling2_ops::tree_prefill_clone_coda(
                     c, tc.prefix_k[ip], tc.prefix_v[ip], tc.prefix_conv[ip], c_cur, sd2.pos, sd2.len, swa));
             }
             ggml_build_forward_expand(gf, c_cur);
@@ -1631,7 +1394,7 @@ bool inkling2_2dsd_commit_nodes(
 
         for (int ip = 0; ip < w.n_layer_phys; ++ip) {
             const int swa = w.layers[ip].is_swa ? w.swa_window : 0;
-            ggml_tensor * op = make_tree_commit(
+            ggml_tensor * op = inkling2_ops::tree_commit(
                 cg.ctx, tc.prefix_k[ip], tc.prefix_v[ip], tc.tree_k[ip], tc.tree_v[ip],
                 tc.prefix_conv[ip], tc.tree_conv[ip], cg.slots, cg.meta, swa);
             ggml_build_forward_expand(cg.gf, op);
