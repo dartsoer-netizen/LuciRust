@@ -2,6 +2,7 @@
 // Fused Multi-Depth Coda / Commit) and 60-plane multi-depth Prefill for Inkling 2 Mini.
 
 #include "inkling2_2dsd_graph.h"
+#include "inkling2_attn_proj.h"
 #include "inkling2_2dsd_draft.h"
 
 #include "common/step_graph.h"
@@ -370,66 +371,7 @@ static AttnInputs build_attn_qkv_inputs(
     return out;
 }
 
-struct AttnProj {
-    ggml_tensor * Q     = nullptr;
-    ggml_tensor * K     = nullptr;
-    ggml_tensor * V     = nullptr;
-    ggml_tensor * Gate  = nullptr;
-    ggml_tensor * R     = nullptr;
-    ggml_tensor * Sink  = nullptr;
-    ggml_tensor * k_dyn = nullptr;
-    ggml_tensor * v_dyn = nullptr;
-};
-
-static AttnProj project_attn_qkvgrs(
-        ggml_context * c,
-        const Inkling2Weights & w,
-        const Inkling2Layer & L,
-        ggml_tensor * const inputs[3],
-        bool same_qkv) {
-    const int Hq = w.n_head, Hk = w.n_head_kv, D = w.head_dim;
-    const int q_sz = Hq * D, kv_sz = Hk * D, r_sz = w.d_rel * Hq;
-    AttnProj p;
-
-    if (same_qkv && L.wqkvgrs) {
-        ggml_tensor * proj = ggml_mul_mat(c, L.wqkvgrs, inputs[0]);
-        p.Q    = row_view_2d(c, proj, 0, q_sz);
-        p.Gate = row_view_2d(c, proj, q_sz, q_sz);
-        p.R    = row_view_2d(c, proj, 2 * q_sz, r_sz);
-        p.Sink = row_view_2d(c, proj, 2 * q_sz + r_sz, Hq);
-        p.K    = row_view_2d(c, proj, 2 * q_sz + r_sz + Hq, kv_sz);
-        p.V    = row_view_2d(c, proj, 2 * q_sz + r_sz + Hq + kv_sz, kv_sz);
-    } else {
-        if (L.wqgrs) {
-            ggml_tensor * proj = ggml_mul_mat(c, L.wqgrs, inputs[0]);
-            p.Q    = row_view_2d(c, proj, 0, q_sz);
-            p.Gate = row_view_2d(c, proj, q_sz, q_sz);
-            p.R    = row_view_2d(c, proj, 2 * q_sz, r_sz);
-            p.Sink = row_view_2d(c, proj, 2 * q_sz + r_sz, Hq);
-        } else {
-            p.Q    = ggml_mul_mat(c, L.wq, inputs[0]);
-            p.Gate = ggml_mul_mat(c, L.wqkv_gate, inputs[0]);
-            p.R    = ggml_mul_mat(c, L.attn_rel, inputs[0]);
-            p.Sink = ggml_mul_mat(c, L.attn_sink_proj, inputs[0]);
-        }
-        if (!L.is_swa && L.wk_dyn && L.wv_dyn) {
-            ggml_tensor * kd = ggml_mul_mat(c, L.wk_dyn, inputs[1]);
-            p.K     = row_view_2d(c, kd, 0, kv_sz);
-            p.k_dyn = row_view_2d(c, kd, kv_sz, (int64_t) w.sconv_kernel * Hk);
-            ggml_tensor * vd = ggml_mul_mat(c, L.wv_dyn, inputs[2]);
-            p.V     = row_view_2d(c, vd, 0, kv_sz);
-            p.v_dyn = row_view_2d(c, vd, kv_sz, (int64_t) w.sconv_kernel * Hk);
-        } else {
-            p.K = ggml_mul_mat(c, L.wk, inputs[1]);
-            p.V = ggml_mul_mat(c, L.wv, inputs[2]);
-            if (!L.is_swa) {
-                p.k_dyn = ggml_mul_mat(c, L.attn_k_conv_proj, inputs[1]);
-                p.v_dyn = ggml_mul_mat(c, L.attn_v_conv_proj, inputs[2]);
-            }
-        }
-    }
-    return p;
-}
+using AttnProj = Inkling2AttnProj;
 
 static ggml_tensor * build_ffn_input(
         ggml_context * c,
@@ -530,7 +472,7 @@ static ggml_tensor * build_prefill_layer(
     ggml_tensor * st  = plane_view_conv(c, tc.prefix_conv[ip], plane);
 
     AttnInputs ai = build_attn_qkv_inputs(c, w, ip, cur, blocks, bank, bank_out, nullptr, false, n_tokens);
-    AttnProj   ap = project_attn_qkvgrs(c, w, L, ai.qkv, ai.same_qkv);
+    AttnProj   ap(c, w, L, ai.qkv, ai.same_qkv);
     ggml_tensor * ao = build_prefill_attn_core(c, w, L, ap, k_p, v_p, st, inp_pos, inp_meta);
 
     cur = ggml_mul_mat(c, L.wo, ao);
@@ -634,7 +576,7 @@ static ggml_tensor * build_tree_layer(
         c, w, ip, cur, blocks,
         has_later ? bank_blocks : nullptr, has_later ? bank_out : nullptr,
         g.inp_flags, /*use_fused_ctrl=*/true, row_b);
-    AttnProj ap = project_attn_qkvgrs(c, w, L, ai.qkv, ai.same_qkv);
+    AttnProj ap(c, w, L, ai.qkv, ai.same_qkv);
 
     ggml_tensor * Q = nullptr, * rt = nullptr;
     make_clip_qr_rel_table(
@@ -1422,7 +1364,7 @@ bool inkling2_2dsd_prefill_wavefront(
 
                 // ONE FUSED Q/Gate/R/Sink, K, V GEMM ACROSS ALL 3 LOOP PASSES!
                 ggml_tensor * cat_qkv[3] = { concat_s(in_q), concat_s(in_k), concat_s(in_v) };
-                AttnProj ap_all = project_attn_qkvgrs(c, w, L, cat_qkv, /*same_qkv=*/false);
+                AttnProj ap_all(c, w, L, cat_qkv, /*same_qkv=*/false);
 
                 ggml_tensor * ao_s[3] = {};
                 for (int si = 0; si < n_s; ++si) {
@@ -1430,12 +1372,8 @@ bool inkling2_2dsd_prefill_wavefront(
                     ggml_tensor * k_p = plane_view_kv(c, tc.prefix_k[ip], sd.pass);
                     ggml_tensor * v_p = plane_view_kv(c, tc.prefix_v[ip], sd.pass);
                     ggml_tensor * st  = plane_view_conv(c, tc.prefix_conv[ip], sd.pass);
-                    AttnProj ap_s = {
-                        slice_s(ap_all.Q, si),    slice_s(ap_all.K, si),
-                        slice_s(ap_all.V, si),    slice_s(ap_all.Gate, si),
-                        slice_s(ap_all.R, si),    slice_s(ap_all.Sink, si),
-                        slice_s(ap_all.k_dyn, si), slice_s(ap_all.v_dyn, si),
-                    };
+                    const AttnProj ap_s = (n_s == 1) ? ap_all
+                        : ap_all.tokens(c, sd.tok_off, sd.len);
                     ao_s[si] = build_prefill_attn_core(c, w, L, ap_s, k_p, v_p, st, s_pos[si], s_meta[si]);
                 }
 
