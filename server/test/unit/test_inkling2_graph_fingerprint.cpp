@@ -238,17 +238,20 @@ std::vector<Scenario> make_scenarios() {
         } });
     }
 
-    // Verify past the graph builder's token-count thresholds: T <= 8 selects the
-    // fused SWA K/V conv + write and a cached verify workspace, T <= 16 the fused
-    // loop-controller and router kernels. T=12 crosses the first, T=24 both
-    // (checked against verify_t4 in check_verify_thresholds).
-    for (const int T : { 12, 24 }) {
-        v.push_back({ F, T == 12 ? "verify_t12" : "verify_t24", Drafter::DSpark, [T](ScenarioCtx & s) {
+    // Chunked prefill (verify=false) past the graph builder's token-count
+    // thresholds: T <= 8 selects the fused SWA K/V conv + write, T <= 16 the
+    // fused loop-controller and router kernels. T=4 is below both, T=12 crosses
+    // the first, T=24 both (checked in check_prefill_thresholds). Verify wider
+    // than kInkling2MaxVerify (8) is not a production path, so these are prefill
+    // chunks after a 512-token prefix.
+    for (const int T : { 4, 12, 24 }) {
+        const char * name = T == 4 ? "prefill_t4" : T == 12 ? "prefill_t12" : "prefill_t24";
+        v.push_back({ F, name, Drafter::DSpark, [T](ScenarioCtx & s) {
             if (!setup_prefill(s, 512)) return false;
             const auto toks = make_tokens(T);
             const auto r = inkling2_forward(s.be, s.model.w, s.model.cache, toks.data(), T, 512,
-                                            /*verify=*/true, false, /*capture_taps=*/true);
-            return r.ok || s.fail("verify forward failed");
+                                            /*verify=*/false, false, /*capture_taps=*/true);
+            return r.ok || s.fail("prefill chunk failed");
         } });
     }
 
@@ -515,11 +518,12 @@ std::string histogram_diff(const std::map<std::string, int> & a, const std::map<
     return out;
 }
 
-// The verify forward graphs (graph 0) at T=4, 12 and 24 must use different
-// kernels where the builder's thresholds switch (T <= 8, T <= 16): each must
-// differ from the previous one in its compute-op mix, not just in sizes.
-bool check_verify_thresholds(const std::map<std::string, std::string> & recorded) {
-    const char * ids[3] = { "fused/verify_t4", "fused/verify_t12", "fused/verify_t24" };
+// The prefill-chunk forward graphs (graph 0) at T=4, 12 and 24 must use
+// different kernels where the builder's thresholds switch (T <= 8, T <= 16):
+// each must differ from the previous one in its compute-op mix, not just in
+// sizes.
+bool check_prefill_thresholds(const std::map<std::string, std::string> & recorded) {
+    const char * ids[3] = { "fused/prefill_t4", "fused/prefill_t12", "fused/prefill_t24" };
     std::map<std::string, int> hist[3];
     for (int i = 0; i < 3; ++i) {
         const auto it = recorded.find(ids[i]);
@@ -527,7 +531,7 @@ bool check_verify_thresholds(const std::map<std::string, std::string> & recorded
         std::vector<FpGraph> g;
         std::string err;
         if (!parse_fingerprint(it->second, g, err) || g.empty()) {
-            std::printf("FAIL verify thresholds: %s does not parse: %s\n", ids[i], err.c_str());
+            std::printf("FAIL prefill thresholds: %s does not parse: %s\n", ids[i], err.c_str());
             return false;
         }
         hist[i] = op_histogram(g[0]);
@@ -535,7 +539,7 @@ bool check_verify_thresholds(const std::map<std::string, std::string> & recorded
     bool ok = true;
     for (int i = 1; i < 3; ++i) {
         const std::string d = histogram_diff(hist[i - 1], hist[i]);
-        std::printf("%s verify thresholds: %s -> %s:%s\n", d.empty() ? "FAIL" : "PASS", ids[i - 1], ids[i],
+        std::printf("%s prefill thresholds: %s -> %s:%s\n", d.empty() ? "FAIL" : "PASS", ids[i - 1], ids[i],
                     d.empty() ? " same compute ops" : d.c_str());
         ok = ok && !d.empty();
     }
@@ -621,7 +625,7 @@ int run_scenarios(const Options & opt) {
         std::printf("%s %s (%.2f s)\n", pass ? "PASS" : "FAIL", id.c_str(), secs);
         if (!pass) ++n_fail;
     }
-    if (!check_verify_thresholds(recorded)) ++n_fail;
+    if (!check_prefill_thresholds(recorded)) ++n_fail;
     const double total = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     std::printf("%d scenario(s), %d failed%s, %.1f KiB of fingerprints, %.1f s\n", n_run, n_fail,
                 opt.update ? (", " + std::to_string(n_updated) + " fixture(s) rewritten").c_str() : "",
