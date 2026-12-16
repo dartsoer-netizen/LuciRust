@@ -13,9 +13,6 @@
 //   test_inkling2_graph_fingerprint --only=<scenario>   run matching scenarios only
 //   test_inkling2_graph_fingerprint --dump=<dir>        also write the recordings
 //   test_inkling2_graph_fingerprint --scan-op-params    report pointer-like op_params
-//   test_inkling2_graph_fingerprint --mixed-wavefront-segv
-//       run the `mixed` wavefront prefill in a child process; passes only if the
-//       child dies by SIGSEGV (the known wqgrs == nullptr crash, #1114)
 
 #include "inkling2_fingerprint.h"
 #include "inkling2_recording_backend.h"
@@ -46,9 +43,6 @@
 #include <vector>
 
 #if !defined(_WIN32)
-#include <csignal>
-#include <sys/resource.h>
-#include <sys/wait.h>
 #include <unistd.h>
 extern char ** environ;
 #endif
@@ -268,16 +262,18 @@ std::vector<Scenario> make_scenarios() {
 
     // From 4 chunks on the wavefront replays its cached stage graphs: stage 1
     // from 4 chunks, stage 3 from 5, stage 2 from 6.
-    for (const int n_chunks : { 2, 3, 6 }) {
-        const char * name = n_chunks == 2 ? "wavefront_2streams" : n_chunks == 3 ? "wavefront_3streams" : "wavefront_6streams";
-        v.push_back({ F, name, Drafter::DSpark,
-            [n_chunks](ScenarioCtx & s) {
-                const int chunk = 64;
-                const auto toks = make_tokens(chunk * n_chunks);
-                const auto r = inkling2_prefill_wavefront(s.be, s.model.w, s.model.cache, toks.data(),
-                                                          chunk * n_chunks, 0, chunk, false, true);
-                return r.ok || s.fail("wavefront prefill failed");
-            } });
+    for (const auto variant : { F, X }) {
+        for (const int n_chunks : { 2, 3, 6 }) {
+            const char * name = n_chunks == 2 ? "wavefront_2streams" : n_chunks == 3 ? "wavefront_3streams" : "wavefront_6streams";
+            v.push_back({ variant, name, Drafter::DSpark,
+                [n_chunks](ScenarioCtx & s) {
+                    const int chunk = 64;
+                    const auto toks = make_tokens(chunk * n_chunks);
+                    const auto r = inkling2_prefill_wavefront(s.be, s.model.w, s.model.cache, toks.data(),
+                                                              chunk * n_chunks, 0, chunk, false, true);
+                    return r.ok || s.fail("wavefront prefill failed");
+                } });
+        }
     }
 
     v.push_back({ F, "dspark_draft_commit_taps", Drafter::DSpark, [](ScenarioCtx & s) {
@@ -398,7 +394,6 @@ std::vector<Scenario> make_scenarios() {
 struct Options {
     bool        update = false;
     bool        scan_op_params = false;
-    bool        mixed_wavefront_segv = false;
     std::string only;
     std::string dump_dir;
     std::string fixture_dir = LUCE_INKLING2_FINGERPRINT_FIXTURE_DIR;
@@ -437,61 +432,6 @@ struct TempDir {
         if (!path.empty()) fs::remove_all(path, ec);
     }
 };
-
-#if !defined(_WIN32)
-// Runs the `mixed` wavefront prefill in a child process. On the current code it
-// dereferences a null wqgrs (inkling2_graph.cpp run_single_layer and the fused
-// core); the test passes only if the child dies by SIGSEGV.
-int run_mixed_wavefront_segv() {
-    TempDir tmp;
-    SyntheticModelPaths paths;
-    std::string err;
-    if (tmp.path.empty() || !write_synthetic_model(tmp.path, Inkling2Variant::Mixed, paths, err)) {
-        std::fprintf(stderr, "FAIL: could not write the synthetic model: %s\n", err.c_str());
-        return 1;
-    }
-    std::fflush(stdout);
-    std::fflush(stderr);
-    const pid_t pid = fork();
-    if (pid < 0) {
-        std::perror("fork");
-        return 1;
-    }
-    if (pid == 0) {
-        rlimit no_core = { 0, 0 };
-        setrlimit(RLIMIT_CORE, &no_core);
-        clear_luce_env();
-        const BackendPtr backend = recording_backend_new();
-        ggml_backend_t be = backend.get();
-        LoadedModel m;
-        std::string error;
-        if (!load_model(be, paths, Drafter::DSpark, m, error)) {
-            std::fprintf(stderr, "child: model load failed: %s\n", error.c_str());
-            _exit(2);
-        }
-        const auto toks = make_tokens(128);
-        const auto r = inkling2_prefill_wavefront(be, m.w, m.cache, toks.data(), 128, 0, 64, false, true);
-        std::fprintf(stderr, "child: wavefront prefill returned ok=%d\n", r.ok ? 1 : 0);
-        _exit(r.ok ? 0 : 3);
-    }
-    int status = 0;
-    if (waitpid(pid, &status, 0) != pid) {
-        std::perror("waitpid");
-        return 1;
-    }
-    if (WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV) {
-        std::printf("PASS mixed/wavefront: child died by SIGSEGV (known wqgrs == nullptr crash)\n");
-        return 0;
-    }
-    if (WIFSIGNALED(status)) {
-        std::printf("FAIL mixed/wavefront: child died by signal %d, expected SIGSEGV\n", WTERMSIG(status));
-    } else {
-        std::printf("FAIL mixed/wavefront: child exited with code %d, expected death by SIGSEGV\n",
-                    WEXITSTATUS(status));
-    }
-    return 1;
-}
-#endif
 
 // Histogram of a graph's compute ops: op name plus, for INKLING2_OP, its
 // sub-op (first op-param word). Views and reshapes are left out.
@@ -648,7 +588,6 @@ int main(int argc, char ** argv) {
         const std::string a = argv[i];
         if (a == "--update") opt.update = true;
         else if (a == "--scan-op-params") opt.scan_op_params = true;
-        else if (a == "--mixed-wavefront-segv") opt.mixed_wavefront_segv = true;
         else if (a.rfind("--only=", 0) == 0) opt.only = a.substr(7);
         else if (a.rfind("--dump=", 0) == 0) opt.dump_dir = a.substr(7);
         else if (a.rfind("--fixtures=", 0) == 0) opt.fixture_dir = a.substr(11);
@@ -656,14 +595,6 @@ int main(int argc, char ** argv) {
             std::fprintf(stderr, "unknown argument: %s\n", a.c_str());
             return 2;
         }
-    }
-    if (opt.mixed_wavefront_segv) {
-#if defined(_WIN32)
-        std::fprintf(stderr, "--mixed-wavefront-segv needs fork()\n");
-        return 2;
-#else
-        return run_mixed_wavefront_segv();
-#endif
     }
     return run_scenarios(opt);
 }
