@@ -79,7 +79,7 @@ static bool build_inkling2_target_graph(
         bool use_split,
         bool use_split_kv,
         bool capture_taps) {
-    free_inkling2_workspace(ws, target_backend, w.expert_backend);
+    free_inkling2_workspace(ws);
     ws.n_tokens     = n_tokens;
     ws.verify       = verify;
     ws.split        = use_split;
@@ -89,10 +89,9 @@ static bool build_inkling2_target_graph(
     const size_t max_nodes = 16384;
     const size_t ctx_bytes = max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (16 << 20);
     struct ggml_init_params gp = { ctx_bytes, nullptr, true };
-    ws.ctx = ggml_init(gp);
-    if (!ws.ctx) return false;
+    ggml_context * c = ws.arena.init(target_backend, gp);
+    if (!c) return false;
 
-    ggml_context * c = ws.ctx;
     ggml_cgraph * gf = ggml_new_graph_custom(c, max_nodes, false);
     ws.gf = gf;
 
@@ -499,16 +498,17 @@ static bool build_inkling2_target_graph(
     if (need_sched) {
         ggml_backend_t backends[3] = { target_backend, w.expert_backend, cache.split_cpu };
         // parallel=true, op_offload=false: per-copy GPU events keep R9700 and Strix running concurrently!
-        ws.sched = ggml_backend_sched_new(backends, nullptr, 3, max_nodes, true, false);
-        if (!ws.sched) {
-            free_inkling2_workspace(ws, target_backend, w.expert_backend);
+        ggml_backend_sched_t sched = ws.arena.adopt_sched(
+            ggml_backend_sched_new(backends, nullptr, 3, max_nodes, true, false), w.expert_backend);
+        if (!sched) {
+            free_inkling2_workspace(ws);
             return false;
         }
-        ggml_backend_sched_set_late_cross_input_split(ws.sched, true);
+        ggml_backend_sched_set_late_cross_input_split(sched, true);
         // Batched peer copies run as the tail of the producer's captured HIP graph (eliminates serial copy-wait gaps!)
         ggml_backend_cuda_set_copy_tail(target_backend, true);
         ggml_backend_cuda_set_copy_tail(w.expert_backend, true);
-        ggml_backend_sched_reset(ws.sched);
+        ggml_backend_sched_reset(sched);
         // Pin EVERY non-expert node & graph input strictly to target_backend, and ONLY ws.expert_nodes to
         // expert_backend! Left unpinned, ggml_backend_sched pulls adjacent target nodes (loop_ctrl_pre,
         // dynamic_split_lut, hot_act, etc.) onto expert_backend and ping-pongs tensors across PCIe!
@@ -519,7 +519,7 @@ static bool build_inkling2_target_graph(
                 for (ggml_tensor * src : node->src) {
                     for (ggml_tensor * t = src; t; t = t->view_src) {
                         if ((t->flags & GGML_TENSOR_FLAG_INPUT) && !t->buffer) {
-                            ggml_backend_sched_set_tensor_backend(ws.sched, t, target_backend);
+                            ggml_backend_sched_set_tensor_backend(sched, t, target_backend);
                         }
                     }
                 }
@@ -527,22 +527,22 @@ static bool build_inkling2_target_graph(
                                      node->op == GGML_OP_RESHAPE || node->op == GGML_OP_PERMUTE ||
                                      node->op == GGML_OP_TRANSPOSE;
                 if (on_expert.count(node)) {
-                    ggml_backend_sched_set_tensor_backend(ws.sched, node, w.expert_backend);
+                    ggml_backend_sched_set_tensor_backend(sched, node, w.expert_backend);
                 } else if (!is_view && ggml_backend_supports_op(target_backend, node)) {
-                    ggml_backend_sched_set_tensor_backend(ws.sched, node, target_backend);
+                    ggml_backend_sched_set_tensor_backend(sched, node, target_backend);
                 }
             }
         }
-        if (!ggml_backend_sched_alloc_graph(ws.sched, gf)) {
+        if (!ggml_backend_sched_alloc_graph(sched, gf)) {
             std::fprintf(stderr, "[inkling2] ggml_backend_sched_alloc_graph failed (T=%d)\n", n_tokens);
-            free_inkling2_workspace(ws, target_backend, w.expert_backend);
+            free_inkling2_workspace(ws);
             return false;
         }
     } else {
-        ws.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
-        if (!ws.alloc || !ggml_gallocr_alloc_graph(ws.alloc, gf)) {
+        ggml_gallocr_t ga = ws.arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) {
             std::fprintf(stderr, "[inkling2] ggml_gallocr_alloc_graph failed (T=%d)\n", n_tokens);
-            free_inkling2_workspace(ws, target_backend, w.expert_backend);
+            free_inkling2_workspace(ws);
             return false;
         }
     }
@@ -634,22 +634,22 @@ Inkling2ForwardOut inkling2_forward(
     }
 
     ggml_status st = GGML_STATUS_SUCCESS;
-    if (ws->sched) {
+    if (ws->arena.sched()) {
         ScopedCudaGraphOverrides disable_temp(/*disable_graphs=*/ws == &temp_ws);
-        st = ggml_backend_sched_graph_compute_async(ws->sched, ws->gf);
+        st = ggml_backend_sched_graph_compute_async(ws->arena.sched(), ws->gf);
         if (st == GGML_STATUS_SUCCESS && w.expert_backend && n_tokens <= kInkling2MaxVerify) {
             // Keep Strix Halo awake between verify steps (~4 ms draft window) so layers 0..2 don't wake cold!
             ggml_backend_cuda_hold(w.expert_backend, 8000);
         }
         if (st == GGML_STATUS_SUCCESS) {
-            ggml_backend_sched_synchronize(ws->sched);
+            ggml_backend_sched_synchronize(ws->arena.sched());
         }
     } else {
         ScopedCudaGraphOverrides disable_temp(/*disable_graphs=*/ws == &temp_ws);
         st = ggml_backend_graph_compute(target_backend, ws->gf);
     }
     if (st != GGML_STATUS_SUCCESS) {
-        if (ws == &temp_ws) free_inkling2_workspace(temp_ws, target_backend, w.expert_backend);
+        if (ws == &temp_ws) free_inkling2_workspace(temp_ws);
         return out;
     }
 
@@ -662,20 +662,19 @@ Inkling2ForwardOut inkling2_forward(
         // Cached 1-node exact GPU top-candidate extractor (~20 us on GPU, 2 KB/row PCIe vs 804 KB/row!)
         if (!ws->sample_gf) {
             struct ggml_init_params sgp = { 16 * ggml_tensor_overhead() + ggml_graph_overhead() + 4096, nullptr, true };
-            ws->sample_ctx = ggml_init(sgp);
-            ws->sample_gf  = ggml_new_graph_custom(ws->sample_ctx, 16, false);
+            ggml_context * sc = ws->sample_arena.init(target_backend, sgp);
+            ws->sample_gf  = ggml_new_graph_custom(sc, 16, false);
             // Leaf alias pointing directly to ws->logits device memory (prevents walking the 48-layer graph!)
-            ws->sample_logits = ggml_new_tensor_2d(ws->sample_ctx, GGML_TYPE_F32, w.n_vocab_unpadded, n_out);
+            ws->sample_logits = ggml_new_tensor_2d(sc, GGML_TYPE_F32, w.n_vocab_unpadded, n_out);
             ws->sample_logits->data   = ws->logits->data;
             ws->sample_logits->buffer = ws->logits->buffer;
-            ws->sample_cands = ggml_new_tensor_2d(ws->sample_ctx, GGML_TYPE_I32, 516, n_out);
+            ws->sample_cands = ggml_new_tensor_2d(sc, GGML_TYPE_I32, 516, n_out);
             inkling2_ops::exact_gpu_top_cands_into(ws->sample_cands, ws->sample_logits, fast_sample_temp);
             ggml_set_output(ws->sample_cands);
             ggml_build_forward_expand(ws->sample_gf, ws->sample_cands);
-            ws->sample_alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
-            if (!ws->sample_alloc || !ggml_gallocr_alloc_graph(ws->sample_alloc, ws->sample_gf)) {
-                if (ws->sample_alloc) { ggml_gallocr_free(ws->sample_alloc); ws->sample_alloc = nullptr; }
-                if (ws->sample_ctx)   { retire_cuda_graph_arena(target_backend, ws->sample_ctx, nullptr, 0); ggml_free(ws->sample_ctx); ws->sample_ctx = nullptr; }
+            ggml_gallocr_t sa = ws->sample_arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+            if (!sa || !ggml_gallocr_alloc_graph(sa, ws->sample_gf)) {
+                ws->sample_arena.reset();
                 ws->sample_gf = nullptr;
             }
         }
@@ -707,7 +706,7 @@ Inkling2ForwardOut inkling2_forward(
         cache.cur_pos = pos0 + n_tokens;
     }
 
-    if (ws == &temp_ws) free_inkling2_workspace(temp_ws, target_backend, w.expert_backend);
+    if (ws == &temp_ws) free_inkling2_workspace(temp_ws);
     out.ok = true;
     return out;
 }
@@ -822,8 +821,7 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
         }
     };
     auto free_ring = [&]() {
-        if (ct_ws.alloc) { ggml_gallocr_free(ct_ws.alloc); ct_ws.alloc = nullptr; }
-        if (ct_ws.ctx)   { ggml_free(ct_ws.ctx); ct_ws.ctx = nullptr; }
+        ct_ws.arena.reset();
         ct_ws.built = false;
         free_s1();
         free_s2();
@@ -1462,18 +1460,17 @@ bool inkling2_verify_rollback(
     if (!dw.rb_built) {
         const size_t n_nodes = (size_t) w.n_layer_eff * 2 + 16;
         struct ggml_init_params gp = { n_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(n_nodes, false) + 4096, nullptr, true };
-        dw.ctx_rb = ggml_init(gp);
-        dw.gf_rb = ggml_new_graph_custom(dw.ctx_rb, n_nodes, false);
-        dw.rb_slot = ggml_new_tensor_1d(dw.ctx_rb, GGML_TYPE_I32, 1);
+        ggml_context * c = dw.rb_arena.init(target_backend, gp);
+        dw.gf_rb = ggml_new_graph_custom(c, n_nodes, false);
+        dw.rb_slot = ggml_new_tensor_1d(c, GGML_TYPE_I32, 1);
         ggml_set_input(dw.rb_slot);
         for (int il = 0; il < w.n_layer_eff; ++il) {
-            ggml_tensor * r = ggml_inkling2_state_restore(dw.ctx_rb, cache.conv_ring[il], cache.conv_state[il], dw.rb_slot);
+            ggml_tensor * r = ggml_inkling2_state_restore(c, cache.conv_ring[il], cache.conv_state[il], dw.rb_slot);
             ggml_build_forward_expand(dw.gf_rb, r);
         }
-        dw.alloc_rb = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
-        if (!dw.alloc_rb || !ggml_gallocr_alloc_graph(dw.alloc_rb, dw.gf_rb)) {
-            if (dw.alloc_rb) { ggml_gallocr_free(dw.alloc_rb); dw.alloc_rb = nullptr; }
-            if (dw.ctx_rb)   { retire_cuda_graph_arena(target_backend, dw.ctx_rb, nullptr, 0); ggml_free(dw.ctx_rb); dw.ctx_rb = nullptr; }
+        ggml_gallocr_t ga = dw.rb_arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        if (!ga || !ggml_gallocr_alloc_graph(ga, dw.gf_rb)) {
+            dw.rb_arena.reset();
             dw.gf_rb = nullptr;
             dw.rb_slot = nullptr;
             return false;
@@ -1522,8 +1519,8 @@ static bool dspark_commit_taps_impl(
     Inkling2DSparkStoreSlot * slot = ext_slot
         ? ext_slot
         : ((retained >= 1 && retained <= kInkling2MaxVerify) ? &cache.dspark_ws.store[retained] : nullptr);
-    ggml_context * sc = nullptr;
-    ggml_gallocr_t sa = nullptr;
+    // Holds the graph when there is no slot to keep it.
+    Inkling2GraphArena one_shot;
     ggml_cgraph * gf = nullptr;
     ggml_tensor * t_in = nullptr;
     ggml_tensor * t_pos = nullptr;
@@ -1534,7 +1531,9 @@ static bool dspark_commit_taps_impl(
     } else {
         const size_t max_nodes = 512;
         struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (1 << 20), nullptr, true };
-        sc = ggml_init(gp);
+        // A caller-supplied slot was never retired on free; it keeps that (nullptr).
+        Inkling2GraphArena & arena = slot ? slot->arena : one_shot;
+        ggml_context * sc = arena.init(ext_slot ? nullptr : target_backend, gp);
         gf = ggml_new_graph_custom(sc, max_nodes, false);
         t_in  = ggml_new_tensor_3d(sc, GGML_TYPE_F32, ds.n_embd, 4, retained);
         t_pos = ggml_new_tensor_1d(sc, GGML_TYPE_I32, retained);
@@ -1558,15 +1557,12 @@ static bool dspark_commit_taps_impl(
             ggml_build_forward_expand(gf, dst_k);
             ggml_build_forward_expand(gf, dst_v);
         }
-        sa = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
+        ggml_gallocr_t sa = arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
         if (!sa || !ggml_gallocr_alloc_graph(sa, gf)) {
-            if (sa) ggml_gallocr_free(sa);
-            ggml_free(sc);
+            arena.reset();
             return false;
         }
         if (slot) {
-            slot->ctx   = sc;
-            slot->alloc = sa;
             slot->gf    = gf;
             slot->taps  = t_in;
             slot->pos   = t_pos;
@@ -1600,9 +1596,7 @@ static bool dspark_commit_taps_impl(
     } else {
         ScopedCudaGraphOverrides disable_one_shot(/*disable_graphs=*/true);
         ok = (ggml_backend_graph_compute(target_backend, gf) == GGML_STATUS_SUCCESS);
-        ggml_gallocr_free(sa);
-        retire_cuda_graph_arena(target_backend, sc, nullptr, 0);
-        ggml_free(sc);
+        one_shot.reset();
     }
     if (ok) cache.dspark_ctx_pos = pos0 + retained;
     return ok;
@@ -1648,15 +1642,13 @@ bool inkling2_dspark_draft(
     const int dslot = (build_n_spec <= 1) ? 0 : ((build_n_spec <= 3) ? 1 : 2);
     auto & ws = cache.dspark_ws.draft_slots[dslot];
     if (!ws.draft_built || ws.draft_kv_span != kv_span || ws.draft_n_spec != build_n_spec) {
-        if (ws.alloc_draft) { ggml_gallocr_free(ws.alloc_draft); ws.alloc_draft = nullptr; }
-        if (ws.ctx_draft)   { retire_cuda_graph_arena(target_backend, ws.ctx_draft, nullptr, 0); ggml_free(ws.ctx_draft); ws.ctx_draft = nullptr; }
+        ws.draft_arena.reset();
         ws.draft_built = false;
 
         const size_t max_nodes = 2048;
         struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (4 << 20), nullptr, true };
-        ws.ctx_draft = ggml_init(gp);
-        ws.gf_draft  = ggml_new_graph_custom(ws.ctx_draft, max_nodes, false);
-        ggml_context * c = ws.ctx_draft;
+        ggml_context * c = ws.draft_arena.init(target_backend, gp);
+        ws.gf_draft  = ggml_new_graph_custom(c, max_nodes, false);
 
         ws.draft_anchor     = ggml_new_tensor_1d(c, GGML_TYPE_I32, 1);
         ws.draft_pos        = ggml_new_tensor_1d(c, GGML_TYPE_I32, B);
@@ -1770,11 +1762,10 @@ bool inkling2_dspark_draft(
         ggml_set_output(ws.draft_out_all);
         ggml_build_forward_expand(ws.gf_draft, ws.draft_out_all);
 
-        ws.alloc_draft = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
-        if (!ws.alloc_draft || !ggml_gallocr_alloc_graph(ws.alloc_draft, ws.gf_draft)) {
+        ggml_gallocr_t ga = ws.draft_arena.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
+        if (!ga || !ggml_gallocr_alloc_graph(ga, ws.gf_draft)) {
             std::fprintf(stderr, "[inkling2] DSpark draft graph alloc failed\n");
-            if (ws.alloc_draft) { ggml_gallocr_free(ws.alloc_draft); ws.alloc_draft = nullptr; }
-            if (ws.ctx_draft)   { retire_cuda_graph_arena(target_backend, ws.ctx_draft, nullptr, 0); ggml_free(ws.ctx_draft); ws.ctx_draft = nullptr; }
+            ws.draft_arena.reset();
             ws.gf_draft = nullptr;
             return false;
         }
