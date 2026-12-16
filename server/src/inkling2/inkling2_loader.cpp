@@ -3,6 +3,7 @@
 
 #include "inkling2_internal.h"
 
+#include "common/graph/graph_arena.h"
 #include "common/gguf_kv.h"
 #include "common/gguf_mmap.h"
 #include "common/parallel_upload.h"
@@ -1526,36 +1527,36 @@ bool load_inkling2_dspark_safetensors(const std::string & path,
             }
         }
         struct ggml_init_params fgp = { 64 * ggml_tensor_overhead() + ggml_graph_overhead() + 4096, nullptr, true };
-        ggml_context * fctx = ggml_init(fgp);
-        ggml_tensor * t_wt = ggml_new_tensor_2d(fctx, GGML_TYPE_F32, H, R);
-        ggml_tensor * t_b  = ggml_new_tensor_1d(fctx, GGML_TYPE_F32, H);
-        ggml_tensor * prod_w = ggml_mul_mat(fctx, weights.output, t_wt); // [V, R] F32
-        ggml_tensor * prod_w_t = ggml_cont(fctx, ggml_transpose(fctx, prod_w)); // [R, V] F32
-        ggml_tensor * cp_w = ggml_cpy(fctx, prod_w_t, ds.fold_weight);   // [R, V] Q8_0 (or F16)
-        ggml_tensor * prod_b = ggml_mul_mat(fctx, weights.output, t_b);  // [V] F32
-        ggml_tensor * cp_b = ggml_cpy(fctx, prod_b, ds.fold_bias);       // [V] F32
+        // The fold graph's arena (context, allocator, graph-cache entry) is released at the end
+        // of this block, before any cleanup below.
+        bool fold_ok = false;
+        {
+            GraphArena fold(backend, fgp);
+            ggml_context * fctx = fold.ctx();
+            ggml_tensor * t_wt = ggml_new_tensor_2d(fctx, GGML_TYPE_F32, H, R);
+            ggml_tensor * t_b  = ggml_new_tensor_1d(fctx, GGML_TYPE_F32, H);
+            ggml_tensor * prod_w = ggml_mul_mat(fctx, weights.output, t_wt); // [V, R] F32
+            ggml_tensor * prod_w_t = ggml_cont(fctx, ggml_transpose(fctx, prod_w)); // [R, V] F32
+            ggml_tensor * cp_w = ggml_cpy(fctx, prod_w_t, ds.fold_weight);   // [R, V] Q8_0 (or F16)
+            ggml_tensor * prod_b = ggml_mul_mat(fctx, weights.output, t_b);  // [V] F32
+            ggml_tensor * cp_b = ggml_cpy(fctx, prod_b, ds.fold_bias);       // [V] F32
 
-        ggml_cgraph * gf = ggml_new_graph(fctx);
-        ggml_build_forward_expand(gf, cp_w);
-        ggml_build_forward_expand(gf, cp_b);
+            ggml_cgraph * gf = ggml_new_graph(fctx);
+            ggml_build_forward_expand(gf, cp_w);
+            ggml_build_forward_expand(gf, cp_b);
 
-        ggml_gallocr_t ga = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-        if (!ggml_gallocr_alloc_graph(ga, gf)) {
-            ggml_gallocr_free(ga);
-            ggml_free(fctx);
-            error = "inkling2_dspark: failed to allocate GPU fold graph";
-            return cleanup_fail();
+            ggml_gallocr_t ga = fold.adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend)));
+            if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) {
+                error = "inkling2_dspark: failed to allocate GPU fold graph";
+            } else {
+                ggml_backend_tensor_set(t_wt, ho_wt.data(), 0, ho_wt.size() * sizeof(float));
+                ggml_backend_tensor_set(t_b,  ho_b.data(),  0, ho_b.size()  * sizeof(float));
+                fold_ok = ggml_backend_graph_compute(backend, gf) == GGML_STATUS_SUCCESS;
+                ggml_backend_synchronize(backend);
+                if (!fold_ok) error = "inkling2_dspark: GPU fold graph compute failed";
+            }
         }
-        ggml_backend_tensor_set(t_wt, ho_wt.data(), 0, ho_wt.size() * sizeof(float));
-        ggml_backend_tensor_set(t_b,  ho_b.data(),  0, ho_b.size()  * sizeof(float));
-        const ggml_status fold_status = ggml_backend_graph_compute(backend, gf);
-        ggml_backend_synchronize(backend);
-        ggml_gallocr_free(ga);
-        ggml_free(fctx);
-        if (fold_status != GGML_STATUS_SUCCESS) {
-            error = "inkling2_dspark: GPU fold graph compute failed";
-            return cleanup_fail();
-        }
+        if (!fold_ok) return cleanup_fail();
         if (auto * fw = keep_tensor_data(ds.fold_weight)) {
             ggml_backend_tensor_get(ds.fold_weight, fw->data(), 0, fw->size());
         }
