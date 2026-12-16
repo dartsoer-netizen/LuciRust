@@ -593,6 +593,7 @@ add_library(luce_common STATIC
     src/qwen4exp/qwen4exp_hot.cpp
     src/inkling2/inkling2_loader.cpp
     src/inkling2/inkling2_cache.cpp
+    src/inkling2/inkling2_graph_arena.cpp
     src/inkling2/inkling2_graph.cpp
     src/inkling2/inkling2_attn_proj.cpp
     src/inkling2/ops/inkling2_ops.cpp
@@ -1175,7 +1176,7 @@ if(LUCE_TESTS)
     # that subset, list it here: its ctest name for a plain test, or its
     # target for a CppUnit binary (every discovered case is labeled). Tests
     # registered by hand (test_server_unit, batched_gdn_cpu, the server_unit_*
-    # script tests, inkling2_graph_fingerprint*) set the label at their add_test
+    # script tests, inkling2_graph_fingerprint*, inkling2_graph_arena) set the label at their add_test
     # site.
     set(_luce_cpu_ctest_names
         deepseek4_unit
@@ -2395,6 +2396,14 @@ if(LUCE_TESTS)
         add_test(NAME inkling2_graph_fingerprint COMMAND test_inkling2_graph_fingerprint)
         set_tests_properties(inkling2_graph_fingerprint PROPERTIES LABELS cpu TIMEOUT 120)
         list(APPEND _luce_cpu_test_targets test_inkling2_graph_fingerprint)
+    endif()
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/test_inkling2_graph_arena.cpp")
+        add_executable(test_inkling2_graph_arena test/unit/test_inkling2_graph_arena.cpp)
+        target_include_directories(test_inkling2_graph_arena PRIVATE ${LUCE_SRC_INCLUDE_DIRS})
+        target_link_libraries(test_inkling2_graph_arena PRIVATE luce_common ggml ${LUCE_GGML_BACKEND_TARGET})
+        add_test(NAME inkling2_graph_arena COMMAND test_inkling2_graph_arena)
+        set_tests_properties(inkling2_graph_arena PROPERTIES LABELS cpu TIMEOUT 60)
+        list(APPEND _luce_cpu_test_targets test_inkling2_graph_arena)
     endif()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/smoke/smoke_inkling2_forward.cpp")
         add_executable(smoke_inkling2_forward test/smoke/smoke_inkling2_forward.cpp)
