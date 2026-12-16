@@ -2,6 +2,7 @@
 
 #include "inkling2_2dsd_draft.h"
 #include "inkling2_graph_helpers.h"
+#include "inkling2_step_ctx.h"
 #include "ops/inkling2_ops.h"
 
 #include "common/graph/tensor_views.h"
@@ -32,16 +33,19 @@ static int bucket_span(int m) {
 // Project context hidden [H, T] (already after fc + hidden_norm) into layer i's K/V
 // using the layer's shared wqkv (rows [q_sz .. q_sz + 2*kv_sz)), apply k_norm + RoPE,
 // and write to draft_k/v[i] at `wpos`.
+// step: graph (gf may be null), in.pos (I32 [T] RoPE positions) and in.write_pos
+// (I32 [T] draft cache rows).
 static void project_ctx_kv_into_draft_cache(
-        ggml_context * c,
-        ggml_cgraph * gf,
+        const Inkling2StepCtx & step,
         const Inkling2TwoDSDWeights & td,
         const Inkling2TreeCache & tc,
         ggml_tensor * ctx_h,     // F32 [H, T]
-        ggml_tensor * rope_pos,  // I32 [T]
-        ggml_tensor * write_pos, // I32 [T]
         std::vector<ggml_tensor *> * out_k_upd = nullptr,
         std::vector<ggml_tensor *> * out_v_upd = nullptr) {
+    ggml_context * c         = step.graph.ctx;
+    ggml_cgraph *  gf        = step.graph.gf;
+    ggml_tensor *  rope_pos  = step.in.pos;
+    ggml_tensor *  write_pos = step.in.write_pos;
     const int q_sz  = td.n_head * td.head_dim;
     const int kv_sz = td.n_head_kv * td.head_dim;
     const int T     = (int) ctx_h->ne[1];
@@ -87,7 +91,7 @@ void inkling2_2dsd_append_prefix_kv_graph(
     if (!td.loaded || !tc.active || !feats_dev || !rope_pos || !write_pos) return;
     ggml_tensor * in_f32 = (feats_dev->type == GGML_TYPE_F32) ? feats_dev : ggml_cast(c, feats_dev, GGML_TYPE_F32);
     ggml_tensor * ctx_h  = rms_norm_w(c, ggml_mul_mat(c, td.fc, in_f32), td.hidden_norm, td.rms_eps);
-    project_ctx_kv_into_draft_cache(c, gf, td, tc, ctx_h, rope_pos, write_pos);
+    project_ctx_kv_into_draft_cache(Inkling2StepCtx{ { c, gf }, { rope_pos, write_pos } }, td, tc, ctx_h);
 }
 
 bool inkling2_2dsd_commit_prefix_kv_from_slots(
@@ -128,7 +132,7 @@ bool inkling2_2dsd_commit_prefix_kv_from_slots(
 
         ggml_tensor * gathered = ggml_get_rows(c, tc.node_features, g.feats); // F32 [5*H, n_commit]
         ggml_tensor * ctx_h    = rms_norm_w(c, ggml_mul_mat(c, td.fc, gathered), td.hidden_norm, td.rms_eps);
-        project_ctx_kv_into_draft_cache(c, g.gf, td, tc, ctx_h, g.pos, g.wpos);
+        project_ctx_kv_into_draft_cache(Inkling2StepCtx{ { c, g.gf }, { g.pos, g.wpos } }, td, tc, ctx_h);
 
         ggml_gallocr_t ga = g.arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
         if (!ga || !ggml_gallocr_alloc_graph(ga, g.gf)) {
@@ -237,8 +241,8 @@ bool inkling2_2dsd_draft_batch(
 
             ggml_tensor * span_f = ggml_get_rows(c, tc.node_features, g.inp_span_idx); // F32 [5*H, S_b*L_b]
             ggml_tensor * ctx_h  = rms_norm_w(c, ggml_mul_mat(c, td.fc, span_f), td.hidden_norm, td.rms_eps);
-            project_ctx_kv_into_draft_cache(c, nullptr, td, tc, ctx_h, g.inp_span_pos, g.inp_span_wpos,
-                                            &span_k_upd, &span_v_upd);
+            project_ctx_kv_into_draft_cache(Inkling2StepCtx{ { c, nullptr }, { g.inp_span_pos, g.inp_span_wpos } },
+                                            td, tc, ctx_h, &span_k_upd, &span_v_upd);
         }
 
         // Build [anchor_normed, 7 * mask_embed] per leaf -> [H, B * L_b] in ONE 3D concat!
