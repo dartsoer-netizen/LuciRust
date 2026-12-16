@@ -6,8 +6,14 @@
 // It is a plain parameter bundle, not a class: it has no invariant to protect
 // (every field is a value the builder already chose, and a null input tensor
 // just means the path has none). Builders take it as `const Inkling2StepCtx &`,
-// so nothing below a graph build changes it; a builder that runs one graph over
-// several planes or streams makes one context per plane / stream (at_plane).
+// so nothing below a graph build changes its fields; a builder that runs one
+// graph over several planes or streams makes one context per plane / stream
+// (at_plane).
+//
+// The fields are fixed, but `graph` points at state the layer builders do
+// change: they add nodes to graph.ctx / graph.gf and append to the vector behind
+// graph.expert_nodes. `graph` is the graph under construction, not a step
+// input; GraphSession (refactor step 8) takes it over.
 //
 // It holds no model weights, no cache and no attention-residual state (blocks,
 // bank, bank_out stay parameters of the layer builders).
@@ -36,7 +42,8 @@ struct Inkling2StepMode {
     int write_mode() const { return verify ? 2 : 1; }
 };
 
-// The graph under construction.
+// The graph under construction. Reached through a const Inkling2StepCtx, but
+// mutable: builders add nodes to ctx / gf and push to *expert_nodes.
 struct Inkling2StepGraph {
     ggml_context *               ctx          = nullptr;
     ggml_cgraph *                gf           = nullptr; // null: the caller expands the outputs
