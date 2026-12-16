@@ -6,7 +6,7 @@
 # which were skipped (skipped is not passed), plus a fail count per test.
 # Use it to tell whether local check-cpu failures also happen without a change.
 #
-#   server/test/scripts/compare_check_cpu.sh [-b BASE_REF] [-n RUNS] [-o OUT_DIR] [-- CMAKE_ARGS...]
+#   bash server/test/scripts/compare_check_cpu.sh [-b BASE_REF] [-n RUNS] [-o OUT_DIR] [-- CMAKE_ARGS...]
 #
 #   -b  base ref to compare against             (default: origin/main)
 #   -n  runs per side                           (default: 3)

@@ -99,7 +99,7 @@ When `check-cpu` fails locally, check whether the same tests also fail without
 your change before blaming it:
 
 ```bash
-server/test/scripts/compare_check_cpu.sh -n 3 -- \
+bash server/test/scripts/compare_check_cpu.sh -n 3 -- \
   -DLUCE_GPU_BACKEND=hip -DLUCE_HIP_ARCHITECTURES=gfx1201 \
   -DLUCE_ENABLE_BSA=OFF -DLUCE_FA_ALL_QUANTS=OFF
 ```
