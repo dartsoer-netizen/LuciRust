@@ -602,6 +602,7 @@ add_library(luce_common STATIC
     src/inkling2/inkling2_backend.cpp
     src/common/parallel_upload.cpp
     src/common/graph/graph_arena.cpp
+    src/common/graph/custom_op.cpp
     src/draft/draft_gguf_loader.cpp
     src/draft/draft_safetensors_loader.cpp
     src/draft/draft_graph.cpp
@@ -1176,8 +1177,8 @@ if(LUCE_TESTS)
     # that subset, list it here: its ctest name for a plain test, or its
     # target for a CppUnit binary (every discovered case is labeled). Tests
     # registered by hand (test_server_unit, batched_gdn_cpu, the server_unit_*
-    # script tests, inkling2_graph_fingerprint*, graph_arena) set the label at their add_test
-    # site.
+    # script tests, inkling2_graph_fingerprint*, graph_arena, graph_helpers)
+    # set the label at their add_test site.
     set(_luce_cpu_ctest_names
         deepseek4_unit
         test_batch_slot_manager
@@ -2404,6 +2405,14 @@ if(LUCE_TESTS)
         add_test(NAME graph_arena COMMAND test_graph_arena)
         set_tests_properties(graph_arena PROPERTIES LABELS cpu TIMEOUT 60)
         list(APPEND _luce_cpu_test_targets test_graph_arena)
+    endif()
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/test_graph_helpers.cpp")
+        add_executable(test_graph_helpers test/unit/test_graph_helpers.cpp)
+        target_include_directories(test_graph_helpers PRIVATE ${LUCE_SRC_INCLUDE_DIRS})
+        target_link_libraries(test_graph_helpers PRIVATE luce_common ggml)
+        add_test(NAME graph_helpers COMMAND test_graph_helpers)
+        set_tests_properties(graph_helpers PROPERTIES LABELS cpu TIMEOUT 60)
+        list(APPEND _luce_cpu_test_targets test_graph_helpers)
     endif()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/smoke/smoke_inkling2_forward.cpp")
         add_executable(smoke_inkling2_forward test/smoke/smoke_inkling2_forward.cpp)

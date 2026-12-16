@@ -3,6 +3,7 @@
 #include "inkling2_2dsd_draft.h"
 #include "ops/inkling2_ops.h"
 
+#include "common/graph/tensor_views.h"
 #include "common/step_graph.h"
 
 #include <algorithm>

@@ -16,6 +16,7 @@
 #include "ops/inkling2_ops.h"
 
 #include "common/cuda_graph_overrides.h"
+#include "common/graph/tensor_views.h"
 #include "common/step_graph.h"
 #include "ggml-cuda.h"
 

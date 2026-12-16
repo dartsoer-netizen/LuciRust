@@ -417,11 +417,7 @@ bool load_inkling2_mask_embedding_pt(const std::string & pt_path,
 
 void free_inkling2_weights(Inkling2Weights & w, bool keep_plan = false);
 
-// Shared view and norm helpers used across Inkling2 graph builders.
-inline ggml_tensor * row_view_2d(ggml_context * c, ggml_tensor * src, int64_t row_off, int64_t n_rows) {
-    return ggml_view_2d(c, src, n_rows, src->ne[1], src->nb[1], (size_t) row_off * src->nb[0]);
-}
-
+// Norm helper used across Inkling2 graph builders.
 inline ggml_tensor * rms_norm_w(ggml_context * c, ggml_tensor * x, ggml_tensor * w, float eps) {
     if (x->type == GGML_TYPE_F32 && w->type == GGML_TYPE_F32 &&
         x->nb[0] == sizeof(float) && w->nb[0] == sizeof(float) &&
