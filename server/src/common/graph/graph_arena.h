@@ -11,7 +11,16 @@
 #include "ggml-backend.h"
 #include "ggml-cpp.h"
 
+#include <functional>
+
 namespace luce::common {
+
+// The release steps of ~GraphArena, in the order they run.
+enum class GraphArenaRelease { scheduler, allocator, captures, context };
+
+// Test hook: when set, ~GraphArena calls it before each release step. An empty
+// function removes it. Process-wide and unsynchronised: for tests only.
+void set_graph_arena_release_hook(std::function<void(GraphArenaRelease)> hook);
 
 // The constructor creates the context; the destructor releases, in this order:
 // the scheduler, the allocator, the CUDA/HIP graph captures keyed in the
