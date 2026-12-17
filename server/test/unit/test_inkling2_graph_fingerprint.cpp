@@ -257,6 +257,20 @@ std::vector<Scenario> make_scenarios() {
         }
     }
 
+    // Five whole chunks and a 20-token sixth: the short chunk reallocates ring
+    // slot 2 (it held chunk 2), and stages 1 and 3 take their "chunk not full"
+    // path for it after replaying cached stage graphs for the whole chunks.
+    for (const auto variant : { F, X }) {
+        v.push_back({ variant, "wavefront_short_tail", Drafter::DSpark, [](ScenarioCtx & s) {
+            const int chunk = 64, n_tokens = 5 * chunk + 20;
+            const auto toks = make_tokens(n_tokens);
+            const auto r = inkling2_prefill_wavefront(s.be, s.model.w, s.model.cache, toks.data(), n_tokens, 0, chunk,
+                                                      Inkling2WavefrontOptions(/*need_logits=*/false,
+                                                                               /*capture_taps=*/true));
+            return r.ok || s.fail("wavefront prefill failed");
+        } });
+    }
+
     v.push_back({ F, "dspark_draft_commit_taps", Drafter::DSpark, [](ScenarioCtx & s) {
         if (!setup_prefill(s, 512)) return false;
         std::vector<int32_t> drafts;
@@ -288,6 +302,17 @@ std::vector<Scenario> make_scenarios() {
             const auto toks = make_tokens(192);
             int32_t greedy = -1;
             return inkling2_2dsd_prefill_wavefront(s.be, s.model.w, s.model.cache, toks.data(), 192, 0, 64, greedy) ||
+                   s.fail("2DSD prefill wavefront failed");
+        } });
+
+        // Three whole chunks and a 20-token fourth, which reallocates ring slot 0
+        // (it held chunk 0).
+        v.push_back({ variant, "2dsd_prefill_wavefront_short_tail", Drafter::TwoDSD, [](ScenarioCtx & s) {
+            const int n_tokens = 3 * 64 + 20;
+            const auto toks = make_tokens(n_tokens);
+            int32_t greedy = -1;
+            return inkling2_2dsd_prefill_wavefront(s.be, s.model.w, s.model.cache, toks.data(), n_tokens, 0, 64,
+                                                   greedy) ||
                    s.fail("2DSD prefill wavefront failed");
         } });
 
