@@ -72,6 +72,10 @@ std::string compare_strict(const std::string & expected, const std::string & act
 // the scenario.
 std::string serialize_graph(const ggml_cgraph * graph, int index);
 
+// A tensor name as the format writes it: bytes outside [A-Za-z0-9._-] as %XX,
+// "-" when empty or null.
+std::string encode_tensor_name(const char * name);
+
 // Diagnostic: while on, serialize_graph scans every node's op_params for
 // 8-byte values that point into mapped memory (/proc/self/maps) and reports
 // each hit on stderr. A pointer in op_params makes a fingerprint differ from

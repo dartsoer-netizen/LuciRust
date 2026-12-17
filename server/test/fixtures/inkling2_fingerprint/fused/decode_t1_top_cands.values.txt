@@ -1,0 +1,9 @@
+# inkling2 graph fingerprint v1 uploads: fused/decode_t1_top_cands
+uploads 3 graph 0
+U0 L21 leaf_21 off=0 size=4 fnv=f089cfdd529c2eb9
+U1 L33 leaf_33 off=0 size=4 fnv=42a73ca090722e89
+U2 L29 leaf_29 off=0 size=16 fnv=04657dd2bcea2a05
+uploads 3 graph 2
+U3 - cache.last_taps off=0 size=2048 fnv=19dbc3365ea56383
+U4 L1 leaf_1 off=0 size=2048 fnv=19dbc3365ea56383
+U5 L5 leaf_5 off=0 size=4 fnv=42a73ca090722e89

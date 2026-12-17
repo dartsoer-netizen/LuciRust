@@ -1,0 +1,57 @@
+# inkling2 graph fingerprint v1 uploads: fused/wavefront_3streams
+uploads 3 graph 0
+U0 L25 leaf_25 off=0 size=256 fnv=3b2fc41b8ca31aff
+U1 L36 leaf_36 off=0 size=256 fnv=d8c9ecce2df5b983
+U2 L33 leaf_33 off=0 size=16 fnv=f5540d213c103443
+uploads 2 graph 1
+U3 L61 leaf_61 off=0 size=256 fnv=d8c9ecce2df5b983
+U4 L57 leaf_57 off=0 size=16 fnv=f5540d213c103443
+uploads 3 graph 2
+U5 L25 leaf_25 off=0 size=256 fnv=198c033bf8b464d6
+U6 L36 leaf_36 off=0 size=256 fnv=eabc9177f8a69d83
+U7 L33 leaf_33 off=0 size=16 fnv=01bb6d7d5d31dd83
+uploads 4 graph 3
+U8 L68 leaf_68 off=0 size=256 fnv=d8c9ecce2df5b983
+U9 L64 leaf_64 off=0 size=16 fnv=f5540d213c103443
+U10 L75 leaf_75 off=0 size=256 fnv=eabc9177f8a69d83
+U11 L73 leaf_73 off=0 size=16 fnv=01bb6d7d5d31dd83
+uploads 3 graph 4
+U12 L25 leaf_25 off=0 size=256 fnv=dfdbdaf807b94f0e
+U13 L36 leaf_36 off=0 size=256 fnv=7cc4215aa2a15983
+U14 L33 leaf_33 off=0 size=16 fnv=d73154bf2f8972c3
+uploads 6 graph 5
+U15 L72 leaf_72 off=0 size=256 fnv=d8c9ecce2df5b983
+U16 L68 leaf_68 off=0 size=16 fnv=f5540d213c103443
+U17 L79 leaf_79 off=0 size=256 fnv=eabc9177f8a69d83
+U18 L77 leaf_77 off=0 size=16 fnv=01bb6d7d5d31dd83
+U19 L84 leaf_84 off=0 size=256 fnv=7cc4215aa2a15983
+U20 L82 leaf_82 off=0 size=16 fnv=d73154bf2f8972c3
+uploads 2 graph 6
+U21 L41 leaf_41 off=0 size=256 fnv=d8c9ecce2df5b983
+U22 L38 leaf_38 off=0 size=16 fnv=f5540d213c103443
+uploads 3 graph 7
+U23 - cache.last_taps off=0 size=2048 fnv=19dbc3365ea56383
+U24 L1 leaf_1 off=0 size=131072 fnv=83f7c309b5b50383
+U25 L5 leaf_5 off=0 size=256 fnv=d8c9ecce2df5b983
+uploads 4 graph 8
+U26 L70 leaf_70 off=0 size=256 fnv=eabc9177f8a69d83
+U27 L66 leaf_66 off=0 size=16 fnv=01bb6d7d5d31dd83
+U28 L77 leaf_77 off=0 size=256 fnv=7cc4215aa2a15983
+U29 L75 leaf_75 off=0 size=16 fnv=d73154bf2f8972c3
+uploads 2 graph 9
+U30 L41 leaf_41 off=0 size=256 fnv=eabc9177f8a69d83
+U31 L38 leaf_38 off=0 size=16 fnv=01bb6d7d5d31dd83
+uploads 3 graph 10
+U32 - cache.last_taps off=0 size=2048 fnv=19dbc3365ea56383
+U33 L1 leaf_1 off=0 size=131072 fnv=83f7c309b5b50383
+U34 L5 leaf_5 off=0 size=256 fnv=eabc9177f8a69d83
+uploads 2 graph 11
+U35 L66 leaf_66 off=0 size=256 fnv=7cc4215aa2a15983
+U36 L62 leaf_62 off=0 size=16 fnv=d73154bf2f8972c3
+uploads 2 graph 12
+U37 L41 leaf_41 off=0 size=256 fnv=7cc4215aa2a15983
+U38 L38 leaf_38 off=0 size=16 fnv=d73154bf2f8972c3
+uploads 3 graph 13
+U39 - cache.last_taps off=0 size=2048 fnv=19dbc3365ea56383
+U40 L1 leaf_1 off=0 size=131072 fnv=83f7c309b5b50383
+U41 L5 leaf_5 off=0 size=256 fnv=7cc4215aa2a15983

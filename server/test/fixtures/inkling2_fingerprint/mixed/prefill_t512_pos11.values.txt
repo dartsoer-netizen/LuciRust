@@ -1,0 +1,9 @@
+# inkling2 graph fingerprint v1 uploads: mixed/prefill_t512_pos11
+uploads 3 graph 0
+U0 L21 leaf_21 off=0 size=2048 fnv=c4bb7afab7935451
+U1 L35 leaf_35 off=0 size=2048 fnv=3a039eabe9b8bd8d
+U2 L31 leaf_31 off=0 size=16 fnv=54081b9c8c5fe8dc
+uploads 3 graph 1
+U3 - cache.last_taps off=0 size=2048 fnv=19dbc3365ea56383
+U4 L1 leaf_1 off=0 size=1048576 fnv=3965bf7a845d0383
+U5 L5 leaf_5 off=0 size=2048 fnv=3a039eabe9b8bd8d
