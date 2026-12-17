@@ -369,11 +369,14 @@ jobs:
       - name: Key for the ggml build cache
         id: ggml-key
         shell: bash
+        # The toolchain versions, not the runner image version: images change
+        # weekly and a rollout mixes two versions with the same compilers.
         run: |
           python .github/ci/ggml_build_cache.py key --build server/build \
             --source server/deps/llama.cpp/ggml \
             --targets ggml ggml-base ggml-cpu ggml-cuda \
-            --extra "$ImageOS-$ImageVersion" "cuda-12.8.0" >> "$GITHUB_OUTPUT"
+            --extra "$ImageOS" "msvc-${VCToolsVersion:?}" "sdk-${WindowsSDKVersion:?}" "cuda-12.8.0" \
+            >> "$GITHUB_OUTPUT"
 
       - name: Restore the ggml build
         id: ggml-cache

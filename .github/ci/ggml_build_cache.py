@@ -7,7 +7,8 @@ ninja finds ggml up to date and compiles only LuciRust's own sources.
 key: a cache key that changes whenever a ggml object could change. It hashes
   every file under the ggml source tree, the exact commands ninja would run for
   the ggml targets (compiler paths with their versions, flags, defines, include
-  directories), and any extra strings the caller passes (the runner image).
+  directories), and any extra strings the caller passes (toolchain versions
+  the commands do not show, such as the Windows SDK).
 
 age-inputs: a fresh checkout and a fresh toolkit install give every source and
   header the current time, newer than the restored objects, so ninja would
@@ -15,7 +16,8 @@ age-inputs: a fresh checkout and a fresh toolkit install give every source and
   were built from, so their times are set to a fixed date in the past.
 
   python ggml_build_cache.py key --build server/build --source server/deps/llama.cpp/ggml \
-      --targets ggml ggml-base ggml-cpu ggml-cuda --extra "$ImageOS-$ImageVersion"
+      --targets ggml ggml-base ggml-cpu ggml-cuda \
+      --extra "$ImageOS" "msvc-$VCToolsVersion" "sdk-$WindowsSDKVersion" "cuda-12.8.0"
   python ggml_build_cache.py age-inputs server/deps/llama.cpp/ggml "$CUDA_PATH/include"
 """
 
