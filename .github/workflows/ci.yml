@@ -361,10 +361,60 @@ jobs:
             -DCMAKE_CUDA_COMPILER_LAUNCHER="python;%GITHUB_WORKSPACE%\.github\ci\sccache_launcher.py" ^
             -DCMAKE_CUDA_COMPILER="%CUDA_PATH%\bin\nvcc.exe"
 
+      # The ggml part of the build tree is reused between runs: sccache cannot
+      # skip ggml's .cu objects (it caches only nvcc's inner steps) and mmvq.cu
+      # bypasses it. The key covers the ggml sources, the exact ggml commands
+      # (compiler paths and versions, flags) and the runner image; see
+      # .github/ci/ggml_build_cache.py.
+      - name: Key for the ggml build cache
+        id: ggml-key
+        shell: bash
+        run: |
+          python .github/ci/ggml_build_cache.py key --build server/build \
+            --source server/deps/llama.cpp/ggml \
+            --targets ggml ggml-base ggml-cpu ggml-cuda \
+            --extra "$ImageOS-$ImageVersion" "cuda-12.8.0" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the ggml build
+        id: ggml-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.ggml-key.outputs.key }}
+          # CMake's generated *.cmake files stay out: restoring them would make
+          # ninja re-run CMake.
+          path: |
+            server/build/deps/llama.cpp/ggml
+            !server/build/deps/llama.cpp/ggml/**/*.cmake
+            server/build/.ninja_log
+            server/build/.ninja_deps
+
+      - name: Date ggml inputs before the restored objects
+        # The checkout and the toolkit install are newer than the restored
+        # objects; on an exact key hit their contents are the ones the objects
+        # were built from.
+        if: steps.ggml-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          python .github/ci/ggml_build_cache.py age-inputs server/deps/llama.cpp/ggml \
+            "$CUDA_PATH/include" "$CUDA_PATH/lib"
+          steps=$(ninja -C server/build -n ggml ggml-base ggml-cpu ggml-cuda | grep -cE '^\[[0-9]+/[0-9]+\]' || true)
+          echo "ggml build steps left after the restore: $steps" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Build Windows targets
         working-directory: server
         shell: cmd
         run: cmake --build build --target luce_common luce_server backend_ipc_daemon test_platform_compat -j 4
+
+      - name: Save the ggml build
+        if: ${{ success() && steps.ggml-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.ggml-key.outputs.key }}
+          path: |
+            server/build/deps/llama.cpp/ggml
+            !server/build/deps/llama.cpp/ggml/**/*.cmake
+            server/build/.ninja_log
+            server/build/.ninja_deps
 
       - name: Run Windows platform smoke test
         working-directory: server

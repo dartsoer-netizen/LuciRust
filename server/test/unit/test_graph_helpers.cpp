@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // common/graph/tensor_views.h and common/graph/custom_op.h: view shapes,
-// strides and offsets, op_params, sources and null handling. Builds tensors
-// in a no-alloc context; nothing is computed.
+// strides and offsets, token concat order, op_params, sources and null
+// handling. Builds tensors in a no-alloc context; nothing is computed.
 
 #include "common/graph/custom_op.h"
 #include "common/graph/tensor_views.h"
@@ -11,9 +11,12 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <array>
 #include <cstring>
+#include <span>
 
 using luce::common::CustomOp;
+using luce::common::concat_tokens;
 using luce::common::new_custom_op;
 using luce::common::row_view_2d;
 using luce::common::set_custom_op;
@@ -75,6 +78,54 @@ void tok_view(ggml_context * c) {
     check(token_view(c, nullptr, 2, 3) == nullptr, "token_view of null is null");
 }
 
+// The fold concat_tokens must match: concat_s in inkling2_graph.cpp before 6b.
+ggml_tensor * reference_concat(ggml_context * c, std::span<ggml_tensor * const> arr) {
+    ggml_tensor * r = arr[0];
+    for (size_t si = 1; si < arr.size(); ++si) r = ggml_concat(c, r, arr[si], 1);
+    return r;
+}
+
+bool same_concat_node(const ggml_tensor * a, const ggml_tensor * b) {
+    return a->op == GGML_OP_CONCAT && b->op == GGML_OP_CONCAT && same_layout(a, b) &&
+           a->op_params[0] == b->op_params[0] && a->src[1] == b->src[1];
+}
+
+void concat(ggml_context * c) {
+    // Borrowed ggml handles: c owns them.
+    const std::array<ggml_tensor *, 3> p = {
+        ggml_new_tensor_2d(c, GGML_TYPE_F32, 8, 2),
+        ggml_new_tensor_2d(c, GGML_TYPE_F32, 8, 3),
+        ggml_new_tensor_2d(c, GGML_TYPE_F32, 8, 5),
+    };
+
+    const size_t used = ggml_used_mem(c);
+    check(concat_tokens(c, std::span(p).first(1)) == p[0], "concat_tokens of one part is the part itself");
+    check(ggml_used_mem(c) == used, "concat_tokens of one part adds no node");
+
+    ggml_tensor * two = concat_tokens(c, std::span(p).first(2));
+    check(two->op == GGML_OP_CONCAT && op_i32(two, 0) == 1, "two parts: one concat on dim 1");
+    check(two->src[0] == p[0] && two->src[1] == p[1], "two parts: concat(p0, p1)");
+    check(two->ne[0] == 8 && two->ne[1] == 5 && two->type == GGML_TYPE_F32, "two parts: [8, 2 + 3]");
+
+    ggml_tensor * three = concat_tokens(c, p);
+    ggml_tensor * inner = three->src[0];
+    check(three->op == GGML_OP_CONCAT && op_i32(three, 0) == 1 && three->src[1] == p[2],
+          "three parts: outer concat(acc, p2) on dim 1");
+    check(inner->op == GGML_OP_CONCAT && inner->src[0] == p[0] && inner->src[1] == p[1] && op_i32(inner, 0) == 1,
+          "three parts: inner concat(p0, p1) on dim 1, a new node");
+    check(inner != two, "three parts: builds its own nodes");
+    check(inner->ne[1] == 5 && three->ne[0] == 8 && three->ne[1] == 10, "three parts: [8, 5] then [8, 10]");
+
+    ggml_tensor * ref = reference_concat(c, p);
+    check(same_concat_node(three, ref) && same_concat_node(inner, ref->src[0]) && inner->src[0] == ref->src[0]->src[0],
+          "three parts: same node sequence as the concat_s fold");
+
+    ggml_cgraph * gf = ggml_new_graph(c);
+    ggml_build_forward_expand(gf, three);
+    check(ggml_graph_n_nodes(gf) == 2 && ggml_graph_node(gf, 0) == inner && ggml_graph_node(gf, 1) == three,
+          "three parts: graph order inner, outer");
+}
+
 void op_params(ggml_context * c) {
     ggml_tensor * t = ggml_new_tensor_1d(c, GGML_TYPE_I32, 1);
     set_op_i32(t, 1, -7);
@@ -127,10 +178,11 @@ void new_op(ggml_context * c) {
 } // namespace
 
 int main() {
-    ggml_init_params params = { 64 * ggml_tensor_overhead(), nullptr, true };
+    ggml_init_params params = { 64 * ggml_tensor_overhead() + ggml_graph_overhead(), nullptr, true };
     ggml_context_ptr ctx(ggml_init(params));
     row_view(ctx.get());
     tok_view(ctx.get());
+    concat(ctx.get());
     op_params(ctx.get());
     set_op(ctx.get());
     new_op(ctx.get());

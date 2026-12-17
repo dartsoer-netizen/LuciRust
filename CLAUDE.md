@@ -81,6 +81,7 @@ Existing code is mostly C with classes. Do not imitate it. Code you write or res
 - **Strict encapsulation.** Fields are private; the public surface is operations, not data. A struct with public fields is allowed only for plain parameter/result bundles with no invariants.
 - **Choose variants at construction.** Which weights, kernels or paths an object uses is decided in its constructor, not by `if` in `forward` / per call.
 - **Small functions.** One job per function; few branches. Long parameter lists become a parameter struct.
+- **Raw pointers only as ggml handles.** A raw pointer is allowed only as a non-owning ggml handle at the ggml API boundary (`ggml_tensor *`, `ggml_context *`, `ggml_cgraph *`, `ggml_backend_t`, …). Every such member or return value states in a comment that it is borrowed and who controls its lifetime. No `new` / `delete`. No pointer + count for arrays; take `std::span` (or a container when the callee keeps the elements). No raw pointers to our own objects; use references or values.
 - **Inheritance only for real substitution** (e.g. `KvStore` with `CacheKv` / `TreeKv`). No base classes for code sharing.
 - **ggml C tables** (`ggml_backend_i`, `ggml_backend_buffer_i`, …) are built from methods through a template thunk, not from free functions that cast `context`.
 - **Standard:** C++20 for LuciRust code; vendored ggml stays C++17.
