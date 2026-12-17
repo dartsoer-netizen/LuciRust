@@ -136,8 +136,8 @@ public:
     }
 
     // The slot's chunk; the slot must hold one (ensure() returned true).
-    Slot & at(int slot) { return checked(slot); }
-    const Slot & at(int slot) const { return checked(slot); }
+    Slot & at(int slot) { return *held(slot); }
+    const Slot & at(int slot) const { return *held(slot); }
 
     // Releases every slot.
     void clear() {
@@ -145,10 +145,11 @@ public:
     }
 
 private:
-    Slot & checked(int slot) const {
+    // The slot's holder, asserted non-empty.
+    const std::unique_ptr<Slot> & held(int slot) const {
         const std::unique_ptr<Slot> & s = slots_.at((size_t) slot);
         GGML_ASSERT(s != nullptr);
-        return *s;
+        return s;
     }
 
     ggml_backend_t                            backend_; // borrowed: the caller keeps it alive
