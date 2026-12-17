@@ -17,6 +17,7 @@ Design for refactor steps 6–9, at [main 332c8c2](https://github.com/dartsoer-n
 5. Implementation order
 6. Adoption plan for other backends
 7. Decisions and open points
+8. Data and blocks contract
 
 ## 1. Generic machinery inventory
 
@@ -1194,3 +1195,64 @@ Open points, not verified:
 - Whether Gemma4's plain norms promote (§2.7).
 - Whether the target wavefront's three projection inputs can be one pointer (§2.8).
 - Whether Qwen35's gate/up views match `row_view_2d` byte for byte (§2.8).
+
+## 8. Data and blocks contract
+
+This section fixes how model data reaches the blocks. It applies to every model that moves to `common/blocks`; Inkling2 is the first. Links in this section open [main 55b3bb7](https://github.com/dartsoer-netizen/LuciRust/tree/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src).
+
+### 8.1 Values in `common/core`
+
+Plain values with private fields and const accessors. They carry no tensors, and none of them names a model.
+
+| Value | Holds |
+|---|---|
+| `Vocab` | vocabulary size, special token ids |
+| `AttentionShape` | query heads, KV heads, head dim, rotary dims, sliding window, norm eps |
+| `MoeShape` | expert count, experts used, expert FFN width, routing scale |
+| `ModelDims` | embedding width, layer count, dense FFN width, output norm eps |
+
+The loader builds them from GGUF metadata. Eps is read from GGUF (`attention.layer_norm_rms_epsilon` and its peers), never from a constant. Today the default is a constant in the struct, and the GGUF read falls back to it: [inkling2/inkling2_internal.h:351](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_internal.h#L351), [inkling2/inkling2_loader.cpp:455](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_loader.cpp#L455). A missing key becomes a load error.
+
+### 8.2 Weight views in `common/blocks`
+
+`NormWeights`, `AttentionProjections`, `GateWeights`, `RouterWeights`, `ExpertWeights`, `HeadWeights`.
+
+- A view is a value. It holds borrowed `ggml_tensor *` handles, whose lifetime is the loader's buffers, and exposes them only through const accessors.
+- The model's layer class returns views by value (`Inkling2Layer::attention()` → `AttentionProjections`). The view is the only way a block sees a weight.
+- A view states which of its tensors may be absent (`bias()`, a fused stack). Its constructor checks shapes against the values in §8.1.
+
+### 8.3 Blocks
+
+A block takes a view and the §8.1 values at construction and performs one operation (`RmsNorm`, `Linear`, `GatedAttentionOutput`, …). Which variant it runs (fused or split, biased or not) is fixed in the constructor. Graph code calls the block's operation and reads no field of a view, a layer or a weights struct.
+
+### 8.4 Per model
+
+| Class | Owns | Surface |
+|---|---|---|
+| `<Model>Loader` | the weight buffers and the GGUF context | `std::optional<<Model>Weights> load()`, `error()` |
+| `<Model>Weights` | the layers and the §8.1 values | const accessors, `layer(i)` |
+| `<Model>Layer` | nothing: borrowed handles, all private | one view accessor per block input |
+| `<Model>LayerBlocks` | the blocks of one layer | built once per layer, after load; used by every graph |
+
+Today `Inkling2Layer` and `Inkling2Weights` are structs with public tensor fields that graph code reads directly ([inkling2/inkling2_internal.h:31](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_internal.h#L31), [inkling2/inkling2_internal.h:288](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_internal.h#L288)).
+
+### 8.5 Same name is not same meaning
+
+A view is chosen by what the tensor does, not by its GGUF name.
+
+| Tensor | Model | Meaning |
+|---|---|---|
+| `wqkv_gate` | Inkling2 | full-width `[n_embd, Hq*D]` attention output gate, applied as a sigmoid inside `attn_split_combine` ([inkling2/inkling2_internal.h:45](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_internal.h#L45)) |
+| `wqkv_gate` | qwen35 | the full-width DeltaNet `z` projection, applied as `silu(z)` in the gated output norm ([qwen35/qwen35_target_graph.cpp:2346-2364](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/qwen35/qwen35_target_graph.cpp#L2346-L2364)). The sigmoid attention gate there comes from the packed Q ([qwen35/qwen35_target_graph.cpp:1533](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/qwen35/qwen35_target_graph.cpp#L1533)) |
+| `wqkv_gate` | laguna | per-head softplus gate `[n_embd, n_head]`, broadcast over head dim ([laguna/laguna_internal.h:53-55](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/laguna/laguna_internal.h#L53-L55)) |
+
+Inkling2 and laguna map to `GateWeights` with different activation and width strategies. The qwen35 tensor is not an attention gate: it belongs to the DeltaNet output norm.
+
+### 8.6 The wavefront as one owning object
+
+Today the target wavefront keeps its state in function locals: the ring, three arrays of stage slots, each with a `built` flag, the DSpark store slot, and `free_s1` / `free_s2` / `free_s3` / `free_ring` lambdas that reset them ([inkling2/inkling2_graph.cpp:755-800](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_graph.cpp#L755-L800)).
+
+Target: one `Inkling2TargetWavefront` object owns the ring, the three stage caches and the DSpark store slot.
+- Member order fixes release order: members are destroyed in reverse declaration order, so the stage caches and the store slot are declared after the ring and go first, as the comment at [inkling2/inkling2_graph.cpp:755](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_graph.cpp#L755) requires today.
+- A stage exists or it does not: `std::optional<Stage>` (or an empty cache entry), never a `built` flag next to a half-filled struct.
+- Dropping a stage is destroying it. No `free_*` lambdas.
