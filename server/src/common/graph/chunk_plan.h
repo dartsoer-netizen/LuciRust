@@ -53,25 +53,27 @@ private:
     int pos0_;
 };
 
-// Walks the chunks in order; dereferencing yields a TokenChunk by value.
+// Walks the chunks in order; dereferencing yields a TokenChunk by value. It
+// holds a copy of the plan (three ints). Equality compares only the index:
+// comparing iterators of different plans is not supported.
 class ChunkPlan::Iterator {
 public:
     using iterator_category = std::input_iterator_tag;
     using value_type        = TokenChunk;
     using difference_type   = int;
-    using pointer           = const TokenChunk *;
+    using pointer           = void;  // chunks are values; there is no operator->
     using reference         = TokenChunk;
 
-    Iterator(const ChunkPlan & plan, int i) : plan_(&plan), i_(i) {}
+    Iterator(const ChunkPlan & plan, int i) : plan_(plan), i_(i) {}
 
-    TokenChunk operator*() const { return (*plan_)[i_]; }
+    TokenChunk operator*() const { return plan_[i_]; }
     Iterator & operator++() { ++i_; return *this; }
     Iterator operator++(int) { Iterator prev = *this; ++i_; return prev; }
-    bool operator==(const Iterator & o) const { return plan_ == o.plan_ && i_ == o.i_; }
+    bool operator==(const Iterator & o) const { return i_ == o.i_; }
     bool operator!=(const Iterator & o) const { return !(*this == o); }
 
 private:
-    const ChunkPlan * plan_;
+    ChunkPlan plan_;
     int i_;
 };
 

@@ -29,6 +29,7 @@ constexpr int32_t kSentinel = -12345;
 struct PosTensor {
     ggml_backend_ptr backend{ggml_backend_cpu_init()};
     ggml_context_ptr ctx{ggml_init({ggml_tensor_overhead(), nullptr, true})};
+    // Borrowed ggml handle: ctx owns the metadata, buf the data.
     ggml_tensor * t = ggml_new_tensor_1d(ctx.get(), GGML_TYPE_I32, kSlots);
     ggml_backend_buffer_ptr buf{ggml_backend_alloc_ctx_tensors(ctx.get(), backend.get())};
 

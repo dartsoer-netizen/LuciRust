@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 
 using luce::common::CustomOp;
 using luce::common::concat_tokens;
@@ -77,9 +78,9 @@ void tok_view(ggml_context * c) {
 }
 
 // The fold concat_tokens must match: concat_s in inkling2_graph.cpp before 6b.
-ggml_tensor * reference_concat(ggml_context * c, ggml_tensor * const * arr, int n) {
+ggml_tensor * reference_concat(ggml_context * c, const std::vector<ggml_tensor *> & arr) {
     ggml_tensor * r = arr[0];
-    for (int si = 1; si < n; ++si) r = ggml_concat(c, r, arr[si], 1);
+    for (size_t si = 1; si < arr.size(); ++si) r = ggml_concat(c, r, arr[si], 1);
     return r;
 }
 
@@ -89,22 +90,23 @@ bool same_concat_node(const ggml_tensor * a, const ggml_tensor * b) {
 }
 
 void concat(ggml_context * c) {
-    ggml_tensor * p[3] = {
+    // Borrowed ggml handles: c owns them.
+    const std::vector<ggml_tensor *> p = {
         ggml_new_tensor_2d(c, GGML_TYPE_F32, 8, 2),
         ggml_new_tensor_2d(c, GGML_TYPE_F32, 8, 3),
         ggml_new_tensor_2d(c, GGML_TYPE_F32, 8, 5),
     };
 
     const size_t used = ggml_used_mem(c);
-    check(concat_tokens(c, p, 1) == p[0], "concat_tokens of one part is the part itself");
+    check(concat_tokens(c, {p[0]}) == p[0], "concat_tokens of one part is the part itself");
     check(ggml_used_mem(c) == used, "concat_tokens of one part adds no node");
 
-    ggml_tensor * two = concat_tokens(c, p, 2);
+    ggml_tensor * two = concat_tokens(c, {p[0], p[1]});
     check(two->op == GGML_OP_CONCAT && op_i32(two, 0) == 1, "two parts: one concat on dim 1");
     check(two->src[0] == p[0] && two->src[1] == p[1], "two parts: concat(p0, p1)");
     check(two->ne[0] == 8 && two->ne[1] == 5 && two->type == GGML_TYPE_F32, "two parts: [8, 2 + 3]");
 
-    ggml_tensor * three = concat_tokens(c, p, 3);
+    ggml_tensor * three = concat_tokens(c, p);
     ggml_tensor * inner = three->src[0];
     check(three->op == GGML_OP_CONCAT && op_i32(three, 0) == 1 && three->src[1] == p[2],
           "three parts: outer concat(acc, p2) on dim 1");
@@ -113,7 +115,7 @@ void concat(ggml_context * c) {
     check(inner != two, "three parts: builds its own nodes");
     check(inner->ne[1] == 5 && three->ne[0] == 8 && three->ne[1] == 10, "three parts: [8, 5] then [8, 10]");
 
-    ggml_tensor * ref = reference_concat(c, p, 3);
+    ggml_tensor * ref = reference_concat(c, p);
     check(same_concat_node(three, ref) && same_concat_node(inner, ref->src[0]) && inner->src[0] == ref->src[0]->src[0],
           "three parts: same node sequence as the concat_s fold");
 

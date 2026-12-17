@@ -2,7 +2,7 @@
 //
 // common/graph/device_tensors.h: DeviceTensors on the CPU backend. Shapes and
 // types follow the specs, data ranges are distinct, do not overlap and lie
-// inside the one buffer; an empty spec list gives nullptr.
+// inside the allocation of one shared buffer; an empty spec list gives nullptr.
 
 #include "CppUnitTestFramework.hpp"
 #include "common/graph/device_tensors.h"
@@ -34,7 +34,7 @@ const std::vector<DeviceTensorSpec> kSpecs = {
     {GGML_TYPE_F32, 64, 3},
 };
 
-// [begin, end) byte address of t's data.
+// [begin, end) byte address of t's data. t is borrowed from the DeviceTensors.
 std::pair<uintptr_t, uintptr_t> range_of(const ggml_tensor * t) {
     const uintptr_t b = (uintptr_t) t->data;
     return {b, b + ggml_nbytes(t)};
@@ -61,16 +61,18 @@ TEST_CASE(DeviceTensorsFixture, data_distinct_disjoint_and_inside_buffer) {
     ggml_backend_ptr backend(ggml_backend_cpu_init());
     std::unique_ptr<DeviceTensors> dt = DeviceTensors::create(backend.get(), kSpecs);
     REQUIRE_NOT_NULL(dt.get());
-    ggml_backend_buffer_t buf = dt->buffer();
+    // Every tensor's buffer is the one buffer of the first; borrowed from dt.
+    const ggml_backend_buffer_t buf = (*dt)[0]->buffer;
     REQUIRE_NOT_NULL(buf);
-    const uintptr_t base = (uintptr_t) ggml_backend_buffer_get_base(buf);
-    const uintptr_t end  = base + ggml_backend_buffer_get_size(buf);
 
     std::vector<std::pair<uintptr_t, uintptr_t>> ranges;
     for (size_t i = 0; i < dt->size(); ++i) {
         const ggml_tensor * t = (*dt)[i];
         REQUIRE_NOT_NULL(t->data);
+        REQUIRE_NOT_NULL(t->buffer);
         CHECK_TRUE(t->buffer == buf);
+        const uintptr_t base = (uintptr_t) ggml_backend_buffer_get_base(t->buffer);
+        const uintptr_t end  = base + ggml_backend_buffer_get_size(t->buffer);
         const auto r = range_of(t);
         CHECK_TRUE(r.first >= base && r.second <= end);
         ranges.push_back(r);

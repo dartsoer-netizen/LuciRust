@@ -32,11 +32,10 @@ std::unique_ptr<DeviceTensors> DeviceTensors::create(ggml_backend_t backend,
     }
     ggml_backend_buffer_ptr buf(ggml_backend_alloc_ctx_tensors(ctx.get(), backend));
     if (!buf) return nullptr;
-    return std::unique_ptr<DeviceTensors>(
-        new DeviceTensors(std::move(ctx), std::move(tensors), std::move(buf)));
+    return std::make_unique<DeviceTensors>(Key{}, std::move(ctx), std::move(tensors), std::move(buf));
 }
 
-DeviceTensors::DeviceTensors(ggml_context_ptr ctx, std::vector<ggml_tensor *> tensors,
+DeviceTensors::DeviceTensors(Key, ggml_context_ptr ctx, std::vector<ggml_tensor *> tensors,
                              ggml_backend_buffer_ptr buf)
     : ctx_(std::move(ctx)), tensors_(std::move(tensors)), buf_(std::move(buf)) {}
 
