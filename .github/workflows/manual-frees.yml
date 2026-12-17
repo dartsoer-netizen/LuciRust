@@ -1,0 +1,36 @@
+name: Manual frees ratchet
+
+# Explicit ggml releases (ggml_free, ggml_gallocr_free, retire_cuda_graph_arena,
+# ...) belong only in destructors of our RAII classes. Per-file counts outside
+# destructors under server/src/inkling2/ and server/src/common/graph/ may only
+# go down; see .github/ci/check_manual_frees.py and its baseline.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'server/src/inkling2/**'
+      - 'server/src/common/graph/**'
+      - '.github/ci/check_manual_frees.py'
+      - '.github/ci/manual_frees_baseline.json'
+      - '.github/workflows/manual-frees.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  manual-frees:
+    name: Manual frees ratchet
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Check explicit releases against the baseline
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/ci/check_manual_frees.py --base "$BASE"

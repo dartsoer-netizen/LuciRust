@@ -607,10 +607,12 @@ add_library(luce_common STATIC
     src/inkling2/ops/inkling2_ops.cpp
     src/inkling2/inkling2_2dsd_draft.cpp
     src/inkling2/inkling2_2dsd_graph.cpp
+    src/inkling2/inkling2_chunk_ring.cpp
     src/inkling2/inkling2_2dsd_executor.cpp
     src/inkling2/inkling2_backend.cpp
     src/common/parallel_upload.cpp
     src/common/graph/graph_arena.cpp
+    src/common/graph/graph_session.cpp
     src/common/graph/custom_op.cpp
     src/common/graph/device_tensors.cpp
     src/draft/draft_gguf_loader.cpp
@@ -1227,7 +1229,8 @@ if(LUCE_TESTS)
         test_qwen35_split_tree_guard
         test_chunk_plan
         test_graph_inputs
-        test_device_tensors)
+        test_device_tensors
+        test_graph_session)
 
     # Standalone check of the DS4 MIX histogram fitter: reuses the converter
     # source with its main() renamed away, so it needs the converter's
@@ -2450,7 +2453,7 @@ if(LUCE_TESTS)
         list(APPEND _luce_cpu_test_targets test_graph_helpers)
     endif()
     # Shared common/graph helpers (CppUnit, CPU backend).
-    foreach(_graph_helper_test test_chunk_plan test_graph_inputs test_device_tensors)
+    foreach(_graph_helper_test test_chunk_plan test_graph_inputs test_device_tensors test_graph_session)
         add_executable(${_graph_helper_test} test/unit/${_graph_helper_test}.cpp)
         target_include_directories(${_graph_helper_test} PRIVATE ${LUCE_SRC_INCLUDE_DIRS})
         target_link_libraries(${_graph_helper_test} PRIVATE luce_common ggml ${LUCE_GGML_BACKEND_TARGET})
@@ -3194,6 +3197,7 @@ if(LUCE_TESTS)
         test_chunk_plan
         test_graph_inputs
         test_device_tensors
+        test_graph_session
         test_kernel_qualification_core
         test_platform_compat
         test_draft_swa

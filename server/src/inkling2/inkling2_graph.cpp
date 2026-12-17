@@ -13,6 +13,7 @@
 
 #include "inkling2_graph.h"
 #include "inkling2_attn_proj.h"
+#include "inkling2_chunk_ring.h"
 #include "inkling2_graph_helpers.h"
 #include "inkling2_graph_inputs.h"
 #include "inkling2_step_ctx.h"
@@ -751,21 +752,8 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
     const int M = plan.size();
 
     // Persistent GPU state per in-flight chunk (ring of 3 slots -> only ~95 MiB total VRAM!)
-    const int max_blocks_core = 4; // prelude(1) + core(2) + margin
-    struct ChunkState {
-        ggml_context *        ctx = nullptr;
-        ggml_backend_buffer_t buf = nullptr;
-        ggml_tensor * prelude_cur = nullptr;
-        ggml_tensor * cur         = nullptr;
-        ggml_tensor * blocks[4]   = {};
-        ggml_tensor * bank[2]     = {};
-        ggml_tensor * taps[3]     = {};
-        int n_prelude_blocks = 0;
-        int n_blocks = 0;
-        int n_bank   = 0;
-        int len      = 0;
-    };
-    ChunkState ring[3];
+    // Declared before the stage slots, so they are destroyed before the ring.
+    Inkling2ChunkRing<Inkling2TargetChunk> ring(target_backend, w);
 
     // Persistent reusable graphs/allocators across middle wavefront steps (eliminates ~321 rebuilds/110K prompt!)
     // Each slot's arena owns its graph's context, allocator / scheduler and graph-cache entries.
@@ -812,26 +800,7 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
         free_s1();
         free_s2();
         free_s3();
-        for (int s = 0; s < 3; ++s) {
-            if (ring[s].buf) { ggml_backend_buffer_free(ring[s].buf); ring[s].buf = nullptr; }
-            if (ring[s].ctx) { ggml_free(ring[s].ctx); ring[s].ctx = nullptr; }
-        }
-    };
-    auto alloc_slot = [&](int slot_i, int len) -> bool {
-        auto & cs = ring[slot_i];
-        if (cs.buf && cs.len == len) return true;
-        if (cs.buf) { ggml_backend_buffer_free(cs.buf); cs.buf = nullptr; }
-        if (cs.ctx) { ggml_free(cs.ctx); cs.ctx = nullptr; }
-        struct ggml_init_params gp = { 32 * ggml_tensor_overhead() + 4096, nullptr, true };
-        cs.ctx = ggml_init(gp);
-        cs.prelude_cur = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        cs.cur         = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        for (int b = 0; b < max_blocks_core; ++b) cs.blocks[b] = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        for (int b = 0; b < 2; ++b)               cs.bank[b]   = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        for (int t = 0; t < 3; ++t)               cs.taps[t]   = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        cs.buf = ggml_backend_alloc_ctx_tensors(cs.ctx, target_backend);
-        cs.len = len;
-        return cs.buf != nullptr;
+        ring.clear();
     };
 
     // Helper: run one non-core physical layer (Prelude or Coda) on a single chunk
@@ -912,11 +881,11 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
         if (step < M && plan.is_full(step) && s1_ws[step % 3].built) {
             const TokenChunk ci = plan[step];
             const int s_slot = step % 3;
-            if (!alloc_slot(s_slot, ci.len)) { free_ring(); return out; }
-            auto & cs = ring[s_slot];
+            if (!ring.ensure(s_slot, ci.len)) { free_ring(); return out; }
+            Inkling2TargetChunk & cs = ring.at(s_slot);
             auto & w1 = s1_ws[s_slot];
-            cs.n_prelude_blocks = w1.n_prelude_blocks;
-            cs.n_blocks = cs.n_prelude_blocks;
+            cs.counts().n_prelude_blocks = w1.n_prelude_blocks;
+            cs.counts().n_blocks = cs.counts().n_prelude_blocks;
             ggml_backend_tensor_set(w1.inp_tok, tokens + ci.off, 0, (size_t) ci.len * sizeof(int32_t));
             upload_positions(w1.inp_pos, ci.pos, ci.len);
             upload_kv_meta(w1.inp_meta, ci.pos, ci.pos + ci.len);
@@ -924,8 +893,8 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
         } else if (step < M) {
             const TokenChunk ci = plan[step];
             const int s_slot = step % 3;
-            if (!alloc_slot(s_slot, ci.len)) { free_ring(); return out; }
-            auto & cs = ring[s_slot];
+            if (!ring.ensure(s_slot, ci.len)) { free_ring(); return out; }
+            Inkling2TargetChunk & cs = ring.at(s_slot);
             const bool cache_s1 = plan.is_full(step);
             if (!cache_s1 && step == M - 1) free_s1();
 
@@ -949,15 +918,15 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
             for (int il = 0; il < w.core_start; ++il) {
                 cur = run_single_layer(step, cur, blocks, il, il, taps_cap, il);
             }
-            ggml_build_forward_expand(gf, ggml_cpy(c, cur, cs.prelude_cur));
-            ggml_build_forward_expand(gf, ggml_cpy(c, cur, cs.cur));
-            cs.n_prelude_blocks = (int) blocks.size();
-            cs.n_blocks = cs.n_prelude_blocks;
-            for (int b = 0; b < cs.n_prelude_blocks; ++b) {
-                ggml_build_forward_expand(gf, ggml_cpy(c, blocks[b], cs.blocks[b]));
+            ggml_build_forward_expand(gf, ggml_cpy(c, cur, cs.prelude_cur()));
+            ggml_build_forward_expand(gf, ggml_cpy(c, cur, cs.cur()));
+            cs.counts().n_prelude_blocks = (int) blocks.size();
+            cs.counts().n_blocks = cs.counts().n_prelude_blocks;
+            for (int b = 0; b < cs.counts().n_prelude_blocks; ++b) {
+                ggml_build_forward_expand(gf, ggml_cpy(c, blocks[b], cs.block(b)));
             }
             if (can_capture && taps_cap[0]) {
-                ggml_build_forward_expand(gf, ggml_cpy(c, taps_cap[0], cs.taps[0]));
+                ggml_build_forward_expand(gf, ggml_cpy(c, taps_cap[0], cs.tap(0)));
             }
 
             ggml_gallocr_t ga = arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
@@ -974,7 +943,7 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
                 auto & w1 = s1_ws[s_slot];
                 w1.gf = gf;
                 w1.inp_tok = inp_tok; w1.inp_pos = inp_pos; w1.inp_meta = inp_meta;
-                w1.n_prelude_blocks = cs.n_prelude_blocks;
+                w1.n_prelude_blocks = cs.counts().n_prelude_blocks;
                 w1.built = true;
             } else {
                 arena.reset();
@@ -1004,8 +973,8 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
                 const auto & sd = streams[si];
                 upload_positions(w2.s_pos[si], sd.pos, sd.len);
                 upload_kv_meta(w2.s_meta[si], sd.pos, sd.pos + sd.len);
-                if (sd.pass < 2) ring[sd.ring_slot].n_bank   = w2.n_bank[si];
-                else             ring[sd.ring_slot].n_blocks = w2.n_blocks[si];
+                if (sd.pass < 2) ring.at(sd.ring_slot).counts().n_bank   = w2.n_bank[si];
+                else             ring.at(sd.ring_slot).counts().n_blocks = w2.n_blocks[si];
             }
             ggml_backend_sched_t w2_sched = w2.arena ? w2.arena->sched() : nullptr;
             const bool ok = w2_sched
@@ -1030,20 +999,20 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
 
             for (int si = 0; si < n_s; ++si) {
                 const auto & sd = streams[si];
-                const auto & cs = ring[sd.ring_slot];
+                const Inkling2TargetChunk & cs = ring.at(sd.ring_slot);
                 s_pos[si]  = ggml_new_tensor_1d(c, GGML_TYPE_I32, sd.len);
                 s_meta[si] = ggml_new_tensor_1d(c, GGML_TYPE_I32, 4);
                 ggml_set_input(s_pos[si]);
                 ggml_set_input(s_meta[si]);
 
                 if (sd.pass == 0) {
-                    s_cur[si] = cs.prelude_cur;
-                    for (int b = 0; b < cs.n_prelude_blocks; ++b) s_blocks[si].push_back(cs.blocks[b]);
+                    s_cur[si] = cs.prelude_cur();
+                    for (int b = 0; b < cs.counts().n_prelude_blocks; ++b) s_blocks[si].push_back(cs.block(b));
                 } else {
-                    s_bank_out[si] = cs.cur;
-                    for (int b = 0; b < cs.n_bank; ++b) s_bank[si].push_back(cs.bank[b]);
-                    s_cur[si] = cs.prelude_cur;
-                    for (int b = 0; b < cs.n_prelude_blocks; ++b) s_blocks[si].push_back(cs.blocks[b]);
+                    s_bank_out[si] = cs.cur();
+                    for (int b = 0; b < cs.counts().n_bank; ++b) s_bank[si].push_back(cs.bank(b));
+                    s_cur[si] = cs.prelude_cur();
+                    for (int b = 0; b < cs.counts().n_prelude_blocks; ++b) s_blocks[si].push_back(cs.block(b));
                 }
             }
 
@@ -1232,24 +1201,24 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
             // Persist each stream's end-of-pass state into its ring slot
             for (int si = 0; si < n_s; ++si) {
                 const auto & sd = streams[si];
-                auto & cs = ring[sd.ring_slot];
-                ggml_build_forward_expand(gf, ggml_cpy(c, s_cur[si], cs.cur));
+                Inkling2TargetChunk & cs = ring.at(sd.ring_slot);
+                ggml_build_forward_expand(gf, ggml_cpy(c, s_cur[si], cs.cur()));
                 if (sd.pass < 2) {
                     // Save bank for next pass: blocks after (prelude_blocks + 1)
-                    cs.n_bank = std::max(0, (int) s_blocks[si].size() - cs.n_prelude_blocks - 1);
-                    for (int b = 0; b < cs.n_bank; ++b) {
-                        ggml_build_forward_expand(gf, ggml_cpy(c, s_blocks[si][cs.n_prelude_blocks + 1 + b], cs.bank[b]));
+                    cs.counts().n_bank = std::max(0, (int) s_blocks[si].size() - cs.counts().n_prelude_blocks - 1);
+                    for (int b = 0; b < cs.counts().n_bank; ++b) {
+                        ggml_build_forward_expand(gf, ggml_cpy(c, s_blocks[si][cs.counts().n_prelude_blocks + 1 + b], cs.bank(b)));
                     }
                 } else {
                     // Pass 2 done -> save all blocks for Coda!
-                    cs.n_blocks = (int) s_blocks[si].size();
-                    for (int b = cs.n_prelude_blocks; b < cs.n_blocks; ++b) {
-                        ggml_build_forward_expand(gf, ggml_cpy(c, s_blocks[si][b], cs.blocks[b]));
+                    cs.counts().n_blocks = (int) s_blocks[si].size();
+                    for (int b = cs.counts().n_prelude_blocks; b < cs.counts().n_blocks; ++b) {
+                        ggml_build_forward_expand(gf, ggml_cpy(c, s_blocks[si][b], cs.block(b)));
                     }
                 }
                 if (can_capture) {
                     for (int ti = 0; ti < 3; ++ti) {
-                        if (s_taps_cap[si][ti]) ggml_build_forward_expand(gf, ggml_cpy(c, s_taps_cap[si][ti], cs.taps[ti]));
+                        if (s_taps_cap[si][ti]) ggml_build_forward_expand(gf, ggml_cpy(c, s_taps_cap[si][ti], cs.tap(ti)));
                     }
                 }
             }
@@ -1265,8 +1234,8 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
                 w2.gf = gf;
                 for (int si = 0; si < n_s; ++si) {
                     w2.s_pos[si] = s_pos[si]; w2.s_meta[si] = s_meta[si];
-                    w2.n_bank[si] = ring[streams[si].ring_slot].n_bank;
-                    w2.n_blocks[si] = ring[streams[si].ring_slot].n_blocks;
+                    w2.n_bank[si] = ring.at(streams[si].ring_slot).counts().n_bank;
+                    w2.n_blocks[si] = ring.at(streams[si].ring_slot).counts().n_blocks;
                 }
                 w2.built = true;
             };
@@ -1337,7 +1306,7 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
             const int cidx = step - 2;
             const TokenChunk ci = plan[cidx];
             const int s_slot = cidx % 3;
-            auto & cs = ring[s_slot];
+            Inkling2TargetChunk & cs = ring.at(s_slot);
             const bool is_last = (cidx == M - 1);
             const bool cache_s3 = (!is_last && plan.is_full(cidx));
             if (is_last) { free_s1(); free_s2(); free_s3(); }
@@ -1354,10 +1323,10 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
             const Inkling2StepCtx step{ { c, gf }, { inp_pos, /*write_pos=*/nullptr, inp_meta }, 0,
                                         Inkling2StepMode{ ci.len } };
 
-            ggml_tensor * cur = cs.cur;
+            ggml_tensor * cur = cs.cur();
             std::vector<ggml_tensor *> blocks;
-            for (int b = 0; b < cs.n_blocks; ++b) blocks.push_back(cs.blocks[b]);
-            ggml_tensor * taps_cap[3] = { cs.taps[0], cs.taps[1], cs.taps[2] };
+            for (int b = 0; b < cs.counts().n_blocks; ++b) blocks.push_back(cs.block(b));
+            ggml_tensor * taps_cap[3] = { cs.tap(0), cs.tap(1), cs.tap(2) };
 
             const int coda_v0 = w.core_start + w.n_passes * (w.core_end - w.core_start);
             for (int il = w.core_end; il < w.n_layer_phys; ++il) {
