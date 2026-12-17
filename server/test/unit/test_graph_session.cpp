@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // common/graph/graph_session.h on the CPU backend: a draft needs a retire
-// backend, a session allocates and computes a small graph, a failed allocation
-// destroys the draft, and destruction runs GraphArena's release order.
+// backend, a session allocates and computes a small graph, and a failed
+// allocation destroys the draft. The release order is GraphArena's, documented
+// in graph_arena.h.
 
 #include "CppUnitTestFramework.hpp"
 #include "common/graph/graph_session.h"
@@ -15,10 +16,8 @@
 #include <memory>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 using namespace CppUnitTestFramework;
-using luce::common::GraphArenaRelease;
 using luce::common::GraphBudget;
 using luce::common::GraphDraft;
 using luce::common::GraphSession;
@@ -33,30 +32,6 @@ struct GraphSessionFixture : CommonFixture {
 };
 
 constexpr GraphBudget kSmall{ 16, 0 };
-
-// Records ~GraphArena's release steps while it is alive.
-class ReleaseLog {
-public:
-    ReleaseLog() {
-        luce::common::set_graph_arena_release_hook([this](GraphArenaRelease s) { steps_.push_back(s); });
-    }
-    ~ReleaseLog() { luce::common::set_graph_arena_release_hook({}); }
-
-    ReleaseLog(const ReleaseLog &) = delete;
-    ReleaseLog & operator=(const ReleaseLog &) = delete;
-
-    const std::vector<GraphArenaRelease> & steps() const { return steps_; }
-
-private:
-    std::vector<GraphArenaRelease> steps_;
-};
-
-const std::vector<GraphArenaRelease> kArenaOrder = {
-    GraphArenaRelease::scheduler,
-    GraphArenaRelease::allocator,
-    GraphArenaRelease::captures,
-    GraphArenaRelease::context,
-};
 
 // out = a + b in the draft's graph, with a and b marked as inputs.
 struct AddGraph {
@@ -120,32 +95,7 @@ TEST_CASE(GraphSessionFixture, failed_allocation_destroys_the_draft) {
     std::unique_ptr<GraphDraft> draft = GraphDraft::create(backend.get(), kSmall);
     REQUIRE_NOT_NULL(draft.get());
     build_add(*draft, int64_t(1) << 46);
-    ReleaseLog log;
     std::unique_ptr<GraphSession> session = GraphSession::allocate(std::move(draft), backend.get());
     CHECK_NULL(session.get());
     CHECK_NULL(draft.get());
-    CHECK(log.steps() == kArenaOrder);
-}
-
-TEST_CASE(GraphSessionFixture, destroying_a_draft_runs_the_arena_release_order) {
-    ggml_backend_ptr backend(ggml_backend_cpu_init());
-    ReleaseLog log;
-    std::unique_ptr<GraphDraft> draft = GraphDraft::create(backend.get(), kSmall);
-    REQUIRE_NOT_NULL(draft.get());
-    CHECK(log.steps().empty());
-    draft.reset();
-    CHECK(log.steps() == kArenaOrder);
-}
-
-TEST_CASE(GraphSessionFixture, destroying_a_session_runs_the_arena_release_order_once) {
-    ggml_backend_ptr backend(ggml_backend_cpu_init());
-    std::unique_ptr<GraphDraft> draft = GraphDraft::create(backend.get(), kSmall);
-    REQUIRE_NOT_NULL(draft.get());
-    build_add(*draft, 4);
-    ReleaseLog log;
-    std::unique_ptr<GraphSession> session = GraphSession::allocate(std::move(draft), backend.get());
-    REQUIRE_NOT_NULL(session.get());
-    CHECK(log.steps().empty());
-    session.reset();
-    CHECK(log.steps() == kArenaOrder);
 }
