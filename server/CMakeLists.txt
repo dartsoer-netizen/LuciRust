@@ -612,6 +612,7 @@ add_library(luce_common STATIC
     src/common/parallel_upload.cpp
     src/common/graph/graph_arena.cpp
     src/common/graph/custom_op.cpp
+    src/common/graph/device_tensors.cpp
     src/draft/draft_gguf_loader.cpp
     src/draft/draft_safetensors_loader.cpp
     src/draft/draft_graph.cpp
@@ -1223,7 +1224,10 @@ if(LUCE_TESTS)
         test_ds4_engram
         test_ds4_dmix_entry_validation
         test_recurrent_snapshot
-        test_qwen35_split_tree_guard)
+        test_qwen35_split_tree_guard
+        test_chunk_plan
+        test_graph_inputs
+        test_device_tensors)
 
     # Standalone check of the DS4 MIX histogram fitter: reuses the converter
     # source with its main() renamed away, so it needs the converter's
@@ -2445,6 +2449,12 @@ if(LUCE_TESTS)
         set_tests_properties(graph_helpers PROPERTIES LABELS cpu TIMEOUT 60)
         list(APPEND _luce_cpu_test_targets test_graph_helpers)
     endif()
+    # Shared common/graph helpers (CppUnit, CPU backend).
+    foreach(_graph_helper_test test_chunk_plan test_graph_inputs test_device_tensors)
+        add_executable(${_graph_helper_test} test/unit/${_graph_helper_test}.cpp)
+        target_include_directories(${_graph_helper_test} PRIVATE ${LUCE_SRC_INCLUDE_DIRS})
+        target_link_libraries(${_graph_helper_test} PRIVATE luce_common ggml ${LUCE_GGML_BACKEND_TARGET})
+    endforeach()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/smoke/smoke_inkling2_forward.cpp")
         add_executable(smoke_inkling2_forward test/smoke/smoke_inkling2_forward.cpp)
         target_include_directories(smoke_inkling2_forward PRIVATE ${LUCE_SRC_INCLUDE_DIRS})
@@ -3181,6 +3191,9 @@ if(LUCE_TESTS)
         test_model_smoke)
     set(_new_cppunit_test_targets
         test_blocking_row_pool
+        test_chunk_plan
+        test_graph_inputs
+        test_device_tensors
         test_kernel_qualification_core
         test_platform_compat
         test_draft_swa
