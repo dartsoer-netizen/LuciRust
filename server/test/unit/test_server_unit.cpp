@@ -202,8 +202,8 @@ struct SchedulerTestHarness {
     }
 
     static size_t concurrent_prefix_budget(
-            const HttpServer & server, size_t per_checkpoint, int slots) {
-        return server.concurrent_prefix_budget(per_checkpoint, slots);
+            const HttpServer & server, size_t per_checkpoint, int slots, size_t memory) {
+        return server.concurrent_prefix_budget(per_checkpoint, slots, memory);
     }
 
     static int ram_restorable_prefix_tokens(
@@ -18496,6 +18496,11 @@ TEST_CASE(ServerUnitFixture, test_concurrent_prefix_budget_allowance_clamping) {
     Tokenizer tokenizer;
     TEST_ASSERT(tokenizer.load_from_gguf(path.c_str()));
     const size_t MiB = 1024 * 1024, GiB = 1024 * MiB;
+    // Fixed memory, not the host's: with 64 GiB the cap is 16 GiB, so 4 slots of
+    // 1237 MiB give the uncapped auto budget of 9 x 1237 MiB (~10.9 GiB).
+    const size_t memory = 64 * GiB;
+    const size_t auto_budget = 9 * 1237 * MiB;
+    TEST_ASSERT(auto_concurrent_prefix_budget(1237 * MiB, 4, memory) == auto_budget);
 
     // 1. Discrete GPU: snapshot_allowance_bytes() == SIZE_MAX preserves host RAM auto budget
     {
@@ -18504,29 +18509,28 @@ TEST_CASE(ServerUnitFixture, test_concurrent_prefix_budget_allowance_clamping) {
         LuceEngine engine(std::move(backend));
         ServerConfig config;
         HttpServer server(engine, tokenizer, config);
-        const size_t auto_budget = auto_concurrent_prefix_budget(1237 * MiB, 4, budgetable_memory_bytes());
-        TEST_ASSERT(SchedulerTestHarness::concurrent_prefix_budget(server, 1237 * MiB, 4) == auto_budget);
+        TEST_ASSERT(SchedulerTestHarness::concurrent_prefix_budget(server, 1237 * MiB, 4, memory) == auto_budget);
     }
 
     // 2. Finite allowance on UMA: clamps when auto_budget exceeds device allowance
+    // (~10.9 GiB against 2 GiB)
     {
         auto backend = std::make_unique<AllowanceBackend>();
         backend->allowance = 2 * GiB;
         LuceEngine engine(std::move(backend));
         ServerConfig config;
         HttpServer server(engine, tokenizer, config);
-        TEST_ASSERT(SchedulerTestHarness::concurrent_prefix_budget(server, 1237 * MiB, 4) == 2 * GiB);
+        TEST_ASSERT(SchedulerTestHarness::concurrent_prefix_budget(server, 1237 * MiB, 4, memory) == 2 * GiB);
     }
 
-    // 3. Finite allowance larger than auto budget: preserves auto budget
+    // 3. Finite allowance larger than auto budget (64 GiB against ~10.9 GiB): preserves auto budget
     {
         auto backend = std::make_unique<AllowanceBackend>();
         backend->allowance = 64 * GiB;
         LuceEngine engine(std::move(backend));
         ServerConfig config;
         HttpServer server(engine, tokenizer, config);
-        const size_t auto_budget = auto_concurrent_prefix_budget(1237 * MiB, 4, budgetable_memory_bytes());
-        TEST_ASSERT(SchedulerTestHarness::concurrent_prefix_budget(server, 1237 * MiB, 4) == auto_budget);
+        TEST_ASSERT(SchedulerTestHarness::concurrent_prefix_budget(server, 1237 * MiB, 4, memory) == auto_budget);
     }
 
     // 4. Zero allowance: returns 0 bytes
@@ -18536,7 +18540,7 @@ TEST_CASE(ServerUnitFixture, test_concurrent_prefix_budget_allowance_clamping) {
         LuceEngine engine(std::move(backend));
         ServerConfig config;
         HttpServer server(engine, tokenizer, config);
-        TEST_ASSERT(SchedulerTestHarness::concurrent_prefix_budget(server, 1237 * MiB, 4) == 0);
+        TEST_ASSERT(SchedulerTestHarness::concurrent_prefix_budget(server, 1237 * MiB, 4, memory) == 0);
     }
 
     // 5. PrefixCache::disable() explicitly disables and clears cap, and blocks lookup/reservation

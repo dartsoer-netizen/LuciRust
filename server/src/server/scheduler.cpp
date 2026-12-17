@@ -324,7 +324,7 @@ private:
             ServerConfig::kPrefixCacheBudgetAuto) {
             const size_t per = engine_checkpoints_.estimate_bytes(engine_.max_context());
             if (per > 0) {
-                const size_t bytes = server_.concurrent_prefix_budget(per, n_slots_);
+                const size_t bytes = server_.concurrent_prefix_budget(per, n_slots_, budgetable_memory_bytes());
                 if (bytes == 0) {
                     server_.prefix_cache_.disable();
                     std::fprintf(stderr,

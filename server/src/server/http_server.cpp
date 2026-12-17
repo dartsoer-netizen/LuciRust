@@ -1813,8 +1813,8 @@ size_t auto_concurrent_prefix_budget(size_t per_checkpoint, int slots, size_t me
     return bytes;
 }
 
-size_t HttpServer::concurrent_prefix_budget(size_t per_checkpoint, int slots) const {
-    const size_t auto_budget = auto_concurrent_prefix_budget(per_checkpoint, slots, budgetable_memory_bytes());
+size_t HttpServer::concurrent_prefix_budget(size_t per_checkpoint, int slots, size_t memory) const {
+    const size_t auto_budget = auto_concurrent_prefix_budget(per_checkpoint, slots, memory);
     return std::min(auto_budget, backend_.snapshot_allowance_bytes());
 }
 
