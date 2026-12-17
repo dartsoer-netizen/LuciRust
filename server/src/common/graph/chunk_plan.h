@@ -43,9 +43,10 @@ public:
     bool is_full(int i) const { return (*this)[i].len == chunk_size_; }
 
     // Every chunk in order, as a view of TokenChunk values:
-    //   for (const TokenChunk & ch : plan.chunks()) { ... }
-    // The transform captures a copy of the plan (three ints), not a pointer to
-    // it. The returned view must not outlive the full expression unless stored.
+    //   for (const TokenChunk ch : plan.chunks()) { ... }
+    // The view is self-contained: iota holds ints and the transform holds a
+    // copy of the plan, so the view may outlive the plan it came from. Its
+    // iterators refer to the view and must not outlive it.
     auto chunks() const {
         return std::views::iota(0, size()) |
                std::views::transform([plan = *this](int i) { return plan[i]; });

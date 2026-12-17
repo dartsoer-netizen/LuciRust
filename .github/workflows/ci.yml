@@ -363,23 +363,15 @@ jobs:
 
       # The ggml part of the build tree is reused between runs: sccache cannot
       # skip ggml's .cu objects (it caches only nvcc's inner steps) and mmvq.cu
-      # bypasses it. The key covers the ggml sources, the exact ggml commands
-      # (compiler paths and versions, flags) and the runner image; see
-      # .github/ci/ggml_build_cache.py.
-      - name: Key for the ggml build cache
-        id: ggml-key
-        shell: bash
-        run: |
-          python .github/ci/ggml_build_cache.py key --build server/build \
-            --source server/deps/llama.cpp/ggml \
-            --targets ggml ggml-base ggml-cpu ggml-cuda \
-            --extra "$ImageOS-$ImageVersion" "cuda-12.8.0" >> "$GITHUB_OUTPUT"
-
+      # bypasses it. The key holds only what ninja cannot see once file times
+      # are reset: the ggml sources and the toolchain. Changed flags or defines
+      # (GGML_COMMIT is the repo's HEAD) are caught by ninja itself, which
+      # rebuilds any object whose command differs from the restored .ninja_log.
       - name: Restore the ggml build
         id: ggml-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: ${{ steps.ggml-key.outputs.key }}
+          key: ggml-cuda-${{ runner.os }}-msvc${{ env.VCToolsVersion }}-cuda12.8.0-${{ hashFiles('server/deps/llama.cpp/ggml/**') }}
           # CMake's generated *.cmake files stay out: restoring them would make
           # ninja re-run CMake.
           path: |
@@ -390,13 +382,13 @@ jobs:
 
       - name: Date ggml inputs before the restored objects
         # The checkout and the toolkit install are newer than the restored
-        # objects; on an exact key hit their contents are the ones the objects
-        # were built from.
+        # objects; on a key hit their contents are the ones the objects were
+        # built from.
         if: steps.ggml-cache.outputs.cache-hit == 'true'
         shell: bash
         run: |
-          python .github/ci/ggml_build_cache.py age-inputs server/deps/llama.cpp/ggml \
-            "$CUDA_PATH/include" "$CUDA_PATH/lib"
+          cuda=$(cygpath -u "$CUDA_PATH")
+          find server/deps/llama.cpp/ggml "$cuda/include" "$cuda/lib" -type f -exec touch -d 2000-01-01 {} +
           steps=$(ninja -C server/build -n ggml ggml-base ggml-cpu ggml-cuda | grep -cE '^\[[0-9]+/[0-9]+\]' || true)
           echo "ggml build steps left after the restore: $steps" | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -409,7 +401,7 @@ jobs:
         if: ${{ success() && steps.ggml-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: ${{ steps.ggml-key.outputs.key }}
+          key: ${{ steps.ggml-cache.outputs.cache-primary-key }}
           path: |
             server/build/deps/llama.cpp/ggml
             !server/build/deps/llama.cpp/ggml/**/*.cmake
