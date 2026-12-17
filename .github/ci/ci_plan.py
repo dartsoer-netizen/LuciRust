@@ -56,6 +56,8 @@ RULES = [
     (".github/workflows/ci.yml", ALL, "the CI workflow"),
     (".github/ci/", ALL, "the CI helper scripts"),
     (".github/workflows/commit-style.yml", NONE, "unrelated workflow (commit style)"),
+    (".github/workflows/model-isolation.yml", NONE, "unrelated workflow (model isolation ratchet)"),
+    (".github/workflows/arch-names.yml", NONE, "unrelated workflow (architecture names ratchet)"),
     (".github/", ALL, "other GitHub configuration"),
     # Each model's own code. qwen35 and deepseek4 include none of each other's
     # headers, and at link level (nm over a luce_server build, 2026-10-29) DeepSeek

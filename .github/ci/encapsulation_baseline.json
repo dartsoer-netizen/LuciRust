@@ -1,0 +1,1120 @@
+{
+  "server/src/bailingmoe3/bailingmoe3_backend.h": {
+    "public_data": 3
+  },
+  "server/src/bailingmoe3/bailingmoe3_loader.cpp": {
+    "public_data": 4
+  },
+  "server/src/builder/backend_factory.h": {
+    "public_data": 49
+  },
+  "server/src/cluster/cluster_comm.cpp": {
+    "public_data": 1
+  },
+  "server/src/cluster/cluster_comm.h": {
+    "public_data": 14
+  },
+  "server/src/cluster/cluster_config.h": {
+    "public_data": 14
+  },
+  "server/src/cluster/cluster_control.cpp": {
+    "public_data": 7
+  },
+  "server/src/cluster/cluster_control.h": {
+    "public_data": 5
+  },
+  "server/src/cluster/cluster_decision_hooks.h": {
+    "public_data": 6
+  },
+  "server/src/cluster/cluster_expert_placement.h": {
+    "public_data": 7
+  },
+  "server/src/cluster/cluster_head_backend.cpp": {
+    "cleanup": 4
+  },
+  "server/src/cluster/cluster_head_backend.h": {
+    "public_data": 7,
+    "readiness": 1
+  },
+  "server/src/cluster/cluster_protocol.h": {
+    "public_data": 72
+  },
+  "server/src/cluster/cluster_telemetry.h": {
+    "public_data": 5
+  },
+  "server/src/cluster/cluster_worker_main.cpp": {
+    "cleanup": 2,
+    "public_data": 14
+  },
+  "server/src/cluster/fast_reduce.h": {
+    "public_data": 10
+  },
+  "server/src/common/adaptive_spec_width.h": {
+    "readiness": 2
+  },
+  "server/src/common/backend_args.h": {
+    "public_data": 55
+  },
+  "server/src/common/backend_ipc.h": {
+    "public_data": 11,
+    "readiness": 1
+  },
+  "server/src/common/backend_precision.h": {
+    "public_data": 15
+  },
+  "server/src/common/batching/batch_engine.h": {
+    "public_data": 45
+  },
+  "server/src/common/batching/batch_slot_manager.cpp": {
+    "cleanup": 8
+  },
+  "server/src/common/batching/batch_slot_manager.h": {
+    "cleanup": 1,
+    "public_data": 28
+  },
+  "server/src/common/batching/batch_step_common.h": {
+    "public_data": 2
+  },
+  "server/src/common/batching/dense_batch_policy.h": {
+    "public_data": 20
+  },
+  "server/src/common/batching/moe_batch_policy.h": {
+    "public_data": 35
+  },
+  "server/src/common/batching/paged_kv_offload.h": {
+    "public_data": 5
+  },
+  "server/src/common/batching/paged_kv_pool.cpp": {
+    "cleanup": 9
+  },
+  "server/src/common/batching/paged_kv_pool.h": {
+    "cleanup": 1,
+    "public_data": 21,
+    "readiness": 1
+  },
+  "server/src/common/batching/pinned_readback.h": {
+    "cleanup": 1,
+    "public_data": 5
+  },
+  "server/src/common/batching/prefix_store.h": {
+    "public_data": 18
+  },
+  "server/src/common/batching/slot_kv.h": {
+    "cleanup": 9
+  },
+  "server/src/common/blocking_row_pool.h": {
+    "public_data": 4
+  },
+  "server/src/common/chain_rollback_policy.h": {
+    "public_data": 14
+  },
+  "server/src/common/copied_source_reclaim.h": {
+    "public_data": 4
+  },
+  "server/src/common/daemon_loop.cpp": {
+    "cleanup": 1
+  },
+  "server/src/common/daemon_loop.h": {
+    "public_data": 3
+  },
+  "server/src/common/ddtree.cpp": {
+    "public_data": 8
+  },
+  "server/src/common/ddtree.h": {
+    "public_data": 6
+  },
+  "server/src/common/dflash/dflash2_batch.cpp": {
+    "cleanup": 6,
+    "public_data": 49
+  },
+  "server/src/common/dflash/dflash2_head.cpp": {
+    "public_data": 15
+  },
+  "server/src/common/dflash/dflash2_head.h": {
+    "public_data": 9
+  },
+  "server/src/common/dflash/dflash2_selector_validation.h": {
+    "public_data": 9
+  },
+  "server/src/common/dflash/dflash_draft_ipc.h": {
+    "readiness": 1
+  },
+  "server/src/common/dflash/dflash_draft_ipc_daemon.cpp": {
+    "cleanup": 2
+  },
+  "server/src/common/dflash/dflash_draft_kv.cpp": {
+    "cleanup": 5
+  },
+  "server/src/common/dflash/dflash_draft_kv.h": {
+    "public_data": 57,
+    "readiness": 1
+  },
+  "server/src/common/dflash/dflash_feature_ring.h": {
+    "public_data": 11
+  },
+  "server/src/common/dflash/dflash_layer_split_runtime.h": {
+    "public_data": 17
+  },
+  "server/src/common/dflash/dflash_spec_decode.cpp": {
+    "public_data": 1
+  },
+  "server/src/common/draft_swa.h": {
+    "public_data": 4
+  },
+  "server/src/common/dspark_head.cpp": {
+    "public_data": 47,
+    "readiness": 2
+  },
+  "server/src/common/dspark_head.h": {
+    "public_data": 7
+  },
+  "server/src/common/dynamic_backend.h": {
+    "public_data": 2
+  },
+  "server/src/common/gbnf.h": {
+    "public_data": 10
+  },
+  "server/src/common/generation_types.h": {
+    "public_data": 32
+  },
+  "server/src/common/gguf_inspect.cpp": {
+    "public_data": 4
+  },
+  "server/src/common/gguf_inspect.h": {
+    "public_data": 17
+  },
+  "server/src/common/gguf_mmap.h": {
+    "cleanup": 1,
+    "public_data": 3
+  },
+  "server/src/common/graph/chunk_plan.h": {
+    "public_data": 3
+  },
+  "server/src/common/graph/custom_op.h": {
+    "public_data": 2
+  },
+  "server/src/common/graph/device_tensors.h": {
+    "public_data": 3
+  },
+  "server/src/common/graph/graph_session.h": {
+    "public_data": 2
+  },
+  "server/src/common/image_prompt.h": {
+    "public_data": 2
+  },
+  "server/src/common/immutable_graph_input_pool.h": {
+    "cleanup": 1
+  },
+  "server/src/common/kv/chat_boundaries.h": {
+    "public_data": 6
+  },
+  "server/src/common/kv/checkpoint.h": {
+    "public_data": 1
+  },
+  "server/src/common/kv/checkpoint_store.cpp": {
+    "cleanup": 2
+  },
+  "server/src/common/kv/checkpoint_store.h": {
+    "cleanup": 1
+  },
+  "server/src/common/kv/disk_prefix_cache.cpp": {
+    "cleanup": 1,
+    "public_data": 3
+  },
+  "server/src/common/kv/disk_prefix_cache.h": {
+    "public_data": 4
+  },
+  "server/src/common/kv/disk_store.cpp": {
+    "cleanup": 4,
+    "public_data": 5
+  },
+  "server/src/common/kv/disk_store.h": {
+    "public_data": 78
+  },
+  "server/src/common/kv/kv_cache.cpp": {
+    "cleanup": 24
+  },
+  "server/src/common/kv/kv_cache.h": {
+    "public_data": 58
+  },
+  "server/src/common/kv/parallel_prefix_txn.h": {
+    "cleanup": 4
+  },
+  "server/src/common/kv/prefix_cache.cpp": {
+    "cleanup": 13,
+    "public_data": 4
+  },
+  "server/src/common/kv/prefix_cache.h": {
+    "public_data": 60
+  },
+  "server/src/common/kv/prefix_pins.h": {
+    "public_data": 17
+  },
+  "server/src/common/kvflash_exact_mass.h": {
+    "public_data": 9
+  },
+  "server/src/common/kvflash_fused_mass.h": {
+    "public_data": 6
+  },
+  "server/src/common/kvflash_fused_mass_cuda.h": {
+    "public_data": 19
+  },
+  "server/src/common/kvflash_gpu_mass.h": {
+    "public_data": 22
+  },
+  "server/src/common/kvflash_m4_reuse.h": {
+    "public_data": 12,
+    "readiness": 1
+  },
+  "server/src/common/kvflash_pager.h": {
+    "cleanup": 6,
+    "public_data": 46
+  },
+  "server/src/common/kvflash_pflash_map.h": {
+    "public_data": 7
+  },
+  "server/src/common/kvflash_placement.h": {
+    "public_data": 4
+  },
+  "server/src/common/kvflash_prefill_reselect.h": {
+    "public_data": 21
+  },
+  "server/src/common/kvflash_qk.h": {
+    "public_data": 4
+  },
+  "server/src/common/kvflash_query_capture.h": {
+    "public_data": 4
+  },
+  "server/src/common/kvflash_uq.h": {
+    "cleanup": 1,
+    "public_data": 13
+  },
+  "server/src/common/layer_split_backend.cpp": {
+    "cleanup": 2
+  },
+  "server/src/common/layer_split_backend.h": {
+    "cleanup": 1
+  },
+  "server/src/common/layer_split_runtime.h": {
+    "public_data": 3
+  },
+  "server/src/common/layer_split_utils.cpp": {
+    "cleanup": 3
+  },
+  "server/src/common/layer_split_utils.h": {
+    "public_data": 9
+  },
+  "server/src/common/mmid_adaptive_k.h": {
+    "public_data": 3
+  },
+  "server/src/common/model_backend.h": {
+    "cleanup": 3,
+    "public_data": 64,
+    "readiness": 1
+  },
+  "server/src/common/model_capabilities.h": {
+    "public_data": 13
+  },
+  "server/src/common/moe_expert_compute.h": {
+    "public_data": 35
+  },
+  "server/src/common/moe_expert_compute_cpu.cpp": {
+    "public_data": 2
+  },
+  "server/src/common/moe_expert_compute_ipc.cpp": {
+    "cleanup": 10,
+    "public_data": 39,
+    "readiness": 1
+  },
+  "server/src/common/moe_hybrid_expert_cache.cpp": {
+    "cleanup": 21,
+    "public_data": 7
+  },
+  "server/src/common/moe_hybrid_expert_cache.h": {
+    "public_data": 56
+  },
+  "server/src/common/moe_hybrid_ffn_eval.cpp": {
+    "cleanup": 25,
+    "public_data": 26,
+    "readiness": 1
+  },
+  "server/src/common/moe_hybrid_ffn_eval.h": {
+    "cleanup": 4,
+    "public_data": 88
+  },
+  "server/src/common/moe_hybrid_placement.cpp": {
+    "public_data": 11
+  },
+  "server/src/common/moe_hybrid_placement.h": {
+    "public_data": 15
+  },
+  "server/src/common/moe_hybrid_routing_stats.h": {
+    "public_data": 5
+  },
+  "server/src/common/moe_hybrid_storage.cpp": {
+    "cleanup": 21
+  },
+  "server/src/common/moe_hybrid_storage.h": {
+    "cleanup": 1,
+    "public_data": 108
+  },
+  "server/src/common/moe_hybrid_stream.cpp": {
+    "cleanup": 4,
+    "public_data": 4
+  },
+  "server/src/common/moe_hybrid_stream.h": {
+    "public_data": 7
+  },
+  "server/src/common/moe_hybrid_swap_manager.cpp": {
+    "public_data": 2
+  },
+  "server/src/common/moe_hybrid_swap_manager.h": {
+    "public_data": 9
+  },
+  "server/src/common/moe_hybrid_types.h": {
+    "public_data": 31
+  },
+  "server/src/common/moe_router_graph.h": {
+    "public_data": 3
+  },
+  "server/src/common/moe_source_page_range.h": {
+    "public_data": 2
+  },
+  "server/src/common/output_constraint.h": {
+    "public_data": 8
+  },
+  "server/src/common/owned_snapshot.h": {
+    "cleanup": 1
+  },
+  "server/src/common/paged_attention_config.h": {
+    "public_data": 4
+  },
+  "server/src/common/parallel_upload.cpp": {
+    "cleanup": 25,
+    "public_data": 41
+  },
+  "server/src/common/parallel_upload.h": {
+    "cleanup": 3,
+    "public_data": 23
+  },
+  "server/src/common/peer_access.cpp": {
+    "public_data": 1
+  },
+  "server/src/common/pflash_drafter_ipc.h": {
+    "public_data": 6,
+    "readiness": 1
+  },
+  "server/src/common/pflash_drafter_ipc_daemon.cpp": {
+    "cleanup": 1
+  },
+  "server/src/common/pflash_types.h": {
+    "public_data": 10
+  },
+  "server/src/common/pinned_stage.h": {
+    "cleanup": 5
+  },
+  "server/src/common/pinned_transfer.h": {
+    "cleanup": 5,
+    "public_data": 3
+  },
+  "server/src/common/platform_io.cpp": {
+    "cleanup": 1,
+    "public_data": 7
+  },
+  "server/src/common/platform_io.h": {
+    "public_data": 5,
+    "readiness": 1
+  },
+  "server/src/common/prompt_lookup.h": {
+    "public_data": 2
+  },
+  "server/src/common/sampled_verify.h": {
+    "public_data": 2
+  },
+  "server/src/common/sampler.h": {
+    "public_data": 10
+  },
+  "server/src/common/sha256.h": {
+    "public_data": 4
+  },
+  "server/src/common/snapshot_backend.h": {
+    "cleanup": 1
+  },
+  "server/src/common/specla_commit_cuda.h": {
+    "public_data": 4
+  },
+  "server/src/common/step_graph.h": {
+    "cleanup": 5,
+    "public_data": 60,
+    "readiness": 1
+  },
+  "server/src/common/target_shard_ipc.h": {
+    "public_data": 25,
+    "readiness": 1
+  },
+  "server/src/common/target_shard_ipc_daemon.h": {
+    "public_data": 18
+  },
+  "server/src/common/tensor_file_reader.cpp": {
+    "cleanup": 4,
+    "public_data": 30
+  },
+  "server/src/common/tensor_file_reader.h": {
+    "public_data": 15
+  },
+  "server/src/common/thinking_budget.h": {
+    "public_data": 7
+  },
+  "server/src/common/vision/image_decode.cpp": {
+    "public_data": 4
+  },
+  "server/src/common/vision/image_decode.h": {
+    "public_data": 16
+  },
+  "server/src/common/vision/image_resize.cpp": {
+    "public_data": 5
+  },
+  "server/src/common/vision/image_spans.h": {
+    "public_data": 6
+  },
+  "server/src/deepseek4/deepseek4_backend.cpp": {
+    "cleanup": 73,
+    "public_data": 37,
+    "readiness": 3
+  },
+  "server/src/deepseek4/deepseek4_backend.h": {
+    "public_data": 18,
+    "readiness": 2
+  },
+  "server/src/deepseek4/deepseek4_batch_engine.cpp": {
+    "cleanup": 6
+  },
+  "server/src/deepseek4/deepseek4_batch_engine.h": {
+    "public_data": 25
+  },
+  "server/src/deepseek4/deepseek4_cluster.cpp": {
+    "cleanup": 4
+  },
+  "server/src/deepseek4/deepseek4_cluster.h": {
+    "public_data": 26
+  },
+  "server/src/deepseek4/deepseek4_dspark.cpp": {
+    "cleanup": 1
+  },
+  "server/src/deepseek4/deepseek4_dspark.h": {
+    "public_data": 53
+  },
+  "server/src/deepseek4/deepseek4_dspark_spec.cpp": {
+    "cleanup": 9,
+    "public_data": 9
+  },
+  "server/src/deepseek4/deepseek4_engram.cpp": {
+    "public_data": 2
+  },
+  "server/src/deepseek4/deepseek4_engram.h": {
+    "cleanup": 1,
+    "public_data": 3
+  },
+  "server/src/deepseek4/deepseek4_engram_apply.cpp": {
+    "cleanup": 2
+  },
+  "server/src/deepseek4/deepseek4_fused_verify.inc": {
+    "cleanup": 5,
+    "public_data": 26
+  },
+  "server/src/deepseek4/deepseek4_graph.cpp": {
+    "cleanup": 155,
+    "public_data": 455,
+    "readiness": 2
+  },
+  "server/src/deepseek4/deepseek4_image_admission.h": {
+    "public_data": 36
+  },
+  "server/src/deepseek4/deepseek4_image_assembly.h": {
+    "public_data": 7
+  },
+  "server/src/deepseek4/deepseek4_image_policy.h": {
+    "public_data": 3
+  },
+  "server/src/deepseek4/deepseek4_image_prompt.h": {
+    "public_data": 13
+  },
+  "server/src/deepseek4/deepseek4_internal.h": {
+    "cleanup": 1,
+    "public_data": 300
+  },
+  "server/src/deepseek4/deepseek4_layer_split_adapter.cpp": {
+    "cleanup": 4
+  },
+  "server/src/deepseek4/deepseek4_layer_split_adapter.h": {
+    "cleanup": 1,
+    "public_data": 17,
+    "readiness": 1
+  },
+  "server/src/deepseek4/deepseek4_loader.cpp": {
+    "cleanup": 4,
+    "public_data": 24
+  },
+  "server/src/deepseek4/deepseek4_paged_cache.cpp": {
+    "cleanup": 11
+  },
+  "server/src/deepseek4/deepseek4_paged_cache.h": {
+    "public_data": 31
+  },
+  "server/src/deepseek4/deepseek4_roctx.h": {
+    "public_data": 12
+  },
+  "server/src/deepseek4/deepseek4_snapshot.cpp": {
+    "cleanup": 5
+  },
+  "server/src/deepseek4/deepseek4_snapshot.h": {
+    "public_data": 8
+  },
+  "server/src/deepseek4/deepseek4_spec_sampling.h": {
+    "public_data": 5
+  },
+  "server/src/deepseek4/deepseek4_target_shard_ipc_daemon.cpp": {
+    "cleanup": 16,
+    "public_data": 4
+  },
+  "server/src/deepseek4/deepseek4_vision.cpp": {
+    "cleanup": 2,
+    "public_data": 10
+  },
+  "server/src/deepseek4/deepseek4_vision.h": {
+    "public_data": 20
+  },
+  "server/src/deepseek4/deepseek4_vision_preprocess.cpp": {
+    "public_data": 3
+  },
+  "server/src/deepseek4/deepseek4_vision_preprocess.h": {
+    "public_data": 31
+  },
+  "server/src/delta_net_chunked.h": {
+    "public_data": 2
+  },
+  "server/src/delta_net_specla.cpp": {
+    "public_data": 3
+  },
+  "server/src/delta_net_specla.h": {
+    "public_data": 9
+  },
+  "server/src/draft/draft_graph.cpp": {
+    "public_data": 1
+  },
+  "server/src/draft/draft_graph.h": {
+    "public_data": 25
+  },
+  "server/src/draft/draft_safetensors_loader.cpp": {
+    "cleanup": 1,
+    "public_data": 10
+  },
+  "server/src/engine/luce_engine.h": {
+    "public_data": 3
+  },
+  "server/src/flashprefill.h": {
+    "public_data": 5
+  },
+  "server/src/gemma4/gemma4_backend.cpp": {
+    "cleanup": 19
+  },
+  "server/src/gemma4/gemma4_backend.h": {
+    "public_data": 8,
+    "readiness": 1
+  },
+  "server/src/gemma4/gemma4_daemon.h": {
+    "public_data": 5
+  },
+  "server/src/gemma4/gemma4_dflash_target.cpp": {
+    "cleanup": 1
+  },
+  "server/src/gemma4/gemma4_graph.cpp": {
+    "public_data": 3
+  },
+  "server/src/gemma4/gemma4_internal.h": {
+    "public_data": 102
+  },
+  "server/src/gemma4/gemma4_layer_split_adapter.cpp": {
+    "cleanup": 23
+  },
+  "server/src/gemma4/gemma4_layer_split_adapter.h": {
+    "cleanup": 1,
+    "public_data": 12,
+    "readiness": 1
+  },
+  "server/src/gemma4/gemma4_loader.cpp": {
+    "cleanup": 5,
+    "public_data": 7
+  },
+  "server/src/inkling2/inkling2_2dsd_draft.h": {
+    "public_data": 6
+  },
+  "server/src/inkling2/inkling2_2dsd_executor.cpp": {
+    "cleanup": 3,
+    "public_data": 26
+  },
+  "server/src/inkling2/inkling2_2dsd_executor.h": {
+    "public_data": 21
+  },
+  "server/src/inkling2/inkling2_2dsd_graph.cpp": {
+    "cleanup": 13,
+    "public_data": 22
+  },
+  "server/src/inkling2/inkling2_2dsd_graph.h": {
+    "public_data": 5
+  },
+  "server/src/inkling2/inkling2_attn_proj.h": {
+    "public_data": 13
+  },
+  "server/src/inkling2/inkling2_backend.cpp": {
+    "cleanup": 24
+  },
+  "server/src/inkling2/inkling2_backend.h": {
+    "public_data": 23,
+    "readiness": 1
+  },
+  "server/src/inkling2/inkling2_cache.cpp": {
+    "cleanup": 14
+  },
+  "server/src/inkling2/inkling2_cache.h": {
+    "public_data": 138,
+    "readiness": 9
+  },
+  "server/src/inkling2/inkling2_chunk_ring.h": {
+    "cleanup": 1,
+    "public_data": 3
+  },
+  "server/src/inkling2/inkling2_graph.cpp": {
+    "cleanup": 33,
+    "public_data": 26,
+    "readiness": 3
+  },
+  "server/src/inkling2/inkling2_graph.h": {
+    "public_data": 7
+  },
+  "server/src/inkling2/inkling2_internal.h": {
+    "public_data": 247,
+    "readiness": 4
+  },
+  "server/src/inkling2/inkling2_loader.cpp": {
+    "cleanup": 21,
+    "public_data": 22
+  },
+  "server/src/inkling2/inkling2_step_ctx.h": {
+    "public_data": 20
+  },
+  "server/src/inkling2/inkling2_top_cands.h": {
+    "public_data": 2
+  },
+  "server/src/inkling2/ops/inkling2_ops.h": {
+    "public_data": 29
+  },
+  "server/src/internal.h": {
+    "public_data": 372,
+    "readiness": 1
+  },
+  "server/src/kv_quant.cpp": {
+    "public_data": 2
+  },
+  "server/src/laguna/laguna_backend.cpp": {
+    "cleanup": 28
+  },
+  "server/src/laguna/laguna_backend.h": {
+    "public_data": 14,
+    "readiness": 1
+  },
+  "server/src/laguna/laguna_daemon.h": {
+    "public_data": 6
+  },
+  "server/src/laguna/laguna_internal.h": {
+    "public_data": 119
+  },
+  "server/src/laguna/laguna_layer_split_adapter.cpp": {
+    "cleanup": 18,
+    "public_data": 2
+  },
+  "server/src/laguna/laguna_layer_split_adapter.h": {
+    "cleanup": 1,
+    "public_data": 11,
+    "readiness": 1
+  },
+  "server/src/laguna/laguna_target_graph.cpp": {
+    "cleanup": 5,
+    "public_data": 41
+  },
+  "server/src/laguna/laguna_target_loader.cpp": {
+    "cleanup": 5,
+    "public_data": 4
+  },
+  "server/src/pflash/anchor_params.h": {
+    "public_data": 2
+  },
+  "server/src/pflash/kvflash_drafter_scorer.cpp": {
+    "public_data": 2
+  },
+  "server/src/pflash/pflash_compress.h": {
+    "public_data": 24
+  },
+  "server/src/pflash/pflash_drafter.cpp": {
+    "cleanup": 4
+  },
+  "server/src/pflash/pflash_drafter.h": {
+    "public_data": 10,
+    "readiness": 1
+  },
+  "server/src/pflash/pflash_query_candidates.cpp": {
+    "public_data": 3
+  },
+  "server/src/pflash/pflash_query_candidates.h": {
+    "public_data": 65
+  },
+  "server/src/pflash/pflash_request_probe.cpp": {
+    "cleanup": 1
+  },
+  "server/src/pflash/pflash_request_probe.h": {
+    "public_data": 69
+  },
+  "server/src/pflash/pflash_scoring_resume.h": {
+    "cleanup": 1,
+    "public_data": 2
+  },
+  "server/src/pflash/pflash_seg_reranker.cpp": {
+    "cleanup": 3,
+    "public_data": 15
+  },
+  "server/src/pflash/pflash_seg_reranker.h": {
+    "public_data": 45,
+    "readiness": 2
+  },
+  "server/src/pflash/pflash_selection.h": {
+    "public_data": 41,
+    "readiness": 1
+  },
+  "server/src/pflash/pflash_session_offload.cpp": {
+    "public_data": 4
+  },
+  "server/src/pflash/pflash_session_offload.h": {
+    "public_data": 21,
+    "readiness": 1
+  },
+  "server/src/pflash/pflash_window.cpp": {
+    "cleanup": 5
+  },
+  "server/src/pflash/pflash_window.h": {
+    "public_data": 8
+  },
+  "server/src/pflash/qwen35_drafter.cpp": {
+    "cleanup": 33,
+    "public_data": 12
+  },
+  "server/src/pflash/qwen35_drafter.h": {
+    "public_data": 91,
+    "readiness": 4
+  },
+  "server/src/pflash/qwen35_loader.cpp": {
+    "cleanup": 34,
+    "public_data": 47,
+    "readiness": 1
+  },
+  "server/src/placement/device_select.cpp": {
+    "public_data": 4
+  },
+  "server/src/placement/device_select.h": {
+    "public_data": 24
+  },
+  "server/src/placement/draft_residency.h": {
+    "public_data": 3
+  },
+  "server/src/placement/kfd_topology.h": {
+    "public_data": 2
+  },
+  "server/src/placement/pflash_placement.h": {
+    "public_data": 5
+  },
+  "server/src/placement/placement_config.h": {
+    "public_data": 9
+  },
+  "server/src/placement/remote_draft_config.h": {
+    "public_data": 3
+  },
+  "server/src/placement/remote_target_shard_config.h": {
+    "public_data": 2
+  },
+  "server/src/qwen3/qwen3_backend.cpp": {
+    "cleanup": 10
+  },
+  "server/src/qwen3/qwen3_backend.h": {
+    "public_data": 16,
+    "readiness": 1
+  },
+  "server/src/qwen3/qwen3_daemon.h": {
+    "public_data": 5
+  },
+  "server/src/qwen3/qwen3_loader.cpp": {
+    "cleanup": 1
+  },
+  "server/src/qwen3/qwen3_model.h": {
+    "public_data": 29
+  },
+  "server/src/qwen35/batching/qwen35_batch_engine.cpp": {
+    "cleanup": 26,
+    "public_data": 7
+  },
+  "server/src/qwen35/batching/qwen35_batch_engine.h": {
+    "cleanup": 1,
+    "public_data": 89
+  },
+  "server/src/qwen35/gdn_single_commit.h": {
+    "public_data": 26,
+    "readiness": 1
+  },
+  "server/src/qwen35/gguf_target_loader.cpp": {
+    "cleanup": 9,
+    "public_data": 4
+  },
+  "server/src/qwen35/glue_fusions.h": {
+    "public_data": 17
+  },
+  "server/src/qwen35/graph_builders.cpp": {
+    "public_data": 2
+  },
+  "server/src/qwen35/layer_split_daemon_loop.cpp": {
+    "cleanup": 8
+  },
+  "server/src/qwen35/layer_split_daemon_loop.h": {
+    "public_data": 14
+  },
+  "server/src/qwen35/layer_split_forward.cpp": {
+    "cleanup": 3
+  },
+  "server/src/qwen35/layer_split_types.h": {
+    "public_data": 14
+  },
+  "server/src/qwen35/prefill_helpers.h": {
+    "public_data": 6
+  },
+  "server/src/qwen35/qwen35_backend.cpp": {
+    "cleanup": 51,
+    "public_data": 24
+  },
+  "server/src/qwen35/qwen35_backend.h": {
+    "public_data": 44,
+    "readiness": 5
+  },
+  "server/src/qwen35/qwen35_backend_images.cpp": {
+    "cleanup": 1
+  },
+  "server/src/qwen35/qwen35_daemon.h": {
+    "public_data": 17
+  },
+  "server/src/qwen35/qwen35_dflash_target.cpp": {
+    "cleanup": 3,
+    "public_data": 6,
+    "readiness": 1
+  },
+  "server/src/qwen35/qwen35_image_prompt.h": {
+    "public_data": 7
+  },
+  "server/src/qwen35/qwen35_image_request.h": {
+    "public_data": 7
+  },
+  "server/src/qwen35/qwen35_layer_split_adapter.cpp": {
+    "cleanup": 15,
+    "public_data": 4
+  },
+  "server/src/qwen35/qwen35_layer_split_adapter.h": {
+    "public_data": 20,
+    "readiness": 2
+  },
+  "server/src/qwen35/qwen35_layer_split_dflash_target.cpp": {
+    "public_data": 3
+  },
+  "server/src/qwen35/qwen35_roctx.h": {
+    "public_data": 8
+  },
+  "server/src/qwen35/qwen35_target_graph.cpp": {
+    "cleanup": 22,
+    "public_data": 9,
+    "readiness": 1
+  },
+  "server/src/qwen35/qwen35_target_shard_ipc.h": {
+    "public_data": 14
+  },
+  "server/src/qwen35/qwen35_target_shard_ipc_daemon.cpp": {
+    "cleanup": 20,
+    "public_data": 6
+  },
+  "server/src/qwen35/qwen35_tensor_parallel.cpp": {
+    "public_data": 4
+  },
+  "server/src/qwen35/qwen35_vision.cpp": {
+    "cleanup": 1,
+    "public_data": 27
+  },
+  "server/src/qwen35/qwen35_vision.h": {
+    "public_data": 18
+  },
+  "server/src/qwen35moe/qwen35moe_backend.cpp": {
+    "cleanup": 14
+  },
+  "server/src/qwen35moe/qwen35moe_ffn.h": {
+    "public_data": 2
+  },
+  "server/src/qwen35moe/qwen35moe_pipelined_decode.cpp": {
+    "cleanup": 12
+  },
+  "server/src/qwen35moe/qwen35moe_pipelined_decode.h": {
+    "cleanup": 4,
+    "public_data": 62
+  },
+  "server/src/qwen4exp/qwen4exp_backend.cpp": {
+    "cleanup": 40,
+    "public_data": 16
+  },
+  "server/src/qwen4exp/qwen4exp_backend.h": {
+    "public_data": 27,
+    "readiness": 3
+  },
+  "server/src/qwen4exp/qwen4exp_batch_engine.cpp": {
+    "cleanup": 36,
+    "public_data": 6
+  },
+  "server/src/qwen4exp/qwen4exp_batch_engine.h": {
+    "public_data": 50
+  },
+  "server/src/qwen4exp/qwen4exp_cache.cpp": {
+    "cleanup": 44,
+    "public_data": 13
+  },
+  "server/src/qwen4exp/qwen4exp_cache.h": {
+    "public_data": 167
+  },
+  "server/src/qwen4exp/qwen4exp_carve.h": {
+    "public_data": 6
+  },
+  "server/src/qwen4exp/qwen4exp_chunk.h": {
+    "public_data": 12
+  },
+  "server/src/qwen4exp/qwen4exp_graph.cpp": {
+    "cleanup": 17,
+    "public_data": 135
+  },
+  "server/src/qwen4exp/qwen4exp_graph.h": {
+    "public_data": 42
+  },
+  "server/src/qwen4exp/qwen4exp_hot.cpp": {
+    "public_data": 4
+  },
+  "server/src/qwen4exp/qwen4exp_hot.h": {
+    "public_data": 13
+  },
+  "server/src/qwen4exp/qwen4exp_internal.h": {
+    "public_data": 174,
+    "readiness": 1
+  },
+  "server/src/qwen4exp/qwen4exp_loader.cpp": {
+    "cleanup": 15,
+    "public_data": 18
+  },
+  "server/src/qwen4exp/qwen4exp_mtp.h": {
+    "public_data": 15
+  },
+  "server/src/qwen4exp/qwen4exp_recall.h": {
+    "public_data": 4
+  },
+  "server/src/server/adaptive_keep_ratio.h": {
+    "public_data": 5
+  },
+  "server/src/server/admit_timing.h": {
+    "public_data": 2
+  },
+  "server/src/server/chat_codec.cpp": {
+    "public_data": 18
+  },
+  "server/src/server/chat_codec.h": {
+    "public_data": 30
+  },
+  "server/src/server/chat_template.cpp": {
+    "public_data": 2
+  },
+  "server/src/server/chat_template.h": {
+    "public_data": 11
+  },
+  "server/src/server/context_prune.h": {
+    "public_data": 6
+  },
+  "server/src/server/http_server.cpp": {
+    "cleanup": 13,
+    "public_data": 65,
+    "readiness": 1
+  },
+  "server/src/server/http_server.h": {
+    "public_data": 229
+  },
+  "server/src/server/image_input.h": {
+    "public_data": 7
+  },
+  "server/src/server/json_schema_grammar.cpp": {
+    "public_data": 11
+  },
+  "server/src/server/json_schema_grammar.h": {
+    "public_data": 4
+  },
+  "server/src/server/launch_profiles.h": {
+    "public_data": 18
+  },
+  "server/src/server/model_card.h": {
+    "public_data": 30
+  },
+  "server/src/server/pflash_unified.cpp": {
+    "public_data": 4
+  },
+  "server/src/server/pflash_unified.h": {
+    "public_data": 83
+  },
+  "server/src/server/pin_friendly_prompt.h": {
+    "public_data": 14
+  },
+  "server/src/server/residency.cpp": {
+    "cleanup": 1
+  },
+  "server/src/server/response_error.h": {
+    "public_data": 3
+  },
+  "server/src/server/scheduler.cpp": {
+    "cleanup": 4,
+    "public_data": 55
+  },
+  "server/src/server/scheduler_state.h": {
+    "cleanup": 1,
+    "public_data": 8
+  },
+  "server/src/server/server_main.cpp": {
+    "public_data": 43
+  },
+  "server/src/server/server_status.h": {
+    "public_data": 18
+  },
+  "server/src/server/sse_emitter.cpp": {
+    "public_data": 2
+  },
+  "server/src/server/sse_emitter.h": {
+    "public_data": 54,
+    "readiness": 1
+  },
+  "server/src/server/swap_group.h": {
+    "public_data": 7
+  },
+  "server/src/server/tool_hint.h": {
+    "public_data": 5
+  },
+  "server/src/server/tool_memory.h": {
+    "public_data": 6
+  },
+  "server/src/server/tool_parser.cpp": {
+    "public_data": 13
+  },
+  "server/src/server/tool_parser.h": {
+    "public_data": 5
+  }
+}
