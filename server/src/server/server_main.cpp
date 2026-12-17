@@ -19,7 +19,7 @@
 #include "launch_profiles.h"
 #include "luce.h"
 #include "model_card.h"
-#include "common/backend_factory.h"
+#include "builder/backend_factory.h"
 #include "cluster/cluster_config.h"
 #include "cluster/cluster_head_backend.h"
 #include "cluster/cluster_worker_main.h"

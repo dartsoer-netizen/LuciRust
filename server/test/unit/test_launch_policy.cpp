@@ -7,7 +7,7 @@
 #include "../scoped_env.h"
 #include "placement/device_select.h"
 #include "common/chain_rollback_policy.h"
-#include "common/feature_gate.h"
+#include "builder/feature_gate.h"
 #include "server/launch_profiles.h"
 #include "common/kvflash_prefill_reselect.h"
 

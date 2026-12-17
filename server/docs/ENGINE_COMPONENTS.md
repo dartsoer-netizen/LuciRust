@@ -44,9 +44,9 @@ configs own persistent strings; they do not retain pointers into the plan.
 
 Files:
 
-- `server/src/common/backend_plan.cpp`
-- `server/src/common/backend_plan_internal.h`
-- `server/src/common/backend_factory.{h,cpp}`
+- `server/src/builder/backend_plan.cpp`
+- `server/src/builder/backend_plan_internal.h`
+- `server/src/builder/backend_factory.{h,cpp}`
 
 ### `ModelBackend`
 

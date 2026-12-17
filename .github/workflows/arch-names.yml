@@ -1,0 +1,36 @@
+name: Architecture names ratchet
+
+# common/, pflash/ and placement/ name no architecture. Per-file counts of
+# identifiers and string literals that do may only go down; see
+# .github/ci/check_arch_names.py and its baseline.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'server/src/common/**'
+      - 'server/src/pflash/**'
+      - 'server/src/placement/**'
+      - '.github/ci/check_arch_names.py'
+      - '.github/ci/arch_names_baseline.json'
+      - '.github/workflows/arch-names.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  arch-names:
+    name: Architecture names ratchet
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Check architecture names against the baseline
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/ci/check_arch_names.py --base "$BASE"

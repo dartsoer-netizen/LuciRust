@@ -1,0 +1,7 @@
+# inkling2 graph fingerprint v1 uploads: mixed/2dsd_prefill_chunk
+uploads 5 graph 0
+U0 L80 leaf_80 off=0 size=2048 fnv=c4bb7afab7935451
+U1 L94 leaf_94 off=0 size=2048 fnv=f6df4cd13a748a83
+U2 L90 leaf_90 off=0 size=16 fnv=f33df5104e75b303
+U3 L676 leaf_676 off=0 size=2048 fnv=f6df4cd13a748a83
+U4 L677 leaf_677 off=0 size=2048 fnv=f6df4cd13a748a83

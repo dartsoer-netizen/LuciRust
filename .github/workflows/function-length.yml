@@ -1,0 +1,52 @@
+name: Function length
+
+# Report only: the longest function and the counts over 200 and 100 lines in
+# the Inkling2 graph builders, for the pull request's base and head
+# (.github/ci/function_length.py). Never fails on the numbers.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'server/src/inkling2/**'
+      - '.github/ci/function_length.py'
+      - '.github/workflows/function-length.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  function-length:
+    name: Function length (report)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Report base and head
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files="server/src/inkling2/inkling2_graph.cpp server/src/inkling2/inkling2_2dsd_graph.cpp server/src/inkling2/inkling2_2dsd_draft.cpp"
+          base_dir="$RUNNER_TEMP/base"
+          base_files=""
+          for f in $files; do
+            if git cat-file -e "$BASE:$f" 2>/dev/null; then
+              mkdir -p "$base_dir/$(dirname "$f")"
+              git show "$BASE:$f" > "$base_dir/$f"
+              base_files="$base_files $base_dir/$f"
+            fi
+          done
+          {
+            echo '### Function length (longest / over 200 / over 100)'
+            echo '```'
+            echo "base $BASE"
+            if [ -n "$base_files" ]; then python3 .github/ci/function_length.py $base_files; fi
+            echo "head"
+            python3 .github/ci/function_length.py $files
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -27,7 +27,7 @@
 // or when the visible GPUs are not the profile's. Not registered in ordinary
 // CI.
 //   test_ds4_paged_exact_model target.gguf placement.json router_bias.bin [hotness.csv]
-#include "common/backend_factory.h"
+#include "builder/backend_factory.h"
 #include "common/model_backend.h"
 #include "common/paged_attention_config.h"
 #include "common/peer_access.h"
