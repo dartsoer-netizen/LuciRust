@@ -60,7 +60,7 @@ Read `server/docs/ENGINE_COMPONENTS.md` before touching serving. `ARCHITECTURE.m
 - **Placement**: `placement/`, `common/layer_split_*`, `common/moe_hybrid_*` (hot experts on the R9700, the rest on the iGPU or SSD), `common/backend_ipc.*` + `ipc/`, `cluster/`.
 - **Long context**: PFlash (`pflash/`, `server/pflash_unified.*`) and KVFlash (`common/kvflash_*`).
 - **Launch profiles**: model cards in `share/model_cards/`, read by `server/launch_profiles.h`. Profile values are defaults; CLI flags and set env vars win.
-- **ggml**: `server/deps/llama.cpp/` is vendored with local kernel patches, recorded in `VENDOR.md`. We do not modify it (see Dependencies below).
+- **ggml**: `server/deps/llama.cpp/` is vendored with local kernel patches. Follow `VENDOR.md`: public declarations in `ggml/include`, no model-specific policy in generic kernels, new ops appended at the end.
 
 ## Workflow rules
 
@@ -103,7 +103,7 @@ These apply to code written or restructured from now on; code only touched in pa
 - **Object model.** Every function is a member of the class whose state it uses. The only exceptions are `main`, the C ABI and ggml callback thunks. No out-parameters. Objects are complete after construction. Behavioural variants are strategy objects chosen at construction.
 - **Errors.** Fallible operations and factories return `std::optional<T>` (or `bool` with no result). The reason is an `Error` held by the object that did the work, read through `error()`. Factories are members of that object. No exceptions for control flow.
 - **Encapsulation.** All data members are private. No code reads or writes another class's data members; ggml struct fields are read only inside wrappers. No accessor returns a non-const reference or pointer to internal state.
-- **ggml.** Not modified. Used only inside wrapper classes. ggml handles passed between wrappers are borrowed raw pointers.
+- **ggml.** Refactor tasks do not modify ggml. Kernel and op changes are their own tasks and follow `VENDOR.md`. Outside the vendored tree, ggml is used only inside wrapper classes; ggml handles passed between wrappers are borrowed raw pointers.
 - **Ownership.** Resources are released in destructors only. No cleanup functions or lambdas (`free_*`, `release_*`, `destroy_*`, `clear_*`), no cleanup calls on error paths, no readiness flags (`built`, `valid`, `initialized`, `loaded`, `active`). Use `std::span` for arrays.
 - **Ratchets.** `.github/ci/check_model_isolation.py` (model directories each file reaches through `#include`), `.github/ci/check_arch_names.py` (architecture names in `common/`, `pflash/`, `placement/`) and `.github/ci/check_encapsulation.py` (public data members, cleanup functions and calls, readiness flags; clang AST) keep per-file counts in a baseline JSON next to them. Counts only go down; a change that lowers one lowers its baseline in the same commit.
 - **Standard checks for every PR.** All backends build; `check-cpu` is green; fingerprint fixtures and uploaded-value hashes are byte-identical unless the task says a graph changes; no ratchet goes up; the function-length metric (`.github/ci/function_length.py`) is reported; clang-tidy is clean on changed lines.
