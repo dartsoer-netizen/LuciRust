@@ -12,12 +12,14 @@
 
 #include "common/graph/chunk_plan.h"
 #include "common/graph/graph_inputs.h"
+#include "common/graph/graph_session.h"
 #include "common/graph/tensor_views.h"
 #include "common/step_graph.h"
 #include "ggml-cuda.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <memory>
 #include <span>
 #include <unordered_map>
 #include <unordered_set>
@@ -819,11 +821,10 @@ bool inkling2_2dsd_prefill_chunk(
     if (!w.twodsd.loaded || !cache.tree.active || n_tokens <= 0) return false;
     auto & tc = cache.tree;
 
-    const size_t max_nodes = 24576;
-    struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (24 << 20), nullptr, true };
-    ggml_context * c = ggml_init(gp);
-    if (!c) return false;
-    ggml_cgraph * gf = ggml_new_graph_custom(c, max_nodes, false);
+    std::unique_ptr<GraphDraft> draft = GraphDraft::create(target_backend, GraphBudget{ 24576, 24 << 20 });
+    if (!draft) return false;
+    ggml_context * c  = draft->ctx();
+    ggml_cgraph *  gf = draft->gf();
 
     ggml_tensor * inp_tok  = ggml_new_tensor_1d(c, GGML_TYPE_I32, n_tokens);
     ggml_tensor * inp_pos  = ggml_new_tensor_1d(c, GGML_TYPE_I32, n_tokens);
@@ -900,18 +901,14 @@ bool inkling2_2dsd_prefill_chunk(
         ggml_build_forward_expand(gf, final_out_norm);
     }
 
-    ggml_gallocr_t ga = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
-    if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) {
-        if (ga) ggml_gallocr_free(ga);
-        ggml_free(c);
-        return false;
-    }
+    const std::unique_ptr<GraphSession> session = GraphSession::allocate(std::move(draft), target_backend);
+    if (!session) return false;
 
     ggml_backend_tensor_set(inp_tok, tokens, 0, (size_t) n_tokens * sizeof(int32_t));
     upload_prefill_pos_meta(inp_pos, inp_meta, pos0, n_tokens);
     tail_kv.upload(tc, pos0);
 
-    const bool ok = (ggml_backend_graph_compute(target_backend, gf) == GGML_STATUS_SUCCESS);
+    const bool ok = (session->compute() == GGML_STATUS_SUCCESS);
     if (ok) {
         if (is_last_chunk && greedy_t) {
             ggml_backend_tensor_get(greedy_t, &out_greedy_tok, 0, sizeof(int32_t));
@@ -920,9 +917,6 @@ bool inkling2_2dsd_prefill_chunk(
         cache.cur_pos = pos0 + n_tokens;
         if (tail_kv.tail_n > 0) cache.dspark_ctx_pos = pos0 + n_tokens;
     }
-    ggml_gallocr_free(ga);
-    retire_cuda_graph_arena(target_backend, c, nullptr, 0);
-    ggml_free(c);
     return ok;
 }
 
@@ -959,11 +953,10 @@ bool inkling2_2dsd_prefill_wavefront(
             if (!ring.ensure(s_slot, ci.len)) { free_ring(); return false; }
             Inkling2TreeChunk & cs = ring.at(s_slot);
 
-            const size_t max_nodes = 4096;
-            struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (4 << 20), nullptr, true };
-            ggml_context * c = ggml_init(gp);
-            if (!c) { free_ring(); return false; }
-            ggml_cgraph * gf = ggml_new_graph_custom(c, max_nodes, false);
+            std::unique_ptr<GraphDraft> draft = GraphDraft::create(target_backend, GraphBudget{ 4096, 4 << 20 });
+            if (!draft) { free_ring(); return false; }
+            ggml_context * c  = draft->ctx();
+            ggml_cgraph *  gf = draft->gf();
 
             ggml_tensor * inp_tok  = ggml_new_tensor_1d(c, GGML_TYPE_I32, ci.len);
             ggml_tensor * inp_pos  = ggml_new_tensor_1d(c, GGML_TYPE_I32, ci.len);
@@ -992,19 +985,13 @@ bool inkling2_2dsd_prefill_wavefront(
                 ggml_build_forward_expand(gf, ggml_cpy(c, tap_l2, cs.tap_l2()));
             }
 
-            ggml_gallocr_t ga = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
-            if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) {
-                if (ga) ggml_gallocr_free(ga);
-                ggml_free(c);
-                free_ring();
-                return false;
-            }
+            // A failed allocation has destroyed the draft before free_ring() runs.
+            std::unique_ptr<GraphSession> session = GraphSession::allocate(std::move(draft), target_backend);
+            if (!session) { free_ring(); return false; }
             ggml_backend_tensor_set(inp_tok, tokens + ci.off, 0, (size_t) ci.len * sizeof(int32_t));
             upload_prefill_pos_meta(inp_pos, inp_meta, ci.pos, ci.len);
-            const bool ok = (ggml_backend_graph_compute(target_backend, gf) == GGML_STATUS_SUCCESS);
-            ggml_gallocr_free(ga);
-            retire_cuda_graph_arena(target_backend, c, nullptr, 0);
-            ggml_free(c);
+            const bool ok = (session->compute() == GGML_STATUS_SUCCESS);
+            session.reset(); // the graph goes before the ring, as free_ring() expects
             if (!ok) { free_ring(); return false; }
         }
 
@@ -1025,11 +1012,10 @@ bool inkling2_2dsd_prefill_wavefront(
 
         // ── Stage 2: Fused 3-Pass Loop Core (L6..17 ONCE for up to 3 chunks!) ──
         {
-            const size_t max_nodes = 16384;
-            struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (16 << 20), nullptr, true };
-            ggml_context * c = ggml_init(gp);
-            if (!c) { free_ring(); return false; }
-            ggml_cgraph * gf = ggml_new_graph_custom(c, max_nodes, false);
+            std::unique_ptr<GraphDraft> draft = GraphDraft::create(target_backend, GraphBudget{ 16384, 16 << 20 });
+            if (!draft) { free_ring(); return false; }
+            ggml_context * c  = draft->ctx();
+            ggml_cgraph *  gf = draft->gf();
 
             ggml_tensor * s_pos[3]      = {};
             ggml_tensor * s_meta[3]     = {};
@@ -1160,20 +1146,14 @@ bool inkling2_2dsd_prefill_wavefront(
                 }
             }
 
-            ggml_gallocr_t ga = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
-            if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) {
-                if (ga) ggml_gallocr_free(ga);
-                ggml_free(c);
-                free_ring();
-                return false;
-            }
+            // A failed allocation has destroyed the draft before free_ring() runs.
+            std::unique_ptr<GraphSession> session = GraphSession::allocate(std::move(draft), target_backend);
+            if (!session) { free_ring(); return false; }
             for (int si = 0; si < n_s; ++si) {
                 upload_prefill_pos_meta(s_pos[si], s_meta[si], streams[si].pos, streams[si].len);
             }
-            const bool ok = (ggml_backend_graph_compute(target_backend, gf) == GGML_STATUS_SUCCESS);
-            ggml_gallocr_free(ga);
-            retire_cuda_graph_arena(target_backend, c, nullptr, 0);
-            ggml_free(c);
+            const bool ok = (session->compute() == GGML_STATUS_SUCCESS);
+            session.reset(); // the graph goes before the ring, as free_ring() expects
             if (!ok) { free_ring(); return false; }
         }
 
@@ -1188,11 +1168,10 @@ bool inkling2_2dsd_prefill_wavefront(
             const Inkling2TreeChunk & cs2 = ring.at(sd2.ring_slot);
             const bool is_last_pass2 = (sd2.chunk_idx == M - 1);
 
-            const size_t max_nodes = 8192;
-            struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (8 << 20), nullptr, true };
-            ggml_context * c = ggml_init(gp);
-            if (!c) { free_ring(); return false; }
-            ggml_cgraph * gf = ggml_new_graph_custom(c, max_nodes, false);
+            std::unique_ptr<GraphDraft> draft = GraphDraft::create(target_backend, GraphBudget{ 8192, 8 << 20 });
+            if (!draft) { free_ring(); return false; }
+            ggml_context * c  = draft->ctx();
+            ggml_cgraph *  gf = draft->gf();
 
             ggml_tensor * c_pos  = ggml_new_tensor_1d(c, GGML_TYPE_I32, sd2.len);
             ggml_tensor * c_meta = ggml_new_tensor_1d(c, GGML_TYPE_I32, 4);
@@ -1227,26 +1206,20 @@ bool inkling2_2dsd_prefill_wavefront(
                 greedy_t = build_prefill_last_greedy(c, gf, w, final_out_norm, sd2.len);
             }
 
-            ggml_gallocr_t ga = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
-            if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) {
-                if (ga) ggml_gallocr_free(ga);
-                ggml_free(c);
-                free_ring();
-                return false;
-            }
+            // A failed allocation has destroyed the draft before free_ring() runs.
+            std::unique_ptr<GraphSession> session = GraphSession::allocate(std::move(draft), target_backend);
+            if (!session) { free_ring(); return false; }
             upload_prefill_pos_meta(c_pos, c_meta, sd2.pos, sd2.len);
             tail_kv.upload(tc, sd2.pos);
 
-            const bool ok = (ggml_backend_graph_compute(target_backend, gf) == GGML_STATUS_SUCCESS);
+            const bool ok = (session->compute() == GGML_STATUS_SUCCESS);
             if (ok) {
                 if (tail_kv.tail_n > 0) cache.dspark_ctx_pos = sd2.pos + sd2.len;
                 if (is_last_pass2 && greedy_t) {
                     ggml_backend_tensor_get(greedy_t, &out_greedy_tok, 0, sizeof(int32_t));
                 }
             }
-            ggml_gallocr_free(ga);
-            retire_cuda_graph_arena(target_backend, c, nullptr, 0);
-            ggml_free(c);
+            session.reset(); // the graph goes before the ring, as free_ring() expects
             if (!ok) { free_ring(); return false; }
         }
     }
