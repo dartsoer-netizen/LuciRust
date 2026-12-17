@@ -11661,7 +11661,7 @@ TEST_CASE(ServerUnitFixture, test_chat_golden_deepseek_round_trip) {
                 for (size_t c = 0; c < calls.size(); ++c) {
                     const auto & function = calls[c]["function"];
                     const auto arguments = nlohmann::ordered_json::parse(function["arguments"].get<std::string>());
-                    if (parsed.tool_calls[c].name != function["name"] ||
+                    if (function["name"] != parsed.tool_calls[c].name ||
                         parsed.tool_calls[c].arguments.dump() != arguments.dump()) {
                         failures += where + "call " + std::to_string(c) + " reads back as " +
                                     parsed.tool_calls[c].name + " " + parsed.tool_calls[c].arguments.dump() + "\n";
@@ -11763,7 +11763,7 @@ TEST_CASE(ServerUnitFixture, test_chat_golden_qwen38_round_trip) {
                 for (size_t c = 0; c < calls.size(); ++c) {
                     const auto & function = calls[c]["function"];
                     const auto arguments = nlohmann::ordered_json::parse(function["arguments"].get<std::string>());
-                    if (parsed.tool_calls[c].name != function["name"] || parsed.tool_calls[c].arguments != arguments ||
+                    if (function["name"] != parsed.tool_calls[c].name || parsed.tool_calls[c].arguments != arguments ||
                         parsed.tool_calls[c].arguments.dump() != arguments.dump()) {
                         failures += where + "call " + std::to_string(c) + " reads back as " +
                                     parsed.tool_calls[c].name + " " + parsed.tool_calls[c].arguments.dump() + "\n";

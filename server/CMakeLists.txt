@@ -104,8 +104,17 @@ else()
     message(FATAL_ERROR "LUCE_GPU_BACKEND must be 'cuda' or 'hip', got '${LUCE_GPU_BACKEND}'")
 endif()
 
-set(CMAKE_CXX_STANDARD 17)
+# C++20 for LuciRust's own host C++ (this directory's targets). The vendored
+# ggml (deps/llama.cpp/ggml) sets C++17 in its own directory scope and stays
+# there. CUDA and HIP sources would inherit CXX_STANDARD when CUDA_STANDARD /
+# HIP_STANDARD are unset, so the kernels are pinned to the C++17 they built
+# with before.
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CUDA_STANDARD 17)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+set(CMAKE_HIP_STANDARD 17)
+set(CMAKE_HIP_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(LUCE_COVERAGE

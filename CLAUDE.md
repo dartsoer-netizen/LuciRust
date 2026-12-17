@@ -83,7 +83,8 @@ Existing code is mostly C with classes. Do not imitate it. Code you write or res
 - **Small functions.** One job per function; few branches. Long parameter lists become a parameter struct.
 - **Inheritance only for real substitution** (e.g. `KvStore` with `CacheKv` / `TreeKv`). No base classes for code sharing.
 - **ggml C tables** (`ggml_backend_i`, `ggml_backend_buffer_i`, …) are built from methods through a template thunk, not from free functions that cast `context`.
-- **Standard:** C++17 (project-wide). Do not raise it.
+- **Standard:** C++20 for LuciRust code; vendored ggml stays C++17.
+- Use `std::span` for array arguments instead of pointer + count. Ranges, views and concepts are allowed in host code; no ranges in CUDA/HIP kernel files.
 
 ## Inkling2 refactor (`server/src/inkling2`)
 
