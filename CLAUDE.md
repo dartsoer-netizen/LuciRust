@@ -52,7 +52,7 @@ ctest --test-dir server/build -R <test> --output-on-failure          # one C++ t
 
 Read `server/docs/ENGINE_COMPONENTS.md` before touching serving. `ARCHITECTURE.md` and `DEVELOPER.md` describe an older design and are partly stale.
 
-- **Startup**: `server/server_main.cpp` parses flags, applies a launch profile, builds a `BackendPlan` (`common/backend_plan.cpp`); `common/backend_factory.cpp` picks the backend from the GGUF arch.
+- **Startup**: `server/server_main.cpp` parses flags, applies a launch profile, builds a `BackendPlan` (`builder/backend_plan.cpp`); `builder/backend_factory.cpp` picks the backend from the GGUF arch.
 - **`ModelBackend`** (`common/model_backend.h`): one per model family (`qwen35`, `qwen35moe`, `qwen4exp`, `deepseek4`, `inkling2`, `gemma4`, `laguna`, `qwen3`, `bailingmoe3`, `moss_image`), owning weights, KV caches, snapshots and generation.
 - **`LuceEngine`** (`engine/`): owns the backend and serving thread; runs the serial loop, or the batched `HttpServer::scheduler_loop` when the backend exposes a `BatchEngine` (`common/batching/`).
 - **`HttpServer`** (`server/`): sockets, SSE, API adapters, chat templates, tool parsing, tokenizer, prefix cache, scheduler.

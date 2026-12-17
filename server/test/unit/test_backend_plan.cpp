@@ -4,7 +4,7 @@
 // policy stays testable without a model file, a GPU, or backend construction.
 
 #include "CppUnitTestFramework.hpp"
-#include "common/backend_plan_internal.h"
+#include "builder/backend_plan_internal.h"
 
 #include <cmath>
 #include <string>
