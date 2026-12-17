@@ -607,6 +607,7 @@ add_library(luce_common STATIC
     src/inkling2/ops/inkling2_ops.cpp
     src/inkling2/inkling2_2dsd_draft.cpp
     src/inkling2/inkling2_2dsd_graph.cpp
+    src/inkling2/inkling2_chunk_ring.cpp
     src/inkling2/inkling2_2dsd_executor.cpp
     src/inkling2/inkling2_backend.cpp
     src/common/parallel_upload.cpp

@@ -4,6 +4,7 @@
 #include "inkling2_2dsd_graph.h"
 #include "inkling2_attn_proj.h"
 #include "inkling2_2dsd_draft.h"
+#include "inkling2_chunk_ring.h"
 #include "inkling2_graph_helpers.h"
 #include "inkling2_graph_inputs.h"
 #include "inkling2_step_ctx.h"
@@ -942,59 +943,12 @@ bool inkling2_2dsd_prefill_wavefront(
 
     auto & tc = cache.tree;
     const int kv_sz = w.n_head_kv * w.head_dim;
-    const int blk_div = std::max(1, w.attn_res_block);
-    const int max_blocks_core = (w.core_end / blk_div) + 2;
-    const int max_bank = ((w.core_end - w.core_start) / blk_div) + 2;
 
     const ChunkPlan plan(n_tokens, chunk_size, pos0);
     const int M = plan.size();
 
-    struct ChunkState {
-        ggml_context * ctx = nullptr;
-        ggml_backend_buffer_t buf = nullptr;
-        ggml_tensor * prelude_cur = nullptr;
-        ggml_tensor * core_cur    = nullptr;
-        ggml_tensor * bank_out    = nullptr;
-        ggml_tensor * tap_l2      = nullptr;
-        ggml_tensor * core_taps[3] = {};
-        std::vector<ggml_tensor *> blocks;
-        std::vector<ggml_tensor *> bank;
-        int len = 0;
-        int n_prelude_blocks = 0;
-        int n_blocks = 0;
-        int n_bank = 0;
-    };
-    ChunkState ring[3];
-
-    auto free_slot = [&](int s) {
-        if (ring[s].buf) { ggml_backend_buffer_free(ring[s].buf); ring[s].buf = nullptr; }
-        if (ring[s].ctx) { ggml_free(ring[s].ctx); ring[s].ctx = nullptr; }
-        ring[s].blocks.clear();
-        ring[s].bank.clear();
-        ring[s].len = 0;
-    };
-    auto free_ring = [&]() { for (int s = 0; s < 3; ++s) free_slot(s); };
-    auto alloc_slot = [&](int s, int len) -> bool {
-        if (ring[s].len == len && ring[s].buf) return true;
-        free_slot(s);
-        auto & cs = ring[s];
-        const size_t n_t = (size_t) (max_blocks_core + max_bank + 10);
-        struct ggml_init_params gp = { n_t * ggml_tensor_overhead() + 4096, nullptr, true };
-        cs.ctx = ggml_init(gp);
-        if (!cs.ctx) return false;
-        cs.prelude_cur = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        cs.core_cur    = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        cs.bank_out    = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        cs.tap_l2      = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        for (int ti = 0; ti < 3; ++ti) cs.core_taps[ti] = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        cs.blocks.resize(max_blocks_core, nullptr);
-        for (int b = 0; b < max_blocks_core; ++b) cs.blocks[b] = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        cs.bank.resize(max_bank, nullptr);
-        for (int b = 0; b < max_bank; ++b) cs.bank[b] = ggml_new_tensor_2d(cs.ctx, GGML_TYPE_F32, w.n_embd, len);
-        cs.buf = ggml_backend_alloc_ctx_tensors(cs.ctx, target_backend);
-        cs.len = len;
-        return cs.buf != nullptr;
-    };
+    Inkling2ChunkRing<Inkling2TreeChunk> ring(target_backend, w);
+    auto free_ring = [&]() { ring.clear(); };
 
     // Wavefront schedule: step = 0 .. M + 1
     for (int step = 0; step <= M + 1; ++step) {
@@ -1002,8 +956,8 @@ bool inkling2_2dsd_prefill_wavefront(
         if (step < M) {
             const TokenChunk ci = plan[step];
             const int s_slot = step % 3;
-            if (!alloc_slot(s_slot, ci.len)) { free_ring(); return false; }
-            auto & cs = ring[s_slot];
+            if (!ring.ensure(s_slot, ci.len)) { free_ring(); return false; }
+            Inkling2TreeChunk & cs = ring.at(s_slot);
 
             const size_t max_nodes = 4096;
             struct ggml_init_params gp = { max_nodes * ggml_tensor_overhead() + ggml_graph_overhead_custom(max_nodes, false) + (4 << 20), nullptr, true };
@@ -1029,13 +983,13 @@ bool inkling2_2dsd_prefill_wavefront(
                 cur = build_prefill_layer(step, w, tc, ip, cur, blocks, nullptr, nullptr);
             }
 
-            ggml_build_forward_expand(gf, ggml_cpy(c, cur, cs.prelude_cur));
-            cs.n_prelude_blocks = (int) blocks.size();
-            for (int b = 0; b < cs.n_prelude_blocks; ++b) {
-                ggml_build_forward_expand(gf, ggml_cpy(c, blocks[b], cs.blocks[b]));
+            ggml_build_forward_expand(gf, ggml_cpy(c, cur, cs.prelude_cur()));
+            cs.counts().n_prelude_blocks = (int) blocks.size();
+            for (int b = 0; b < cs.counts().n_prelude_blocks; ++b) {
+                ggml_build_forward_expand(gf, ggml_cpy(c, blocks[b], cs.block(b)));
             }
             if (tap_l2) {
-                ggml_build_forward_expand(gf, ggml_cpy(c, tap_l2, cs.tap_l2));
+                ggml_build_forward_expand(gf, ggml_cpy(c, tap_l2, cs.tap_l2()));
             }
 
             ggml_gallocr_t ga = ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend));
@@ -1088,7 +1042,7 @@ bool inkling2_2dsd_prefill_wavefront(
 
             for (int si = 0; si < n_s; ++si) {
                 const auto & sd = streams[si];
-                const auto & cs = ring[sd.ring_slot];
+                const Inkling2TreeChunk & cs = ring.at(sd.ring_slot);
                 s_pos[si]  = ggml_new_tensor_1d(c, GGML_TYPE_I32, sd.len);
                 s_meta[si] = ggml_new_tensor_1d(c, GGML_TYPE_I32, 4);
                 ggml_set_input(s_pos[si]);
@@ -1096,11 +1050,11 @@ bool inkling2_2dsd_prefill_wavefront(
                 s_step.push_back({ { c, gf }, { s_pos[si], /*write_pos=*/nullptr, s_meta[si] }, sd.pass,
                                    Inkling2StepMode{ sd.len } });
 
-                s_cur[si] = cs.prelude_cur;
-                for (int b = 0; b < cs.n_prelude_blocks; ++b) s_blocks[si].push_back(cs.blocks[b]);
+                s_cur[si] = cs.prelude_cur();
+                for (int b = 0; b < cs.counts().n_prelude_blocks; ++b) s_blocks[si].push_back(cs.block(b));
                 if (sd.pass > 0) {
-                    s_bank_out[si] = cs.bank_out;
-                    for (int b = 0; b < cs.n_bank; ++b) s_bank[si].push_back(cs.bank[b]);
+                    s_bank_out[si] = cs.bank_out();
+                    for (int b = 0; b < cs.counts().n_bank; ++b) s_bank[si].push_back(cs.bank(b));
                 }
             }
 
@@ -1185,22 +1139,22 @@ bool inkling2_2dsd_prefill_wavefront(
             // Persist each stream's end-of-pass state for immediate Coda (Stage 3) and next Core pass
             for (int si = 0; si < n_s; ++si) {
                 const auto & sd = streams[si];
-                auto & cs = ring[sd.ring_slot];
-                ggml_build_forward_expand(gf, ggml_cpy(c, s_cur[si], cs.core_cur));
-                cs.n_blocks = (int) s_blocks[si].size();
-                for (int b = cs.n_prelude_blocks; b < cs.n_blocks; ++b) {
-                    ggml_build_forward_expand(gf, ggml_cpy(c, s_blocks[si][b], cs.blocks[b]));
+                Inkling2TreeChunk & cs = ring.at(sd.ring_slot);
+                ggml_build_forward_expand(gf, ggml_cpy(c, s_cur[si], cs.core_cur()));
+                cs.counts().n_blocks = (int) s_blocks[si].size();
+                for (int b = cs.counts().n_prelude_blocks; b < cs.counts().n_blocks; ++b) {
+                    ggml_build_forward_expand(gf, ggml_cpy(c, s_blocks[si][b], cs.block(b)));
                 }
                 if (sd.pass < 2) {
-                    ggml_build_forward_expand(gf, ggml_cpy(c, s_cur[si], cs.bank_out));
-                    cs.n_bank = std::max(0, cs.n_blocks - cs.n_prelude_blocks - 1);
-                    for (int b = 0; b < cs.n_bank; ++b) {
-                        ggml_build_forward_expand(gf, ggml_cpy(c, s_blocks[si][cs.n_prelude_blocks + 1 + b], cs.bank[b]));
+                    ggml_build_forward_expand(gf, ggml_cpy(c, s_cur[si], cs.bank_out()));
+                    cs.counts().n_bank = std::max(0, cs.counts().n_blocks - cs.counts().n_prelude_blocks - 1);
+                    for (int b = 0; b < cs.counts().n_bank; ++b) {
+                        ggml_build_forward_expand(gf, ggml_cpy(c, s_blocks[si][cs.counts().n_prelude_blocks + 1 + b], cs.bank(b)));
                     }
                 } else {
                     for (int ti = 0; ti < 3; ++ti) {
                         if (s_core_taps[si][ti]) {
-                            ggml_build_forward_expand(gf, ggml_cpy(c, s_core_taps[si][ti], cs.core_taps[ti]));
+                            ggml_build_forward_expand(gf, ggml_cpy(c, s_core_taps[si][ti], cs.core_tap(ti)));
                         }
                     }
                 }
@@ -1231,7 +1185,7 @@ bool inkling2_2dsd_prefill_wavefront(
         }
         if (pass2_sd != nullptr) {
             const auto & sd2 = *pass2_sd;
-            const auto & cs2 = ring[sd2.ring_slot];
+            const Inkling2TreeChunk & cs2 = ring.at(sd2.ring_slot);
             const bool is_last_pass2 = (sd2.chunk_idx == M - 1);
 
             const size_t max_nodes = 8192;
@@ -1247,8 +1201,9 @@ bool inkling2_2dsd_prefill_wavefront(
             const Inkling2StepCtx step{ { c, gf }, { c_pos, /*write_pos=*/nullptr, c_meta }, 2,
                                         Inkling2StepMode{ sd2.len } };
 
-            ggml_tensor * c_cur = cs2.core_cur;
-            std::vector<ggml_tensor *> c_blocks(cs2.blocks.begin(), cs2.blocks.begin() + cs2.n_blocks);
+            ggml_tensor * c_cur = cs2.core_cur();
+            std::vector<ggml_tensor *> c_blocks;
+            for (int b = 0; b < cs2.counts().n_blocks; ++b) c_blocks.push_back(cs2.block(b));
             ggml_tensor * tap_l22 = nullptr;
 
             for (int ip = w.core_end; ip < w.n_layer_phys; ++ip) {
@@ -1260,7 +1215,7 @@ bool inkling2_2dsd_prefill_wavefront(
             }
             ggml_build_forward_expand(gf, c_cur);
 
-            ggml_tensor * taps[5] = { cs2.tap_l2, cs2.core_taps[0], cs2.core_taps[1], cs2.core_taps[2], tap_l22 };
+            ggml_tensor * taps[5] = { cs2.tap_l2(), cs2.core_tap(0), cs2.core_tap(1), cs2.core_tap(2), tap_l22 };
             TailDrafterKv tail_kv;
             tail_kv.build(c, gf, w, tc, taps, sd2.pos, sd2.len);
 
