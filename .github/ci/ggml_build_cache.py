@@ -8,7 +8,10 @@ key: a cache key that changes whenever a ggml object could change. It hashes
   every file under the ggml source tree, the exact commands ninja would run for
   the ggml targets (compiler paths with their versions, flags, defines, include
   directories), and any extra strings the caller passes (toolchain versions
-  the commands do not show, such as the Windows SDK).
+  the commands do not show, such as the Windows SDK). The GGML_COMMIT value
+  is left out: it is the repository's HEAD and reaches only ggml.c, so it
+  would change the key on every commit. On a hit ninja sees that one command
+  changed and rebuilds ggml.c alone.
 
 age-inputs: a fresh checkout and a fresh toolkit install give every source and
   header the current time, newer than the restored objects, so ninja would
@@ -26,6 +29,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -33,6 +37,8 @@ from pathlib import Path
 KEY_PREFIX = "ggml-build-v1"
 # 2000-01-01T00:00:00Z: older than any build output the cache can hold.
 OLD_MTIME = 946684800
+# -DGGML_COMMIT="<short hash>[-dirty]", quoted and escaped per platform.
+COMMIT_DEFINE = re.compile(r"(GGML_COMMIT=)\S+")
 
 
 def tree_digest(root: Path) -> str:
@@ -55,6 +61,15 @@ def ninja_commands(build: Path, targets: list[str]) -> str:
         text=True,
     )
     return out.stdout
+
+
+def without_commit(commands: str) -> str:
+    """commands with the GGML_COMMIT value replaced by a fixed placeholder."""
+    return COMMIT_DEFINE.sub(r"\1<commit>", commands)
+
+
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def cache_key(source_digest: str, commands: str, extra: list[str]) -> str:
@@ -93,10 +108,13 @@ def main(argv: list[str]) -> int:
     args = p.parse_args(argv)
 
     if args.cmd == "key":
-        key = cache_key(
-            tree_digest(args.source), ninja_commands(args.build, args.targets), args.extra
-        )
-        print(f"key={key}")
+        source = tree_digest(args.source)
+        commands = without_commit(ninja_commands(args.build, args.targets))
+        # Each part's digest, so a miss shows which part changed.
+        print(f"extra: {' '.join(args.extra)}", file=sys.stderr)
+        print(f"source digest: {source[:16]}", file=sys.stderr)
+        print(f"commands digest: {digest(commands)[:16]}", file=sys.stderr)
+        print(f"key={cache_key(source, commands, args.extra)}")
         return 0
     missing = [r for r in args.roots if not r.is_dir()]
     if missing:
