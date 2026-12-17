@@ -1064,8 +1064,9 @@ private:
     // active slots together in one batched step.
     class BatchScheduler;
     void scheduler_loop(BatchEngine & engine);
-    // Automatic concurrent prefix budget for `slots` checkpoints of `per_checkpoint` bytes.
-    size_t concurrent_prefix_budget(size_t per_checkpoint, int slots) const;
+    // Automatic concurrent prefix budget for `slots` checkpoints of `per_checkpoint` bytes,
+    // given the budgetable memory (budgetable_memory_bytes(), read by the caller).
+    size_t concurrent_prefix_budget(size_t per_checkpoint, int slots, size_t memory) const;
 
     // Non-blocking dequeue used for admission polling between decode steps.
     ServerJob * try_dequeue();
