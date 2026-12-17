@@ -177,14 +177,14 @@ For more than one user, add:
 
 On an R9700 alone, run the 27B as above. On a Ryzen AI MAX+ alone, run Flash-Next without `--profile` and DeepSeek V4 as above; DeepSeek V4.1 fits on the iGPU alone with 192 GB. [Recommended setups](server/docs/RECOMMENDED_SETUPS.md) has every single-chip launch.
 
-Inkling 2 Mini fits a 16 GB card with the mixed-quant [GSQ-RCO IQ3_S](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF) GGUF: `--profile none --target-device hip:0 --max-ctx 65536`. Measured on an RX 9070 XT (`gfx1201`, 16 GB) at `45661f8b` with ROCm 10.2, Release build with `-DGGML_HIP_GRAPHS=ON`, greedy, no drafter (`--no-draft`), 64 output tokens. "Graphs off" is the same build run with `GGML_CUDA_DISABLE_GRAPHS=1`.
+Inkling 2 Mini fits a 16 GB card with the mixed-quant [GSQ-RCO IQ3_S](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF) GGUF: `--profile none --target-device hip:0 --max-ctx 65536`. Measured on an RX 9070 XT (`gfx1201`, 16 GB) at `e26cda48` with ROCm 10.2, Release build with `-DGGML_HIP_GRAPHS=ON`, greedy, no drafter (`--no-draft`), 64 output tokens. "Graphs off" is the same build run with `GGML_CUDA_DISABLE_GRAPHS=1`.
 
 | Prompt | HIP graphs | Prefill, first long prompt | Prefill, later long prompts | Decode |
 |---|---|---|---|---|
-| 16,384 tokens | on | 2,620 tok/s | 3,056 tok/s | 80.9 tok/s |
-| 16,384 tokens | off | 2,621 tok/s | 3,044 tok/s | 75.2 tok/s |
-| 32,768 tokens | on | 2,546 tok/s | 2,870 tok/s | 76.1 tok/s |
-| 32,768 tokens | off | 2,540 tok/s | 2,610 tok/s¹ | 71.1 tok/s |
+| 16,384 tokens | on | 2,627 tok/s | 3,073 tok/s | 81.4 tok/s |
+| 16,384 tokens | off | 2,599 tok/s | 3,055 tok/s | 75.5 tok/s |
+| 32,768 tokens | on | 2,604 tok/s | 2,875 tok/s | 76.3 tok/s |
+| 32,768 tokens | off | 2,539 tok/s | 2,866 tok/s | 71.2 tok/s |
 
 The first long prompt in a process saves a prefix snapshot, so it prefills in chunks; later ones use the faster wavefront prefill.
 
@@ -194,8 +194,6 @@ Each row is one fresh server process with five requests, each prompt exactly the
 python3 scripts/bench_inkling2_mini.py --server server/build-hip/luce_server \
   --model Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --prompt-tokens 16384 --graphs on
 ```
-
-¹ Requests 2 and 3 prefilled at 2,873 and 2,869 tok/s, requests 4 and 5 at 2,359 and 2,339 tok/s, on the same prefill path; the cause was not found.
 
 With an RX 7900 XT or XTX next to the iGPU, add `gfx1100` to the build and set the devices yourself (`--target-device hip:0 --expert-device hip:1`). An NVIDIA card can split a model's layers with the iGPU through the [mixed CUDA and HIP build](server/docs/MIXED_BACKEND.md).
 
