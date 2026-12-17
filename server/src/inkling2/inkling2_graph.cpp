@@ -14,10 +14,13 @@
 #include "inkling2_graph.h"
 #include "inkling2_attn_proj.h"
 #include "inkling2_graph_helpers.h"
+#include "inkling2_graph_inputs.h"
 #include "inkling2_step_ctx.h"
 #include "ops/inkling2_ops.h"
 
 #include "common/cuda_graph_overrides.h"
+#include "common/graph/chunk_plan.h"
+#include "common/graph/graph_inputs.h"
 #include "common/graph/tensor_views.h"
 #include "common/step_graph.h"
 #include "ggml-cuda.h"
@@ -27,6 +30,7 @@
 #include <cstdio>
 #include <cstring>
 #include <optional>
+#include <span>
 #include <unordered_set>
 #include <vector>
 
@@ -620,13 +624,9 @@ Inkling2ForwardOut inkling2_forward(
     }
 
     // Upload tiny runtime inputs (tokens, positions, kv_meta)
-    std::vector<int32_t> pos(n_tokens);
-    for (int i = 0; i < n_tokens; ++i) pos[i] = pos0 + i;
-
-    int32_t meta[4] = { pos0, kv_len, 0, kv_len };
     ggml_backend_tensor_set(ws->inp_tokens, tokens, 0, (size_t) n_tokens * sizeof(int32_t));
-    ggml_backend_tensor_set(ws->inp_pos, pos.data(), 0, (size_t) n_tokens * sizeof(int32_t));
-    ggml_backend_tensor_set(ws->inp_meta, meta, 0, sizeof(meta));
+    upload_positions(ws->inp_pos, pos0, n_tokens);
+    upload_kv_meta(ws->inp_meta, pos0, kv_len);
     if (use_split_kv) {
         if (ws->inp_meta_l) {
             int32_t meta_l[4] = { pos0, kv_len, 0, std::min(kv_len, cache.remote_split_pos) };
@@ -747,13 +747,8 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
     ScopedCudaGraphOverrides disable_wavefront_graphs(/*disable_graphs=*/true);
 
     // Split [pos0, pos0 + n_tokens) into M causal chunks
-    struct ChunkInfo { int off; int len; int pos; };
-    std::vector<ChunkInfo> chunks;
-    for (int off = 0; off < n_tokens; off += chunk_size) {
-        const int len = std::min(chunk_size, n_tokens - off);
-        chunks.push_back({off, len, pos0 + off});
-    }
-    const int M = (int) chunks.size();
+    const ChunkPlan plan(n_tokens, chunk_size, pos0);
+    const int M = plan.size();
 
     // Persistent GPU state per in-flight chunk (ring of 3 slots -> only ~95 MiB total VRAM!)
     const int max_blocks_core = 4; // prelude(1) + core(2) + margin
@@ -914,27 +909,24 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
     // Wavefront schedule: step = 0 .. M + 1
     for (int step = 0; step <= M + 1; ++step) {
         // ── Stage 1: Prelude (L0..5) for chunk `step` ───────────────────
-        if (step < M && chunks[step].len == chunk_size && s1_ws[step % 3].built) {
-            const auto & ci = chunks[step];
+        if (step < M && plan.is_full(step) && s1_ws[step % 3].built) {
+            const TokenChunk ci = plan[step];
             const int s_slot = step % 3;
             if (!alloc_slot(s_slot, ci.len)) { free_ring(); return out; }
             auto & cs = ring[s_slot];
             auto & w1 = s1_ws[s_slot];
             cs.n_prelude_blocks = w1.n_prelude_blocks;
             cs.n_blocks = cs.n_prelude_blocks;
-            std::vector<int32_t> pos_v(ci.len);
-            for (int i = 0; i < ci.len; ++i) pos_v[i] = ci.pos + i;
-            int32_t meta[4] = { ci.pos, ci.pos + ci.len, 0, ci.pos + ci.len };
-            ggml_backend_tensor_set(w1.inp_tok,  tokens + ci.off, 0, (size_t) ci.len * sizeof(int32_t));
-            ggml_backend_tensor_set(w1.inp_pos,  pos_v.data(),    0, (size_t) ci.len * sizeof(int32_t));
-            ggml_backend_tensor_set(w1.inp_meta, meta,            0, sizeof(meta));
+            ggml_backend_tensor_set(w1.inp_tok, tokens + ci.off, 0, (size_t) ci.len * sizeof(int32_t));
+            upload_positions(w1.inp_pos, ci.pos, ci.len);
+            upload_kv_meta(w1.inp_meta, ci.pos, ci.pos + ci.len);
             if (ggml_backend_graph_compute(target_backend, w1.gf) != GGML_STATUS_SUCCESS) { free_ring(); return out; }
         } else if (step < M) {
-            const auto & ci = chunks[step];
+            const TokenChunk ci = plan[step];
             const int s_slot = step % 3;
             if (!alloc_slot(s_slot, ci.len)) { free_ring(); return out; }
             auto & cs = ring[s_slot];
-            const bool cache_s1 = (ci.len == chunk_size);
+            const bool cache_s1 = plan.is_full(step);
             if (!cache_s1 && step == M - 1) free_s1();
 
             const size_t max_nodes = 4096;
@@ -974,12 +966,9 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
                 free_ring();
                 return out;
             }
-            std::vector<int32_t> pos_v(ci.len);
-            for (int i = 0; i < ci.len; ++i) pos_v[i] = ci.pos + i;
-            int32_t meta[4] = { ci.pos, ci.pos + ci.len, 0, ci.pos + ci.len };
-            ggml_backend_tensor_set(inp_tok,  tokens + ci.off, 0, (size_t) ci.len * sizeof(int32_t));
-            ggml_backend_tensor_set(inp_pos,  pos_v.data(),    0, (size_t) ci.len * sizeof(int32_t));
-            ggml_backend_tensor_set(inp_meta, meta,            0, sizeof(meta));
+            ggml_backend_tensor_set(inp_tok, tokens + ci.off, 0, (size_t) ci.len * sizeof(int32_t));
+            upload_positions(inp_pos, ci.pos, ci.len);
+            upload_kv_meta(inp_meta, ci.pos, ci.pos + ci.len);
             const bool ok = (ggml_backend_graph_compute(target_backend, gf) == GGML_STATUS_SUCCESS);
             if (cache_s1 && ok) {
                 auto & w1 = s1_ws[s_slot];
@@ -1001,8 +990,9 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
         for (int pass = 2; pass >= 0; --pass) {
             const int cidx = step - pass;
             if (cidx >= 0 && cidx < M) {
-                streams.push_back({cidx, cidx % 3, pass, chunks[cidx].len, chunks[cidx].pos, T_tot});
-                T_tot += chunks[cidx].len;
+                const TokenChunk ch = plan[cidx];
+                streams.push_back({cidx, cidx % 3, pass, ch.len, ch.pos, T_tot});
+                T_tot += ch.len;
             }
         }
         const int n_s = (int) streams.size();
@@ -1012,11 +1002,8 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
         if (cache_s2 && w2.built) {
             for (int si = 0; si < n_s; ++si) {
                 const auto & sd = streams[si];
-                std::vector<int32_t> pos_v(sd.len);
-                for (int i = 0; i < sd.len; ++i) pos_v[i] = sd.pos + i;
-                int32_t meta[4] = { sd.pos, sd.pos + sd.len, 0, sd.pos + sd.len };
-                ggml_backend_tensor_set(w2.s_pos[si],  pos_v.data(), 0, (size_t) sd.len * sizeof(int32_t));
-                ggml_backend_tensor_set(w2.s_meta[si], meta,         0, sizeof(meta));
+                upload_positions(w2.s_pos[si], sd.pos, sd.len);
+                upload_kv_meta(w2.s_meta[si], sd.pos, sd.pos + sd.len);
                 if (sd.pass < 2) ring[sd.ring_slot].n_bank   = w2.n_bank[si];
                 else             ring[sd.ring_slot].n_blocks = w2.n_blocks[si];
             }
@@ -1060,10 +1047,8 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
                 }
             }
 
-            auto concat_s = [&](ggml_tensor * arr[3]) -> ggml_tensor * {
-                ggml_tensor * r = arr[0];
-                for (int si = 1; si < n_s; ++si) r = ggml_concat(c, r, arr[si], 1);
-                return r;
+            auto concat_s = [&](std::span<ggml_tensor * const, 3> arr) {
+                return concat_tokens(c, arr.first(n_s));
             };
             auto slice_s = [&](ggml_tensor * big, int si) -> ggml_tensor * {
                 if (n_s == 1) return big;
@@ -1272,11 +1257,8 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
             auto upload_s2_inputs = [&]() {
                 for (int si = 0; si < n_s; ++si) {
                     const auto & sd = streams[si];
-                    std::vector<int32_t> pos_v(sd.len);
-                    for (int i = 0; i < sd.len; ++i) pos_v[i] = sd.pos + i;
-                    int32_t meta[4] = { sd.pos, sd.pos + sd.len, 0, sd.pos + sd.len };
-                    ggml_backend_tensor_set(s_pos[si],  pos_v.data(), 0, (size_t) sd.len * sizeof(int32_t));
-                    ggml_backend_tensor_set(s_meta[si], meta,         0, sizeof(meta));
+                    upload_positions(s_pos[si], sd.pos, sd.len);
+                    upload_kv_meta(s_meta[si], sd.pos, sd.pos + sd.len);
                 }
             };
             auto save_w2 = [&]() {
@@ -1340,14 +1322,11 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
         }
 
         // ── Stage 3: Coda (L18..23) + Output Norm + DSpark taps (+ LM head on last chunk) ──
-        if (step >= 2 && step - 2 < M - 1 && chunks[step - 2].len == chunk_size && s3_ws[(step - 2) % 3].built) {
-            const auto & ci = chunks[step - 2];
+        if (step >= 2 && step - 2 < M - 1 && plan.is_full(step - 2) && s3_ws[(step - 2) % 3].built) {
+            const TokenChunk ci = plan[step - 2];
             auto & w3 = s3_ws[(step - 2) % 3];
-            std::vector<int32_t> pos_v(ci.len);
-            for (int i = 0; i < ci.len; ++i) pos_v[i] = ci.pos + i;
-            int32_t meta[4] = { ci.pos, ci.pos + ci.len, 0, ci.pos + ci.len };
-            ggml_backend_tensor_set(w3.inp_pos,  pos_v.data(), 0, (size_t) ci.len * sizeof(int32_t));
-            ggml_backend_tensor_set(w3.inp_meta, meta,         0, sizeof(meta));
+            upload_positions(w3.inp_pos, ci.pos, ci.len);
+            upload_kv_meta(w3.inp_meta, ci.pos, ci.pos + ci.len);
             bool ok = (ggml_backend_graph_compute(target_backend, w3.gf) == GGML_STATUS_SUCCESS);
             if (ok && can_capture && w3.taps_out) {
                 ok = dspark_commit_taps_impl(target_backend, w, cache, w3.taps_out, ci.pos, ci.len, &ct_ws);
@@ -1356,11 +1335,11 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
             cache.cur_pos = ci.pos + ci.len;
         } else if (step >= 2) {
             const int cidx = step - 2;
-            const auto & ci = chunks[cidx];
+            const TokenChunk ci = plan[cidx];
             const int s_slot = cidx % 3;
             auto & cs = ring[s_slot];
             const bool is_last = (cidx == M - 1);
-            const bool cache_s3 = (!is_last && ci.len == chunk_size);
+            const bool cache_s3 = (!is_last && plan.is_full(cidx));
             if (is_last) { free_s1(); free_s2(); free_s3(); }
 
             const size_t max_nodes = 4096;
@@ -1414,15 +1393,12 @@ Inkling2ForwardOut inkling2_prefill_wavefront(
 
             ggml_gallocr_t ga = arena->adopt_alloc(ggml_gallocr_new(ggml_backend_get_default_buffer_type(target_backend)));
             if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) { arena.reset(); free_ring(); return out; }
-            std::vector<int32_t> pos_v(ci.len);
-            for (int i = 0; i < ci.len; ++i) pos_v[i] = ci.pos + i;
-            int32_t meta[4] = { ci.pos, ci.pos + ci.len, 0, ci.pos + ci.len };
-            ggml_backend_tensor_set(inp_pos,  pos_v.data(), 0, (size_t) ci.len * sizeof(int32_t));
-            ggml_backend_tensor_set(inp_meta, meta,         0, sizeof(meta));
+            upload_positions(inp_pos, ci.pos, ci.len);
+            upload_kv_meta(inp_meta, ci.pos, ci.pos + ci.len);
             bool ok = (ggml_backend_graph_compute(target_backend, gf) == GGML_STATUS_SUCCESS);
             if (ok && can_capture && taps_out) {
                 ok = dspark_commit_taps_impl(target_backend, w, cache, taps_out, ci.pos, ci.len,
-                                             (ci.len == chunk_size) ? &ct_ws : nullptr);
+                                             plan.is_full(cidx) ? &ct_ws : nullptr);
             }
             if (ok && is_last) {
                 out.greedy.resize(1);
@@ -1584,9 +1560,7 @@ static bool dspark_commit_taps_impl(
         src_slice.data = taps_dev->data;
         ggml_backend_tensor_copy_async(target_backend, target_backend, &src_slice, t_in);
     }
-    std::vector<int32_t> pos(retained);
-    for (int i = 0; i < retained; ++i) pos[i] = pos0 + i;
-    ggml_backend_tensor_set(t_pos, pos.data(), 0, (size_t) retained * sizeof(int32_t));
+    upload_positions(t_pos, pos0, retained);
 
     bool ok = false;
     if (slot && !ext_slot) {
@@ -1776,10 +1750,8 @@ bool inkling2_dspark_draft(
     }
 
     // Set tiny runtime inputs ONLY: anchor token (4B) + block positions (32B)! Masks are built on-device!
-    int32_t pos[8];
-    for (int i = 0; i < B; ++i) pos[i] = anchor_pos + i;
     ggml_backend_tensor_set(ws.draft_anchor, &anchor_token, 0, sizeof(anchor_token));
-    ggml_backend_tensor_set(ws.draft_pos, pos, 0, sizeof(pos));
+    upload_positions(ws.draft_pos, anchor_pos, B);
 
     if (ggml_backend_graph_compute(target_backend, ws.gf_draft) != GGML_STATUS_SUCCESS) {
         return false;

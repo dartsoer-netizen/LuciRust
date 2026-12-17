@@ -5,14 +5,19 @@
 #include "inkling2_attn_proj.h"
 #include "inkling2_2dsd_draft.h"
 #include "inkling2_graph_helpers.h"
+#include "inkling2_graph_inputs.h"
 #include "inkling2_step_ctx.h"
 #include "ops/inkling2_ops.h"
 
+#include "common/graph/chunk_plan.h"
+#include "common/graph/graph_inputs.h"
+#include "common/graph/tensor_views.h"
 #include "common/step_graph.h"
 #include "ggml-cuda.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <span>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -252,11 +257,8 @@ static ggml_tensor * build_prefill_layer(
 }
 
 static void upload_prefill_pos_meta(ggml_tensor * inp_pos, ggml_tensor * inp_meta, int pos0, int len) {
-    std::vector<int32_t> pos_v(len);
-    for (int i = 0; i < len; ++i) pos_v[i] = pos0 + i;
-    int32_t meta[4] = { pos0, pos0 + len, 0, pos0 + len };
-    ggml_backend_tensor_set(inp_pos,  pos_v.data(), 0, (size_t) len * sizeof(int32_t));
-    ggml_backend_tensor_set(inp_meta, meta,         0, sizeof(meta));
+    upload_positions(inp_pos, pos0, len);
+    upload_kv_meta(inp_meta, pos0, pos0 + len);
 }
 
 struct TailDrafterKv {
@@ -287,13 +289,8 @@ struct TailDrafterKv {
 
     void upload(const Inkling2TreeCache & tc, int chunk_pos) const {
         if (tail_n <= 0) return;
-        std::vector<int32_t> dr_pos(tail_n), dr_wpos(tail_n);
-        for (int i = 0; i < tail_n; ++i) {
-            dr_pos[i]  = chunk_pos + tail_beg + i;
-            dr_wpos[i] = (chunk_pos + tail_beg - tc.draft_pref_start) + i;
-        }
-        ggml_backend_tensor_set(inp_pos,  dr_pos.data(),  0, (size_t) tail_n * sizeof(int32_t));
-        ggml_backend_tensor_set(inp_wpos, dr_wpos.data(), 0, (size_t) tail_n * sizeof(int32_t));
+        upload_positions(inp_pos,  chunk_pos + tail_beg, tail_n);
+        upload_positions(inp_wpos, chunk_pos + tail_beg - tc.draft_pref_start, tail_n);
     }
 };
 
@@ -949,13 +946,8 @@ bool inkling2_2dsd_prefill_wavefront(
     const int max_blocks_core = (w.core_end / blk_div) + 2;
     const int max_bank = ((w.core_end - w.core_start) / blk_div) + 2;
 
-    struct ChunkInfo { int off; int len; int pos; };
-    std::vector<ChunkInfo> chunks;
-    for (int off = 0; off < n_tokens; off += chunk_size) {
-        const int len = std::min(chunk_size, n_tokens - off);
-        chunks.push_back({ off, len, pos0 + off });
-    }
-    const int M = (int) chunks.size();
+    const ChunkPlan plan(n_tokens, chunk_size, pos0);
+    const int M = plan.size();
 
     struct ChunkState {
         ggml_context * ctx = nullptr;
@@ -1008,7 +1000,7 @@ bool inkling2_2dsd_prefill_wavefront(
     for (int step = 0; step <= M + 1; ++step) {
         // ── Stage 1: Prelude (L0..5, plane 0) for chunk `step` ──────────
         if (step < M) {
-            const auto & ci = chunks[step];
+            const TokenChunk ci = plan[step];
             const int s_slot = step % 3;
             if (!alloc_slot(s_slot, ci.len)) { free_ring(); return false; }
             auto & cs = ring[s_slot];
@@ -1069,8 +1061,9 @@ bool inkling2_2dsd_prefill_wavefront(
         for (int pass = 2; pass >= 0; --pass) {
             const int cidx = step - pass;
             if (cidx >= 0 && cidx < M) {
-                streams.push_back({ cidx, cidx % 3, pass, chunks[cidx].len, chunks[cidx].pos, T_tot });
-                T_tot += chunks[cidx].len;
+                const TokenChunk ch = plan[cidx];
+                streams.push_back({ cidx, cidx % 3, pass, ch.len, ch.pos, T_tot });
+                T_tot += ch.len;
             }
         }
         if (streams.empty()) continue;
@@ -1111,10 +1104,8 @@ bool inkling2_2dsd_prefill_wavefront(
                 }
             }
 
-            auto concat_s = [&](ggml_tensor * arr[3]) -> ggml_tensor * {
-                ggml_tensor * r = arr[0];
-                for (int si = 1; si < n_s; ++si) r = ggml_concat(c, r, arr[si], 1);
-                return r;
+            auto concat_s = [&](std::span<ggml_tensor * const, 3> arr) {
+                return concat_tokens(c, arr.first(n_s));
             };
             auto slice_s = [&](ggml_tensor * big, int si) -> ggml_tensor * {
                 if (!big || n_s == 1) return big;
