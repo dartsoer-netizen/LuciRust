@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Uploads of Inkling2-specific runtime graph inputs.
+// Uploads of Inkling2-specific runtime graph inputs: the attention meta that
+// ggml_inkling2_attn_rel reads.
 
 #pragma once
 
