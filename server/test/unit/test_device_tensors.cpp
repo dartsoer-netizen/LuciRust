@@ -12,6 +12,7 @@
 #include "ggml-cpu.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -86,7 +87,8 @@ TEST_CASE(DeviceTensorsFixture, data_distinct_disjoint_and_inside_buffer) {
 
 TEST_CASE(DeviceTensorsFixture, tensors_hold_data) {
     ggml_backend_ptr backend(ggml_backend_cpu_init());
-    std::unique_ptr<DeviceTensors> dt = DeviceTensors::create(backend.get(), {{GGML_TYPE_F32, 4, 2}, {GGML_TYPE_F32, 4, 2}});
+    const std::array<DeviceTensorSpec, 2> specs = {{{GGML_TYPE_F32, 4, 2}, {GGML_TYPE_F32, 4, 2}}};
+    std::unique_ptr<DeviceTensors> dt = DeviceTensors::create(backend.get(), specs);
     REQUIRE_NOT_NULL(dt.get());
     const std::vector<float> a = {1, 2, 3, 4, 5, 6, 7, 8};
     const std::vector<float> b = {-1, -2, -3, -4, -5, -6, -7, -8};
@@ -101,5 +103,6 @@ TEST_CASE(DeviceTensorsFixture, tensors_hold_data) {
 
 TEST_CASE(DeviceTensorsFixture, empty_specs_give_null) {
     ggml_backend_ptr backend(ggml_backend_cpu_init());
-    CHECK_NULL(DeviceTensors::create(backend.get(), {}).get());
+    const std::vector<DeviceTensorSpec> none;
+    CHECK_NULL(DeviceTensors::create(backend.get(), none).get());
 }

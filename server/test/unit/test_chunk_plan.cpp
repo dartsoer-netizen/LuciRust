@@ -43,7 +43,7 @@ bool matches_reference(int n_tokens, int chunk_size, int pos0) {
         if (plan.is_full(i) != (ref[(size_t) i].len == chunk_size)) return false;
     }
     size_t k = 0;
-    for (const TokenChunk & c : plan) {
+    for (const TokenChunk & c : plan.chunks()) {
         if (k >= ref.size() || !same(c, ref[k])) return false;
         ++k;
     }
@@ -86,7 +86,7 @@ TEST_CASE(ChunkPlanFixture, fewer_tokens_than_chunk) {
 TEST_CASE(ChunkPlanFixture, no_tokens) {
     const ChunkPlan plan(0, 4, 7);
     CHECK_EQUAL(plan.size(), 0);
-    CHECK_TRUE(plan.begin() == plan.end());
+    CHECK_TRUE(plan.chunks().empty());
     CHECK_TRUE(matches_reference(0, 4, 7));
 }
 

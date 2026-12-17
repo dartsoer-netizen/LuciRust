@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace luce::common {
@@ -39,7 +40,7 @@ public:
     // created. backend is borrowed for the call; the caller keeps it alive
     // for the object's lifetime.
     static std::unique_ptr<DeviceTensors> create(ggml_backend_t backend,
-                                                 const std::vector<DeviceTensorSpec> & specs);
+                                                 std::span<const DeviceTensorSpec> specs);
 
     // Reachable only through create(). Takes ownership of ctx and buf; tensors
     // are ctx's, in spec order, allocated in buf.

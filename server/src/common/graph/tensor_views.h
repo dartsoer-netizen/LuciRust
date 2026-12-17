@@ -9,7 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <vector>
+#include <span>
 
 namespace luce::common {
 
@@ -29,11 +29,11 @@ inline ggml_tensor * token_view(ggml_context * c, ggml_tensor * t, int tok_off, 
 // fold concat(concat(parts[0], parts[1]), parts[2]) ... adds size() - 1 nodes
 // in order. The parts and the result are borrowed: c owns the nodes it builds,
 // the caller owns c and the parts.
-inline ggml_tensor * concat_tokens(ggml_context * c, const std::vector<ggml_tensor *> & parts) {
+inline ggml_tensor * concat_tokens(ggml_context * c, std::span<ggml_tensor * const> parts) {
     GGML_ASSERT(!parts.empty());
-    for (ggml_tensor * p : parts) GGML_ASSERT(p != nullptr);
+    for (const ggml_tensor * p : parts) GGML_ASSERT(p != nullptr);
     ggml_tensor * acc = parts[0];
-    for (size_t i = 1; i < parts.size(); ++i) acc = ggml_concat(c, acc, parts[i], 1);
+    for (ggml_tensor * p : parts.subspan(1)) acc = ggml_concat(c, acc, p, 1);
     return acc;
 }
 

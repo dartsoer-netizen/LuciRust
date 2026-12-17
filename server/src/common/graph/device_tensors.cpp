@@ -21,7 +21,7 @@ ggml_context_ptr new_metadata_ctx(size_t n_tensors) {
 } // namespace
 
 std::unique_ptr<DeviceTensors> DeviceTensors::create(ggml_backend_t backend,
-                                                     const std::vector<DeviceTensorSpec> & specs) {
+                                                     std::span<const DeviceTensorSpec> specs) {
     if (specs.empty()) return nullptr;
     ggml_context_ptr ctx = new_metadata_ctx(specs.size());
     if (!ctx) return nullptr;

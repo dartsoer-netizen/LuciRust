@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <numeric>
 #include <vector>
 
 namespace luce::common {
@@ -22,7 +23,7 @@ inline void upload_positions(ggml_tensor * t, int32_t pos0, int n) {
     GGML_ASSERT(t->type == GGML_TYPE_I32);
     GGML_ASSERT(n >= 0 && n <= ggml_nelements(t));
     std::vector<int32_t> pos((size_t) n);
-    for (int i = 0; i < n; ++i) pos[(size_t) i] = pos0 + i;
+    std::iota(pos.begin(), pos.end(), pos0);
     ggml_backend_tensor_set(t, pos.data(), 0, (size_t) n * sizeof(int32_t));
 }
 
