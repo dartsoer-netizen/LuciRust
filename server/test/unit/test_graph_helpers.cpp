@@ -79,7 +79,7 @@ void tok_view(ggml_context * c) {
 }
 
 // The fold concat_tokens must match: concat_s in inkling2_graph.cpp before 6b.
-ggml_tensor * reference_concat(ggml_context * c, std::span<ggml_tensor * const> arr) {
+ggml_tensor * reference_concat(ggml_context * c, std::span<ggml_tensor * const, 3> arr) {
     ggml_tensor * r = arr[0];
     for (size_t si = 1; si < arr.size(); ++si) r = ggml_concat(c, r, arr[si], 1);
     return r;
@@ -99,10 +99,10 @@ void concat(ggml_context * c) {
     };
 
     const size_t used = ggml_used_mem(c);
-    check(concat_tokens(c, std::span(p).first(1)) == p[0], "concat_tokens of one part is the part itself");
+    check(concat_tokens(c, std::span{p}.first<1>()) == p[0], "concat_tokens of one part is the part itself");
     check(ggml_used_mem(c) == used, "concat_tokens of one part adds no node");
 
-    ggml_tensor * two = concat_tokens(c, std::span(p).first(2));
+    ggml_tensor * two = concat_tokens(c, std::span{p}.first<2>());
     check(two->op == GGML_OP_CONCAT && op_i32(two, 0) == 1, "two parts: one concat on dim 1");
     check(two->src[0] == p[0] && two->src[1] == p[1], "two parts: concat(p0, p1)");
     check(two->ne[0] == 8 && two->ne[1] == 5 && two->type == GGML_TYPE_F32, "two parts: [8, 2 + 3]");

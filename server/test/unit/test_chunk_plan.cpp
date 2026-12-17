@@ -43,7 +43,7 @@ bool matches_reference(int n_tokens, int chunk_size, int pos0) {
         if (plan.is_full(i) != (ref[(size_t) i].len == chunk_size)) return false;
     }
     size_t k = 0;
-    for (const TokenChunk & c : plan.chunks()) {
+    for (const TokenChunk c : plan.chunks()) {
         if (k >= ref.size() || !same(c, ref[k])) return false;
         ++k;
     }
@@ -108,4 +108,17 @@ TEST_CASE(ChunkPlanFixture, sweep_against_reference) {
             }
         }
     }
+}
+
+TEST_CASE(ChunkPlanFixture, view_outlives_plan) {
+    // The plan is a temporary that ends with the full expression; the view keeps its own copy.
+    const auto view = ChunkPlan(10, 4, 100).chunks();
+    const std::vector<TokenChunk> ref = reference_chunks(10, 4, 100);
+    size_t k = 0;
+    for (const TokenChunk c : view) {
+        REQUIRE_TRUE(k < ref.size());
+        CHECK_TRUE(same(c, ref[k]));
+        ++k;
+    }
+    CHECK_EQUAL(k, ref.size());
 }
