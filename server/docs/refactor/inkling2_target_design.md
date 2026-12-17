@@ -1211,7 +1211,7 @@ Plain values with private fields and const accessors. They carry no tensors, and
 | `MoeShape` | expert count, experts used, expert FFN width, routing scale |
 | `ModelDims` | embedding width, layer count, dense FFN width, output norm eps |
 
-The loader builds them from GGUF metadata. Eps is read from GGUF (`attention.layer_norm_rms_epsilon` and its peers), never from a constant. Today the default is a constant in the struct, and the GGUF read falls back to it: [inkling2/inkling2_internal.h:351](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_internal.h#L351), [inkling2/inkling2_loader.cpp:455](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_loader.cpp#L455). A missing key becomes a load error.
+The loader builds them from GGUF metadata. Eps is read from GGUF (`attention.layer_norm_rms_epsilon` and its peers), never from a constant. Today the default is a constant in the struct, and the GGUF read falls back to it: [inkling2/inkling2_internal.h:351](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_internal.h#L351), [inkling2/inkling2_loader.cpp:455](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_loader.cpp#L455). Decision for the loader step (weights and loader, after the state and backend steps), not taken now: a missing eps key becomes a load error. Before taking it, that step checks that every GGUF in use carries the eps keys.
 
 ### 8.2 Weight views in `common/blocks`
 
@@ -1219,7 +1219,8 @@ The loader builds them from GGUF metadata. Eps is read from GGUF (`attention.lay
 
 - A view is a value. It holds borrowed `ggml_tensor *` handles, whose lifetime is the loader's buffers, and exposes them only through const accessors.
 - The model's layer class returns views by value (`Inkling2Layer::attention()` → `AttentionProjections`). The view is the only way a block sees a weight.
-- A view states which of its tensors may be absent (`bias()`, a fused stack). Its constructor checks shapes against the values in §8.1.
+- Whether a tensor is present is a strategy fixed at construction: a namespace-scope `enum class` such as `RouterBias::None` / `RouterBias::Additive`, not a nullable accessor. A view never returns a null handle.
+- A view's constructor checks shapes against the values in §8.1.
 
 ### 8.3 Blocks
 
