@@ -15,6 +15,7 @@ add_library(luci_inkling2 STATIC
     kernel_limits.cpp
     kv_storage.cpp
     layer.cpp
+    loaded_model.cpp
     loader.cpp
     loop_controllers.cpp
     loop_schedule.cpp
