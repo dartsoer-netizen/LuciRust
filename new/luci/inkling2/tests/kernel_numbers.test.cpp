@@ -10,10 +10,16 @@ int main() {
     using luci::inkling2::ops::Kernel;
     const std::pair<Kernel, ggml_inkling2_subop> kernels[] = {
         {Kernel::attn_res_mix, GGML_INKLING2_ATTN_RES_MIX},
+        {Kernel::controller_norm, GGML_INKLING2_LOOP_CTRL_PRE},
+        {Kernel::controller_apply, GGML_INKLING2_LOOP_CTRL_POST},
         {Kernel::sconv, GGML_INKLING2_SCONV},
         {Kernel::attn_rel, GGML_INKLING2_ATTN_REL},
         {Kernel::situ, GGML_INKLING2_SITU},
+        {Kernel::top_ids, GGML_INKLING2_SIGMOID_TOPK_IDS},
+        {Kernel::top_weights, GGML_INKLING2_SIGMOID_TOPK_WTS},
         {Kernel::softcap_slice, GGML_INKLING2_SOFTCAP_SLICE},
+        {Kernel::masked_sum, GGML_INKLING2_MOE_MASKED_SUM},
+        {Kernel::top_candidates, GGML_INKLING2_EXACT_GPU_TOP_CANDS},
         {Kernel::sconv_kv_write, GGML_INKLING2_SCONV_KV_WRITE},
         {Kernel::router_q8_topk, GGML_INKLING2_FUSED_ROUTER_Q8_TOPK},
         {Kernel::controller_down, GGML_INKLING2_FUSED_LOOP_CTRL_PRE_DOWN},

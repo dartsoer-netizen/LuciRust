@@ -27,8 +27,6 @@ public:
           attention_(std::move(attention)),
           experts_(std::move(experts)) {}
 
-    // Whether the kernels built so far take its weights.
-    bool decodes() const { return attention_.decodes() && experts_.decodes(); }
     // A visit of the first pass.
     void run(TargetStep & step, Stream & stream, const LinearState & state) const;
     // A core visit of a later pass, with the messages of the pass before.

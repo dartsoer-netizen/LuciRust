@@ -26,6 +26,10 @@ public:
     ComputeGraph graph(std::size_t capacity) const;
     // `tensor` as a handle whose operations make their nodes here.
     Tensor adopt(const Tensor & tensor) const { return tensor.in(context_.get()); }
+    // A tensor here with the memory of `result`, see Tensor::borrowed_into.
+    Result<Tensor> borrow(const Tensor & result) const {
+        return result.borrowed_into(context_.get());
+    }
     // One buffer on `backend`, which a Device lends, for every tensor here.
     Result<Buffer> allocate_on(ggml_backend * backend) const;
 

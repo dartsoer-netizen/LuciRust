@@ -50,6 +50,22 @@ QueryProjection QueriesJoined::project(TargetStep & step, const Tensor & x) cons
     return Rows(step.use(queries_).mul_mat(x)).queries(step.config());
 }
 
+QueryProjection SeparateQueries::project(TargetStep & step, const Tensor & x) const {
+    const Tensor q = step.use(q_).mul_mat(x);
+    const Tensor gate = step.use(gate_).mul_mat(x);
+    const Tensor relative = step.use(relative_).mul_mat(x);
+    const Tensor sink = step.use(sink_).mul_mat(x);
+    return QueryProjection(q, gate, relative, sink);
+}
+
+TappedKeys SeparateTaps::project(TargetStep & step, const AttentionInput & input) const {
+    const Tensor k = step.use(k_).mul_mat(input.k());
+    const Tensor v = step.use(v_).mul_mat(input.v());
+    const Tensor k_taps = step.use(k_taps_).mul_mat(input.k());
+    const Tensor v_taps = step.use(v_taps_).mul_mat(input.v());
+    return TappedKeys(k, v, k_taps, v_taps);
+}
+
 PlainKeys SlidingKeys::project(TargetStep & step, const AttentionInput & input) const {
     return PlainKeys(step.use(k_).mul_mat(input.k()), step.use(v_).mul_mat(input.v()));
 }

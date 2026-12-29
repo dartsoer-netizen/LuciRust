@@ -9,6 +9,7 @@
 #include <luci/inkling2/expert_bank.h>
 #include <luci/inkling2/layer_place.h>
 #include <luci/inkling2/loop_controllers.h>
+#include <luci/inkling2/ops/experts.h>
 
 #include <optional>
 #include <vector>
@@ -19,27 +20,48 @@ namespace luci::inkling2 {
 // controller of the loop and the experts.
 class Experts {
 public:
+    // The ids and weights [used, T] of the chosen experts of each token.
+    class Routing {
+    public:
+        Routing(const Tensor & ids, const Tensor & weights) : ids_(ids), weights_(weights) {}
+        Tensor ids() const { return ids_; }
+        Tensor weights() const { return weights_; }
+
+    private:
+        Tensor ids_;
+        Tensor weights_;
+    };
+
+    // How the outputs of the experts are summed.
+    enum class SumKernel {
+        // One kernel with the FFN convolution and the residual.
+        with_convolution,
+        // The kernel of this model that reads which experts were chosen.
+        masked,
+        // The plain weighted sum, after the separate router.
+        plain,
+    };
+
     // What the chosen experts gave, before the sum. Layer completes it: the sum,
-    // the convolution and the residual are one kernel.
+    // the convolution and the residual can be one kernel.
     class Unsummed {
     public:
-        Unsummed(const Tensor & outputs, const Tensor & weights, const Tensor & ids,
-                 const Tensor & convolution)
-            : outputs_(outputs), weights_(weights), ids_(ids), convolution_(convolution) {}
+        Unsummed(const Tensor & outputs, const Routing & routing, const Tensor & convolution,
+                 SumKernel sum)
+            : outputs_(outputs), routing_(routing), convolution_(convolution), sum_(sum) {}
         Tensor outputs() const { return outputs_; }
-        Tensor weights() const { return weights_; }
-        Tensor ids() const { return ids_; }
+        Tensor weights() const { return routing_.weights(); }
+        Tensor ids() const { return routing_.ids(); }
         Tensor convolution() const { return convolution_; }  // the static taps
+        SumKernel sum() const { return sum_; }
 
     private:
         Tensor outputs_;
-        Tensor weights_;
-        Tensor ids_;
+        Routing routing_;
         Tensor convolution_;
+        SumKernel sum_;
     };
 
-    // Whether the kernels built so far take these weights: a q8_0 router.
-    bool decodes() const;
     // The FFN input of a pass with loop messages, [H, T].
     Tensor steer(TargetStep & step, const Tensor & x, const Tensor & message,
                  const StoredTensor & norm) const;
@@ -61,8 +83,18 @@ private:
     static CoreControllers chosen_controllers(const LayerPlace & place,
                                               const TensorSet & weights);
 
+    // Whether the fused router takes the router matrix.
+    enum class RouterMatrix { fusable, separate_only };
+
+    Routing route_fused(TargetStep & step, const Tensor & x) const;
+    Routing route_separately(TargetStep & step, const Tensor & x) const;
+    ops::RouterBias bias() const;
+    // The router bias as a source, or none.
+    std::vector<Tensor> bias_sources(TargetStep & step) const;
+
     TensorSet weights_;
     StoredTensor router_;  // ffn_gate_inp_q8, or the matrix it cannot replace
+    RouterMatrix router_matrix_;
     std::optional<StoredTensor> router_bias_;
     StoredTensor post_convolution_;
     CoreControllers controllers_;

@@ -214,6 +214,68 @@ public:
         check_.that(recording.uploads().find("\nU1 L0 leaf_0 ") != std::string::npos);
     }
 
+    // Two experts of width 4 for each of two tokens.
+    void sums_rows_by_their_weights() {
+        luci::Graph graph(kCapacity);
+        const luci::Tensor rows = graph.input(luci::Shape(4, 2, 2));
+        const luci::Tensor weights = graph.input(luci::Shape(2, 2));
+        const luci::Tensor sum = rows.weighted_sum(weights);
+        graph.result(sum);
+        auto compiled = backend_.compile(std::move(graph));
+        check_.that(static_cast<bool>(compiled));
+        if (!compiled) {
+            return;
+        }
+        const std::array<float, 16> row_values{1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4};
+        const std::array<float, 4> weight_values{1, 10, 100, 1000};
+        const std::array feeds{luci::Feed(rows, row_values), luci::Feed(weights, weight_values)};
+        // 1 * 1 + 2 * 10, then 3 * 100 + 4 * 1000.
+        constexpr float first = 21;
+        constexpr float second = 4300;
+        for (int run = 0; run < kRuns; ++run) {
+            check_.that(gives(compiled->compute(feeds, std::array{sum}),
+                floats({first, first, first, first, second, second, second, second})));
+        }
+    }
+
+    // A second graph reads a result of the first where it is.
+    void borrows_a_result_of_another_graph() {
+        luci::Graph first(kCapacity);
+        const luci::Tensor in = first.input(luci::Shape(2));
+        const luci::Tensor doubled = in.add(in);
+        const luci::Tensor unkept = in.add(doubled);
+        first.result(doubled);
+        first.expand(unkept);
+        luci::Graph second(kCapacity);
+        check_.that(!second.borrow(doubled));  // no memory yet
+        auto writer = backend_.compile(std::move(first));
+        check_.that(static_cast<bool>(writer));
+        if (!writer) {
+            return;
+        }
+        check_.that(!second.borrow(unkept));
+        const auto borrowed = second.borrow(doubled);
+        check_.that(static_cast<bool>(borrowed));
+        if (!borrowed) {
+            return;
+        }
+        const luci::Tensor quadrupled = borrowed->add(*borrowed);
+        second.result(quadrupled);
+        auto reader = backend_.compile(std::move(second));
+        check_.that(static_cast<bool>(reader));
+        if (!reader) {
+            return;
+        }
+        for (int run = 0; run < kRuns; ++run) {
+            const float r = static_cast<float>(run);
+            const std::array<float, 2> values{r, 1};
+            const std::array feeds{luci::Feed(in, values)};
+            check_.that(static_cast<bool>(writer->compute(feeds, {})));
+            check_.that(gives(reader->compute({}, std::array{quadrupled}),
+                floats({4 * r, 4})));
+        }
+    }
+
     int exit_code() const { return check_.exit_code(); }
 
 private:
@@ -266,6 +328,7 @@ private:
     }
 
     static constexpr int kRuns = 8;
+    static constexpr std::size_t kCapacity = 8;
 
     luci::Backend & backend_;  // owned by main
     luci::testing::Check check_;
@@ -288,5 +351,7 @@ int main(int argc, char ** argv) {
     test.keeps_inputs_and_results_until_they_are_read();
     test.computes_graphs_without_own_memory();
     test.records_what_runs();
+    test.sums_rows_by_their_weights();
+    test.borrows_a_result_of_another_graph();
     return test.exit_code();
 }

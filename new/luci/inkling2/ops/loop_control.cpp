@@ -23,4 +23,22 @@ Tensor ControllerBlend::over(const Tensor & first, std::span<const Tensor> other
                         sources);
 }
 
+Tensor ControllerNorm::over(const Tensor & first, std::span<const Tensor> others) const {
+    const auto message = others[0].shape().sizes();
+    const Shape shape(2 * first.shape().sizes()[0], message[1], message[2]);
+    CustomNode node = Kernels::node(Kernel::controller_norm, ElementType::f32, shape);
+    node.real(1, epsilon_);
+    const std::array<NodeSource, 1> sources{others[0]};
+    return first.custom(node, sources);
+}
+
+Tensor ControllerApply::over(const Tensor & first, std::span<const Tensor> others) const {
+    const auto message = others[0].shape().sizes();
+    const Shape shape(first.shape().sizes()[0], message[1], message[2]);
+    CustomNode node = Kernels::node(Kernel::controller_apply, ElementType::f32, shape);
+    node.real(1, epsilon_);
+    const std::array<NodeSource, 3> sources{others[0], others[1], others[2]};
+    return first.custom(node, sources);
+}
+
 }  // namespace luci::inkling2::ops

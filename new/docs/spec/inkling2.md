@@ -313,7 +313,7 @@ greedy   = argmax
 
 Nodes are expanded in this order: taps, logits, greedy (fixture `fused/decode_t1`). Sources: GR:461-503, CU:2493-2508. In a prefill graph (not verify, T > 1) only the last token goes through the head (GR:478-481).
 
-For sampling, a second graph returns per row 516 int32 words: count, max, the full softmax denominator Z, one unused word, and up to 256 (logit, token) pairs with `logit >= max - 12*temp` (GR:668-701, server/src/inkling2/inkling2_top_cands.h:22-26). Fixture `fused/decode_t1_top_cands` graph 1 has one node.
+For sampling, a second graph returns per row 516 int32 words: count, max, the full softmax denominator Z, one unused word, and up to 256 (logit, token) pairs with `logit >= max - 12*temp` (GR:668-701, server/src/inkling2/inkling2_top_cands.h:22-26). Fixture `fused/decode_t1_top_cands` graph 1 has one node over the logits; its parameter is the temperature (0.8 there).
 
 ### 3.13 Fused ops and the choice by T
 

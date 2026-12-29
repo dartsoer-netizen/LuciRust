@@ -61,10 +61,7 @@ public:
                     const StoredTensor & relative, const StoredTensor & sink)
         : q_(q), gate_(gate), relative_(relative), sink_(sink) {}
 
-    const StoredTensor & q() const { return q_; }
-    const StoredTensor & gate() const { return gate_; }
-    const StoredTensor & relative() const { return relative_; }
-    const StoredTensor & sink() const { return sink_; }
+    QueryProjection project(TargetStep & step, const Tensor & x) const;
 
 private:
     StoredTensor q_;
@@ -111,10 +108,7 @@ public:
                  const StoredTensor & v_taps)
         : k_(k), v_(v), k_taps_(k_taps), v_taps_(v_taps) {}
 
-    const StoredTensor & k() const { return k_; }
-    const StoredTensor & v() const { return v_; }
-    const StoredTensor & k_taps() const { return k_taps_; }
-    const StoredTensor & v_taps() const { return v_taps_; }
+    TappedKeys project(TargetStep & step, const AttentionInput & input) const;
 
 private:
     StoredTensor k_;

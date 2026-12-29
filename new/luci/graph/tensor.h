@@ -44,6 +44,9 @@ public:
     // This tensor as a handle whose operations make their nodes in `context`,
     // which a ggml::Context lends.
     Tensor in(ggml_context * context) const { return {context, tensor_}; }
+    // A new tensor of `context` with the type, shape and memory of this one,
+    // which must be a contiguous result with memory: else an Error.
+    Result<Tensor> borrowed_into(ggml_context * context) const;
     // Appends this tensor and what it needs to `graph`, which a
     // ggml::ComputeGraph lends.
     void expand_into(ggml_cgraph * graph) const;
@@ -79,6 +82,9 @@ public:
     // The product of ggml_mul_mat_id: for this [k, m, n], the matrices that
     // `ids` (i32) names for each row of `right`.
     Tensor mul_mat_id(const Tensor & right, const Tensor & ids) const;
+    // For this [width, used, n] and f32 `weights` [used, n]: the sum of the
+    // `used` rows of each n, each times its weight, [width, n].
+    Tensor weighted_sum(const Tensor & weights) const;
     // A view [x, y] from byte `offset`, its rows `row` bytes apart.
     Tensor view(const Shape & shape, std::size_t row, std::size_t offset) const;
     // A view [x, y, z], its planes `plane` bytes apart.

@@ -97,6 +97,24 @@ Tensor Tensor::argmax() const {
     return wrap(ggml_argmax(context_, tensor_));
 }
 
+Tensor Tensor::weighted_sum(const Tensor & weights) const {
+    return wrap(ggml_ds4_moe_fused_combine_shared(context_, tensor_, weights.tensor_, nullptr));
+}
+
+Result<Tensor> Tensor::borrowed_into(ggml_context * context) const {
+    if (tensor_->data == nullptr) {
+        return Error("a tensor without memory cannot be borrowed");
+    }
+    if (!ggml_is_contiguous(tensor_) || (tensor_->flags & GGML_TENSOR_FLAG_OUTPUT) == 0) {
+        return Error("only a contiguous result can be borrowed");
+    }
+    ggml_tensor * alias = ggml_new_tensor_4d(context, tensor_->type, tensor_->ne[0],
+                                             tensor_->ne[1], tensor_->ne[2], tensor_->ne[3]);
+    alias->data = tensor_->data;
+    alias->buffer = tensor_->buffer;
+    return Tensor(context, alias);
+}
+
 Tensor Tensor::custom(const CustomNode & node, std::span<const NodeSource> others) const {
     static_assert(CustomNode::words * sizeof(std::int32_t) == GGML_MAX_OP_PARAMS);
     GGML_ASSERT(others.size() < GGML_MAX_SRC);

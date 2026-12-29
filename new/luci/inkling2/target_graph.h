@@ -6,6 +6,7 @@
 #include <luci/inkling2/model.h>
 #include <luci/inkling2/step_graph.h>
 #include <luci/inkling2/target_key.h>
+#include <luci/inkling2/target_step.h>
 
 #include <vector>
 
@@ -20,12 +21,14 @@ public:
 
     // The inputs of the graph are the token ids, the positions and the KV meta,
     // see TargetStep. Its results are the logits, the greedy token and, with tap
-    // points, the taps [H, 4, T]. So far only one token of one stream with the
-    // logits of the last token.
+    // points, the taps [H, 4, T]. So far one stream with the logits of the last
+    // token. An Error if its tokens do not fit the KV storage.
     Result<StepGraph> build(Backend & backend) const;
 
 private:
     Result<void> accepts() const;
+    std::int64_t most_tokens() const;
+    static Tensor last_row(const Tensor & rows, std::int64_t tokens);
     // Runs every visit. Returns the inputs of the tap visits.
     std::vector<Tensor> run_layers(TargetStep & step, Stream & stream) const;
     static Tensor packed(const std::vector<Tensor> & taps, std::int64_t tokens);

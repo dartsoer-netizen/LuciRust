@@ -25,6 +25,35 @@ private:
     float scale_;
 };
 
+// The same where the fused router is not used, in two kernels: the ids of the
+// experts, i32 [used, T], from the logits [E, T] and with a bias that one.
+class TopIds {
+public:
+    TopIds(RouterBias bias, int used) : bias_(bias), used_(used) {}
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+
+private:
+    RouterBias bias_;
+    int used_;
+};
+
+// The f32 weights [used, T] of those experts. Sources: the logits, the ids.
+class TopWeights {
+public:
+    explicit TopWeights(float scale) : scale_(scale) {}
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+
+private:
+    float scale_;
+};
+
+// The weighted sum of the chosen experts, f32 [H, T], for one device. Sources:
+// the expert outputs, their weights, their ids.
+class MaskedSum {
+public:
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+};
+
 // The SITU gate of the experts. Source: the product with gate_up.
 class Situ {
 public:

@@ -4,6 +4,7 @@
 #include <luci/graph/stored_tensor.h>
 #include <luci/graph/tensor.h>
 #include <luci/inkling2/config.h>
+#include <luci/inkling2/step_kernels.h>
 
 #include <cstdint>
 
@@ -17,12 +18,14 @@ public:
         : graph_(graph),
           config_(config),
           tokens_(tokens),
+          kernels_(tokens, config.size(Size::experts_used)),
           ids_(graph.input(Shape(tokens), ElementType::i32)),
           positions_(graph.input(Shape(tokens), ElementType::i32)),
           meta_(graph.input(Shape(4), ElementType::i32)) {}
 
     const Config & config() const { return config_; }
     std::int64_t tokens() const { return tokens_; }
+    const StepKernels & kernels() const { return kernels_; }
     // The inputs: a token id and a position per token, and the KV meta
     // [position, KV length, 0, KV length].
     Tensor ids() const { return ids_; }
@@ -36,6 +39,7 @@ private:
     Graph & graph_;          // borrowed for the time of building
     const Config & config_;  // borrowed for the time of building
     std::int64_t tokens_;
+    StepKernels kernels_;
     Tensor ids_;
     Tensor positions_;
     Tensor meta_;

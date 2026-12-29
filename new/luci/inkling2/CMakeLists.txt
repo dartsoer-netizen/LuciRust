@@ -20,7 +20,8 @@ add_library(luci_inkling2 STATIC
     model.cpp
     recipes.cpp
     target_graph.cpp
-    target_step.cpp)
+    target_step.cpp
+    top_candidates_graph.cpp)
 add_subdirectory(ops)
 target_include_directories(luci_inkling2 PUBLIC "${PROJECT_SOURCE_DIR}")
 target_link_libraries(luci_inkling2 PUBLIC luci_graph PRIVATE luci_inkling2_ops)

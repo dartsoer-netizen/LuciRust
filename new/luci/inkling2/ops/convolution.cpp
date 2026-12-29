@@ -31,7 +31,8 @@ Tensor ConvolutionAdd::over(const Tensor & first, std::span<const Tensor> others
 
 // The sources of the kernel: the input, the static taps, the state twice, the
 // dynamic taps, the cache, the positions.
-Tensor ConvolutionKvWrite::over(const Tensor & first, std::span<const Tensor> others) const {
+Tensor ConvolutionKvWrite::over(const Tensor & first, std::span<const Tensor> others,
+                                const NodeSource & taps) const {
     CustomNode node = Kernels::node(Kernel::sconv_kv_write, ElementType::f32, Shape(1));
     node.integer(1, channels_.offset())
         .integer(2, write_.head_width())
@@ -42,7 +43,7 @@ Tensor ConvolutionKvWrite::over(const Tensor & first, std::span<const Tensor> ot
         .real(7, write_.epsilon())
         .integer(8, channels_.write_mode());
     const std::array<NodeSource, 6> sources{others[0], others[1], others[1],
-                                            others[4], others[2], others[3]};
+                                            taps,      others[2], others[3]};
     return first.custom(node, sources);
 }
 

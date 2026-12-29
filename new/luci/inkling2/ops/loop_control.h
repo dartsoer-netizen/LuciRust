@@ -26,4 +26,28 @@ public:
     Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 };
 
+// Where ControllerDown is not used: the norms of stream and message in one
+// vector of 2H, for a product with the down matrix. Sources: the stream, the
+// message.
+class ControllerNorm {
+public:
+    explicit ControllerNorm(float epsilon) : epsilon_(epsilon) {}
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+
+private:
+    float epsilon_;
+};
+
+// Where ControllerBlend is not used: the blend and its RMS norm from the
+// product with the gate and forget matrix. Sources: the stream, the message,
+// that product [2H, ...], the norm weight.
+class ControllerApply {
+public:
+    explicit ControllerApply(float epsilon) : epsilon_(epsilon) {}
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+
+private:
+    float epsilon_;
+};
+
 }  // namespace luci::inkling2::ops

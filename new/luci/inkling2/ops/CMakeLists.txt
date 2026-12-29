@@ -1,6 +1,7 @@
 add_library(luci_inkling2_ops STATIC
     attention.cpp
     block_mix.cpp
+    candidates.cpp
     convolution.cpp
     experts.cpp
     loop_control.cpp)

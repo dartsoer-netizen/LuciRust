@@ -24,6 +24,33 @@ Tensor Router::over(const Tensor & first, std::span<const Tensor> others) const 
     return first.custom(node, sources);
 }
 
+Tensor TopIds::over(const Tensor & first, std::span<const Tensor> others) const {
+    const std::array<NodeSource, 1> sources{
+        bias_ == RouterBias::given ? NodeSource(others[0]) : NodeSource(NoSource())};
+    CustomNode node = Kernels::node(Kernel::top_ids, ElementType::i32,
+                                    Shape(used_, first.shape().sizes()[1]));
+    node.integer(1, used_);
+    return first.custom(node, sources);
+}
+
+Tensor TopWeights::over(const Tensor & first, std::span<const Tensor> others) const {
+    const auto ids = others[0].shape().sizes();
+    CustomNode node =
+        Kernels::node(Kernel::top_weights, ElementType::f32, Shape(ids[0], ids[1]));
+    node.real(1, scale_).real(2, least_weight_sum);
+    const std::array<NodeSource, 1> sources{others[0]};
+    return first.custom(node, sources);
+}
+
+Tensor MaskedSum::over(const Tensor & first, std::span<const Tensor> others) const {
+    const auto down = first.shape().sizes();
+    CustomNode node =
+        Kernels::node(Kernel::masked_sum, ElementType::f32, Shape(down[0], down[2]));
+    // The last one is the sum of the experts of a second device.
+    const std::array<NodeSource, 3> sources{others[0], others[1], NoSource()};
+    return first.custom(node, sources);
+}
+
 Tensor Situ::over(const Tensor & first, std::span<const Tensor>) const {
     const auto sizes = first.shape().sizes();
     if (sizes[0] % 2 != 0) {

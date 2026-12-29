@@ -64,14 +64,15 @@ private:
 
 enum class CacheSide : int { k = 0, v = 1 };
 
-// The convolution of K or V with dynamic taps and the write into its cache.
-// Sources: the input, the static taps, the conv state, the cache, the
-// positions, the dynamic taps.
+// The convolution of K or V and the write into its cache. Sources: the input,
+// the static taps, the conv state, the cache, the positions. `taps` are the
+// dynamic taps of a global layer, or NoSource.
 class ConvolutionKvWrite {
 public:
     ConvolutionKvWrite(const Channels & channels, const KvWrite & write, CacheSide side)
         : channels_(channels), write_(write), side_(side) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+    Tensor over(const Tensor & first, std::span<const Tensor> others,
+                const NodeSource & taps) const;
 
 private:
     Channels channels_;

@@ -27,6 +27,10 @@ public:
 
     // A tensor whose values are given each time the graph is computed.
     Tensor input(const Shape & shape, ElementType type = ElementType::f32);
+    // A leaf with the values of `result`, a result of a compiled graph, whose
+    // memory it shares. This graph borrows it: that graph must outlive this one
+    // and must not run at the same time.
+    Result<Tensor> borrow(const Tensor & result) { return context_.borrow(result); }
     // A tensor that lives outside the graph. The graph borrows it, see
     // PersistentTensor.
     Tensor use(const PersistentTensor & persistent) { return persistent.in(context_); }

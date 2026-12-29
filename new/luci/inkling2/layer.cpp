@@ -34,17 +34,25 @@ Tensor Layer::attend(TargetStep & step, Stream & stream, const AttentionInput & 
     return restarted;
 }
 
-// One kernel sums the experts, convolves and adds the residual.
 void Layer::feed_forward(TargetStep & step, Stream & stream, const Tensor & y, const Tensor & x,
                          const LinearState & state) const {
     const Experts::Unsummed experts = experts_.run(step, y);
     const int offset = static_cast<int>(
         2 * step.config().size(Size::key_value_heads) * step.config().size(Size::head_width) +
         step.config().size(Size::embedding));
-    const std::array others{experts.weights(), experts.ids(), experts.convolution(),
-                            step.use(state.conv_state()), x};
-    const ops::ExpertSum sum(ops::Channels(offset, ops::StateWrite::in_place));
-    stream.advance(sum.over(experts.outputs(), others));
+    const ops::Channels channels(offset, ops::StateWrite::in_place);
+    if (experts.sum() == Experts::SumKernel::with_convolution) {
+        const std::array others{experts.weights(), experts.ids(), experts.convolution(),
+                                step.use(state.conv_state()), x};
+        stream.advance(ops::ExpertSum(channels).over(experts.outputs(), others));
+        return;
+    }
+    const std::array chosen{experts.weights(), experts.ids()};
+    const Tensor sum = experts.sum() == Experts::SumKernel::masked
+                           ? ops::MaskedSum().over(experts.outputs(), chosen)
+                           : experts.outputs().weighted_sum(experts.weights());
+    const std::array others{experts.convolution(), step.use(state.conv_state()), x};
+    stream.advance(ops::ConvolutionAdd(channels).over(sum, others));
 }
 
 }  // namespace luci::inkling2

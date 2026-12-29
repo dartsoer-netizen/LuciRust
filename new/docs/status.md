@@ -2,7 +2,7 @@
 
 What exists in `new/` today. [`architecture.md`](architecture.md) shows the target shape. Update this page in the commit that changes a row.
 
-State on 2026-12-29: documentation, the vendored ggml, `graph/` on the CPU and on the GPU, the weights of the Inkling2 model, its KV storage and graph cache, and the target graph of one token (`decode_t1`, `fused`).
+State on 2026-12-29: documentation, the vendored ggml, `graph/` on the CPU and on the GPU, the weights of the Inkling2 model, its KV storage and graph cache, and the target graph of one stream, for decoding and prefill, `fused` and `mixed`.
 
 `old` in the architecture means today's `server/`. There is no `old/` folder.
 
@@ -15,11 +15,11 @@ Everything in `new/` is written from scratch. No code is moved or copied from `s
 | `new/deps/llama.cpp/` | vendored ggml, copied as is | built by `new/CMakeLists.txt` for the CPU, or with `-DLUCI_BACKEND=hip` for HIP |
 | `new/hip_compat/` | two small headers the copied ggml needs for HIP | used by the HIP build |
 | `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error`, `Result`, `Recorder`, `WeightFile`, `TensorSet`, `TensorSpec`, `PersistentTensor`, `CustomNode`, and in `ggml/` the wrappers of ggml objects | all of them, on the CPU and the GPU |
-| `new/luci/inkling2/ops/` | fused GPU operations | the 14 nodes of the one token target graph, made by `Tensor` and `CustomNode`, without ggml; a test compares the kernel numbers |
-| `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | weights and what is chosen at load, one GPU. `TargetGraph` builds the target graph for one stream and one token with logits of the last token, over the joined (`fused`) weights; other token counts, verification and the separate weight types are refused. It runs on the GPU with a synthetic model; tokens of a real model are not checked (task 10). A real file loads on the GPU; `luci_load_check` repeats it by hand |
+| `new/luci/inkling2/ops/` | fused GPU operations | the kernels of the target graph at any token count and of the candidates graph, made by `Tensor` and `CustomNode`, without ggml; a test compares the kernel numbers |
+| `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | weights and what is chosen at load, one GPU. `TargetGraph` builds the target graph for one stream with logits of the last token, over joined or separate weights; the kernels that depend on the token count are chosen when the graph is built; verification and several streams are refused. `TopCandidatesGraph` builds the second graph of a sampled step; `GraphCache` does not keep it, and nothing picks a token from it (decision 3). Both run on the GPU with a synthetic model; tokens of a real model are not checked (task 10). A real file loads on the GPU; `luci_load_check` repeats it by hand |
 | `new/luci/inkling2/`, state | `Engine`, `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | `Engine`, `Workspace`, `KvStorage` (plain sequence, one GPU, no drafter), `GraphCache` (key of a target step), `Stream` (one, without its own state) and `LinearState` exist. `LayerState` becomes an interface with `TreeState` |
 | `new/luci/inkling2/`, generation | `Decoder`, `LinearDecoder`, `TreeDecoder`, `Prefill`, `Draft`, `TwoDsdDraft` | not started |
-| `new/tests/` | fixture copies, `inkling2_graphs/`, `inkling2_synthetic/` | the 32 scenarios are copied to `fixtures/`; graph by graph comparison; writer of the synthetic target model (no drafter files). The target graph of `fused/decode_t1` is compared byte for byte, uploads included; no other graph |
+| `new/tests/` | fixture copies, `inkling2_graphs/`, `inkling2_synthetic/` | the 32 scenarios are copied to `fixtures/`; graph by graph comparison; writer of the synthetic target model (no drafter files). The target graphs of the 10 `decode_*` and `prefill_*` scenarios are compared byte for byte, uploads included, with the candidates graph of `decode_t1_top_cands`; no DSpark graph and no other scenario |
 | `new/docs/spec/inkling2.md` | what the model must compute, deliberate graph differences | written (with `inkling2-2dsd.md`); open: its "Not verified" list, mainly no GPU check of kernel formulas or fused rounding |
 | `.github/ci/test_new_boundary.py` | include rules between `new/` and `server/`, and who may include ggml | written; the rules are in `check_new_boundary.py` |
 | Build | CMake files for `new/` | CPU build and tests; CI job `build-new`. HIP build and GPU tests by hand only |
@@ -56,7 +56,7 @@ Draft, derived from [`architecture.md`](architecture.md). Every task includes it
 | 5 | Done. Fixture copy, graph recorder, synthetic model for tests | 1 | the recorder writes the fixture format; graphs are compared one by one; a changed graph fails the comparison |
 | 6 | Done. `Inkling2Model`, `LoopSchedule`, GGUF loader | 1, 4 | the synthetic model and a real file load; the schedule gives 48 states, and one pass without a loop; the 60 states of the tree come with task 13 |
 | 7 | Done. `Engine`, `Workspace`, `KvStorage`, `GraphCache`, `LinearState` | 2, 6 | graphs are destroyed before the KV, the model and the device; a repeated key does not build again; every key field changed on its own builds a new graph |
-| 8 | `Layer` with its parts, `Head`, the `ops/` they need. Start with `decode_t1` `fused`, then the other token counts, then `mixed` | 5, 7 | the target graph matches in 10 scenarios: `decode_*`, `prefill_*` |
+| 8 | Done. `Layer` with its parts, `Head`, the `ops/` they need. Start with `decode_t1` `fused`, then the other token counts, then `mixed` | 5, 7 | the target graph matches in 10 scenarios: `decode_*`, `prefill_*` |
 | 9 | `LinearDecoder` with chunked prefill | 8 | two conversations build one graph per key |
 | 10 | First run on the GPU, without a drafter | 3, 9, decision 1 | greedy tokens equal the old engine's; speed is compared by the rule below |
 | 11 | `DSparkDraft`: its loader, its context KV, drafting and verification | 10, decisions 3 and 5 | 13 scenarios match completely: the 10 from task 8, `verify_*`, `dspark_*`. Tokens are judged by decision 5; speed is compared |

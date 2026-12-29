@@ -26,20 +26,6 @@ private:
 
 }  // namespace
 
-bool Attention::decodes() const {
-    if (const auto * core = std::get_if<LoopControllers>(&controllers_); core && !core->fused()) {
-        return false;
-    }
-    if (std::holds_alternative<AllJoined>(queries_)) {
-        return true;
-    }
-    if (std::holds_alternative<AllJoinedInCore>(queries_)) {
-        return std::holds_alternative<SlidingKeys>(keys_);
-    }
-    return std::holds_alternative<QueriesJoined>(queries_) &&
-           std::holds_alternative<JoinedTaps>(keys_);
-}
-
 AttentionInput Attention::steer(TargetStep & step, const Tensor & x, const Tensor & messages,
                                 const StoredTensor & norm) const {
     const Tensor steered =
@@ -48,7 +34,6 @@ AttentionInput Attention::steer(TargetStep & step, const Tensor & x, const Tenso
     return AttentionInput::columns(steered, step.tokens(), strides[1], strides[2]);
 }
 
-// Only what decodes() accepts comes here.
 AttentionProjection Attention::project(TargetStep & step, const AttentionInput & input) const {
     if (const auto * all = std::get_if<AllJoined>(&queries_)) {
         return all->project(step, input.q());
@@ -59,11 +44,23 @@ AttentionProjection Attention::project(TargetStep & step, const AttentionInput &
         }
         const QueryProjection queries =
             QueriesJoined(core->queries()).project(step, input.q());
-        return AttentionProjection(queries,
-                                   std::get<SlidingKeys>(keys_).project(step, input));
+        return AttentionProjection(queries, keys(step, input));
     }
-    const QueryProjection queries = std::get<QueriesJoined>(queries_).project(step, input.q());
-    return AttentionProjection(queries, std::get<JoinedTaps>(keys_).project(step, input));
+    const auto * joined = std::get_if<QueriesJoined>(&queries_);
+    const QueryProjection queries =
+        joined ? joined->project(step, input.q())
+               : std::get<SeparateQueries>(queries_).project(step, input.q());
+    return AttentionProjection(queries, keys(step, input));
+}
+
+ProjectedKeys Attention::keys(TargetStep & step, const AttentionInput & input) const {
+    if (const auto * sliding = std::get_if<SlidingKeys>(&keys_)) {
+        return sliding->project(step, input);
+    }
+    if (const auto * joined = std::get_if<JoinedTaps>(&keys_)) {
+        return joined->project(step, input);
+    }
+    return std::get<SeparateTaps>(keys_).project(step, input);
 }
 
 Tensor Attention::run(TargetStep & step, const AttentionInput & input,
@@ -135,8 +132,25 @@ Tensor Attention::read(TargetStep & step, const QueryProjection & queries,
     return operation.over(q, others);
 }
 
+Tensor Attention::write(TargetStep & step, const Tensor & raw, ops::CacheSide side,
+                        const NodeSource & taps, const LinearState & state) const {
+    const ConvChannels channels(step.config());
+    const bool k = side == ops::CacheSide::k;
+    const std::array others{step.use(k ? k_convolution_ : v_convolution_),
+                            step.use(state.conv_state()), step.use(k ? state.k() : state.v()),
+                            step.positions()};
+    return ops::ConvolutionKvWrite(k ? channels.k() : channels.v(), kv_write(step.config()),
+                                   side)
+        .over(raw, others, taps);
+}
+
 Tensor Attention::attend(TargetStep & step, const QueryProjection & queries,
                          const PlainKeys & keys, const LinearState & state) const {
+    if (step.kernels().kv_write() == KvWriteKernel::each) {
+        const Tensor k_write = write(step, keys.k(), ops::CacheSide::k, NoSource(), state);
+        const Tensor v_write = write(step, keys.v(), ops::CacheSide::v, NoSource(), state);
+        return read(step, queries, state, k_write, v_write);
+    }
     const std::array others{keys.v(),
                             step.use(k_convolution_),
                             step.use(v_convolution_),
@@ -152,15 +166,8 @@ Tensor Attention::attend(TargetStep & step, const QueryProjection & queries,
 
 Tensor Attention::attend(TargetStep & step, const QueryProjection & queries,
                          const TappedKeys & keys, const LinearState & state) const {
-    const ConvChannels channels(step.config());
-    const ops::KvWrite write = kv_write(step.config());
-    const Tensor conv_state = step.use(state.conv_state());
-    const std::array k{step.use(k_convolution_), conv_state, step.use(state.k()),
-                       step.positions(), keys.k_taps()};
-    const std::array v{step.use(v_convolution_), conv_state, step.use(state.v()),
-                       step.positions(), keys.v_taps()};
-    const Tensor k_write = ops::ConvolutionKvWrite(channels.k(), write, ops::CacheSide::k).over(keys.k(), k);
-    const Tensor v_write = ops::ConvolutionKvWrite(channels.v(), write, ops::CacheSide::v).over(keys.v(), v);
+    const Tensor k_write = write(step, keys.k(), ops::CacheSide::k, keys.k_taps(), state);
+    const Tensor v_write = write(step, keys.v(), ops::CacheSide::v, keys.v_taps(), state);
     return read(step, queries, state, k_write, v_write);
 }
 

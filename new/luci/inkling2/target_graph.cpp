@@ -11,8 +11,13 @@ constexpr std::size_t capacity = 16384;
 }  // namespace
 
 Result<void> TargetGraph::accepts() const {
-    if (key_.streams().streams() != 1 || key_.streams().tokens(0) != 1) {
-        return Error("only the graph of one token of one stream is built");
+    if (key_.streams().streams() != 1) {
+        return Error("only the graph of one stream is built");
+    }
+    if (const std::int64_t tokens = key_.streams().tokens(0);
+        tokens < 1 || tokens > most_tokens()) {
+        return Error("a step takes 1 to " + std::to_string(most_tokens()) + " tokens, not " +
+                     std::to_string(tokens));
     }
     if (key_.outputs() != Outputs::last_token) {
         return Error("the graph of a verification is not built");
@@ -24,13 +29,14 @@ Result<void> TargetGraph::accepts() const {
             return Error("the tap visits must ascend and be in the schedule");
         }
     }
-    for (std::size_t layer = 0; layer < model_.layers().size(); ++layer) {
-        if (!model_.layers()[layer].decodes()) {
-            return Error("no graph is built yet for the weight types of layer " +
-                         std::to_string(layer));
-        }
-    }
     return {};
+}
+
+// A step writes its K and V before it reads, so a sliding window ring must hold
+// the window and the step, and a global cache the step.
+std::int64_t TargetGraph::most_tokens() const {
+    const std::int64_t window = model_.config().size(Size::sliding_window);
+    return std::min(kv_.size().max_ctx(), kv_.size().sliding() - window);
 }
 
 std::vector<Tensor> TargetGraph::run_layers(TargetStep & step, Stream & stream) const {
@@ -65,6 +71,16 @@ Tensor TargetGraph::packed(const std::vector<Tensor> & taps, std::int64_t tokens
         .concat(columns[2].concat(columns[3], Axis::y), Axis::y);
 }
 
+// Only the last token of a step has logits.
+Tensor TargetGraph::last_row(const Tensor & rows, std::int64_t tokens) {
+    if (tokens == 1) {
+        return rows;
+    }
+    const std::size_t row = rows.strides()[1];
+    return rows.view(Shape(rows.shape().sizes()[0], 1), row,
+                     static_cast<std::size_t>(tokens - 1) * row);
+}
+
 Result<StepGraph> TargetGraph::build(Backend & backend) const {
     if (const Result<void> accepted = accepts(); !accepted) {
         return accepted.error();
@@ -81,7 +97,7 @@ Result<StepGraph> TargetGraph::build(Backend & backend) const {
         results.push_back(packed(taps, step.tokens()));
         graph.result(results.back());
     }
-    const Tensor logits = model_.head().logits(step, hidden);
+    const Tensor logits = model_.head().logits(step, last_row(hidden, step.tokens()));
     const Tensor greedy = logits.argmax();
     graph.result(logits);
     graph.result(greedy);

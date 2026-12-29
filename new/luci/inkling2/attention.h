@@ -43,9 +43,6 @@ public:
                                                      const LayerPlace & place);
     Attention(const LayerPlace & place, TensorSet weights);
 
-    // Whether the kernels built so far take these weights: a step of one token
-    // of the joined matrices.
-    bool decodes() const;
     // The input of a pass with loop messages: `x` [H, T] or [H, T, 3] after the
     // controllers of Q, K and V, with the input norm `norm`.
     AttentionInput steer(TargetStep & step, const Tensor & x, const Tensor & messages,
@@ -82,12 +79,17 @@ private:
                                const std::string & suffix);
 
     AttentionProjection project(TargetStep & step, const AttentionInput & input) const;
+    // K and V of a layer whose matrices of them are not joined with Q.
+    ProjectedKeys keys(TargetStep & step, const AttentionInput & input) const;
     // Clips Q and makes the relative table: one vector, see relative_part().
     Tensor clipped(TargetStep & step, const QueryProjection & queries) const;
     Tensor attend(TargetStep & step, const QueryProjection & queries,
                   const PlainKeys & keys, const LinearState & state) const;
     Tensor attend(TargetStep & step, const QueryProjection & queries,
                   const TappedKeys & keys, const LinearState & state) const;
+    // Writes K, or V, with its taps (NoSource in a sliding window layer).
+    Tensor write(TargetStep & step, const Tensor & raw, ops::CacheSide side,
+                 const NodeSource & taps, const LinearState & state) const;
     // The attention node after the writes of K and V.
     Tensor read(TargetStep & step, const QueryProjection & queries, const LinearState & state,
                 const Tensor & k_write, const Tensor & v_write) const;

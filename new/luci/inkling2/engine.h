@@ -3,6 +3,7 @@
 #include <luci/graph/backend.h>
 #include <luci/graph/result.h>
 #include <luci/inkling2/target_graph.h>
+#include <luci/inkling2/top_candidates_graph.h>
 #include <luci/inkling2/cache_settings.h>
 #include <luci/inkling2/model.h>
 #include <luci/inkling2/workspace.h>
@@ -44,6 +45,11 @@ public:
         return graph(key, [&](Backend & backend, const KvStorage & kv) {
             return TargetGraph(model_, kv, key).build(backend);
         });
+    }
+    // The candidates graph of `step`, see TopCandidatesGraph. It is not kept:
+    // the caller owns it, and `step` and this Engine must outlive it.
+    Result<StepGraph> top_candidates_graph(const StepGraph & step, float temperature) {
+        return TopCandidatesGraph(step, temperature).build(backend_);
     }
     std::size_t graph_builds() const { return workspace_.graph_builds(); }
     // For a new conversation. It allocates nothing.
