@@ -25,7 +25,7 @@ Read [new/docs/status.md](new/docs/status.md) for what exists today and which de
 Facts about the old Inkling2 code are in section 9 of [the old plan](server/docs/refactor/inkling2_target_design.md).
 
 - Write all code in new/ from scratch. Never move or copy code from server/, including kernels, helpers and tests. Read the old code only to learn what it does. Only two things are copied: ggml, as is, in new/deps/llama.cpp/, and the recorded graph fixtures.
-- Dependencies flow from inkling2 → ops → graph → ggml. Use root-relative includes such as `<luci/graph/tensor.h>`. Keep tests and their helpers in the `tests/` subfolder of the folder they test, as `*.test.cpp`.
+- Dependencies flow from app → c_api → inkling2 → ops → graph → ggml. Use root-relative includes such as `<luci/graph/tensor.h>`. Keep tests and their helpers in the `tests/` subfolder of the folder they test, as `*.test.cpp`.
 - Use ggml only through our wrapper: only new/luci/graph/ may access it, model ops/ may not. Keep graph/ model-independent. Elsewhere use Tensor, Graph, CompiledGraph and Backend. Defer a shared model core until all models are converted.
 - Keep loaded models and drafters immutable. Design ownership to map directly to Rust types.
 - A Workspace lives as long as the loaded model. It owns KV storage and compiled graphs. Destroy graphs before their KV storage.
@@ -46,7 +46,7 @@ Read server/docs/ENGINE_COMPONENTS.md before serving changes. Treat server/docs/
 Apply to all of new/ and new or restructured code in server/. Preserve the style of incidental edits. Use C++20 for LuciRust and C++17 for vendored ggml. Keep ranges out of CUDA/HIP kernel files.
 
 - **Ownership.** Use RAII and ggml-cpp.h smart pointers. Release resources only in destructors, including graph arenas. No manual allocation with new, cleanup helpers, cleanup lambdas or error-path frees.
-- **Borrowing.** Use values or references for project objects, std::span for array arguments and containers for retained elements. Raw pointers are allowed only for borrowed ggml handles inside wrappers at the ggml boundary, in new/ only in graph/. Document the lifetime owner of each borrowed member and return value.
+- **Borrowing.** Use values or references for project objects, std::span for array arguments and containers for retained elements. Raw pointers are allowed only for borrowed ggml handles inside wrappers at the ggml boundary, in new/ only in graph/, and for handles and arrays in the C interface luci/c_api/. Document the lifetime owner of each borrowed member and return value.
 - **Construction.** Build fully usable objects. Select weights, kernels and behavioral variants in constructors. Do not select variants per call. No init(), readiness flags or required call sequences.
 - **Encapsulation.** Keep all fields private, including parameter and result bundles. Never access another class's fields or expose mutable internal references or pointers. Read ggml fields only inside wrappers.
 - **Functions.** Put each operation on the class owning its state. Only main, C ABI functions and ggml callback thunks may be free functions. Keep functions short and focused. Group long argument lists into objects. No out-parameters.
@@ -57,6 +57,16 @@ Apply to all of new/ and new or restructured code in server/. Preserve the style
 - **Interfaces.** Introduce an interface with its second implementation. Allow one inheritance level for substitution only. Build ggml C callback tables from methods via template thunks.
 
 Keep ggml changes out of refactors. For separate kernel or op tasks, follow server/deps/llama.cpp/VENDOR.md. Put public declarations in ggml/include, append new ops and keep model policy out of generic kernels.
+
+## Rust rules
+
+Apply to new/app/.
+
+- Keep all `unsafe` and the C declarations in one module. Give every `unsafe` block a `// SAFETY:` comment. Free handles only in `Drop`.
+- Express ownership with borrows and lifetimes, not with comments or run-time checks where the compiler can refuse.
+- Return `Result` for everything fallible. No `unwrap`, `expect` or `panic!` outside tests.
+- Add no external crate without asking. The rules on constants, indexes, encapsulation and short functions apply here too.
+- Keep `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` clean.
 
 ## Build and test
 

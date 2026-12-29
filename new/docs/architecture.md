@@ -109,16 +109,30 @@ Destruction goes graphs, KV, weights, device. It follows from the order of the m
 | `luci/graph/ggml/` | One wrapper per ggml object: `Context`, `ComputeGraph`, `Device`, `Buffer`, `Allocator`, `FileHeader` (GGUF); `Quantizer` wraps ggml's quantization (`Tensor` is the wrapper outside this folder) |
 | `luci/inkling2/` | The classes above and the GGUF loader |
 | `luci/inkling2/ops/` | Fused GPU operations of this model, written with the wrapper: kernel, shape, sources and parameters of each |
+| `luci/c_api/` | The C interface of the engine: `luci.h` and the functions behind it, built as the shared library `libluci` |
+| `app/` | The program `luci`, written in Rust. It calls the engine through `luci/c_api/` |
 | `deps/llama.cpp/` | ggml, copied as is |
 | `tests/inkling2_graphs/` | Compares our graphs with those recorded from `old` |
 
 The tests of a folder are in its subfolder `tests/`: `graph/graph.cpp`, `graph/tests/graph.test.cpp`. Code that only tests use is there too. `luci/testing/` has the small check helper of all tests. `new/tests/` holds what several folders share: the writer of GGUF files (`gguf_writer/`, it knows no model, so the tests of `graph/` use only it), the synthetic model, the comparison of graphs and its own copy of the fixtures, so `old` can be deleted one day.
 
+## The program
+
+```mermaid
+flowchart LR
+  app["app/ (Rust)"] --> c_api["luci/c_api/"] --> inkling2["luci/inkling2/"]
+```
+
+- The engine runs as a separate program. `luce_server` does not call it.
+- `c_api/` only translates: opaque handles for the engine and the conversation, plain numbers and arrays, errors as text. It has no logic, and nothing of ggml, C++ or a model is in its header. No exception leaves it.
+- `app/` is one crate without external dependencies. One module holds the C declarations and all `unsafe`. Its safe types are `Engine` and `Decoder`, which free their handles in `Drop`. `Decoder` borrows the `Engine` mutably, so the compiler refuses a second conversation at the same time.
+- The program takes token ids and prints token ids and speed. There is no tokenizer in `new` yet.
+
 ## Invariants
 
 1. **`new` never includes `old`, and `old` never includes `new`.** Includes are written from the root: `<luci/graph/tensor.h>`. No `../`: the compiler would accept it, so CI checks (`.github/ci/check_new_boundary.py`).
 2. **ggml is used only through our wrapper.** Only `graph/` sees ggml, and there only `ggml/` and `tensor.cpp` include it (CI checks). Elsewhere `#include <ggml.h>` does not compile, `ops/` included: a fused operation is a node with a kernel number, a shape, sources and parameters, and `graph/` makes it without knowing the model. One test compares the kernel numbers with ggml's. A wrapper never returns its ggml pointer: it lends it to another wrapper for one call.
-3. **Dependencies go one way:** `inkling2` → `ops` → `graph` → ggml. `graph/` knows nothing about models.
+3. **Dependencies go one way:** `app` → `c_api` → `inkling2` → `ops` → `graph` → ggml. `graph/` knows nothing about models.
 4. **Models are immutable.** Changing state is in the `Workspace` or in the decoder. Types enforce it: a graph gets a weight (`StoredTensor`) as a `Tensor`, which no operation writes, and a state (`StateTensor`) as a `WritableTensor`, the only target of a write and what `ops/` takes for each source a kernel writes.
 5. **KV exists once.** Changing the decoder never allocates or copies KV.
 6. **A compiled graph outlives the conversation.** It points at tensors of `KvStorage`, so it is destroyed before them. Fixtures cannot see a needless rebuild, so a test runs two conversations and counts builds: one per kept key, and one for each partial chunk.
@@ -132,6 +146,6 @@ The tests of a folder are in its subfolder `tests/`: `graph/graph.cpp`, `graph/t
 - An object is ready after its constructor. No `init()`, no "loaded" flags.
 - What can fail returns `Result<T>`: the value or an `Error`, as in Rust. No object stores its last error. A factory is a static method of the class it makes. `std::optional` is only for a value that may normally be missing.
 - Choose variants in the constructor, not with an `if` on every call. A kernel that depends on the number of tokens is chosen once, when the step is made: a layer does not know that number, and a compiled graph has only one. `enum class` instead of `bool` parameters.
-- Resources are freed by destructors only. No raw pointers outside `graph/`.
+- Resources are freed by destructors only. No raw pointers outside `graph/`, except the handles and arrays of `c_api/`.
 - An interface appears with its second implementation, not before. One level of inheritance.
 - Short functions.
