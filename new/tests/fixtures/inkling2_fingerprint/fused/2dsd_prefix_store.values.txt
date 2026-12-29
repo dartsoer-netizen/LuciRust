@@ -1,0 +1,5 @@
+# inkling2 graph fingerprint v1 uploads: fused/2dsd_prefix_store
+uploads 3 graph 1
+U0 L3 leaf_3 off=0 size=12 fnv=4c2e681453f33619
+U1 L6 leaf_6 off=0 size=12 fnv=f7bbed63dcafd210
+U2 L7 leaf_7 off=0 size=12 fnv=f7bbed63dcafd210
