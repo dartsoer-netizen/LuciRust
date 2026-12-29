@@ -54,5 +54,5 @@ uv run pytest server/test/python/test_server_integration.py --base-url http://lo
 ## Before a pull request
 
 - Every commit passes check-cpu alone. Build all backends and keep the changed lines clean under clang-tidy.
-- The checks in .github/ci/ track model isolation, architecture names, encapsulation and manual frees. Lower their per-file JSON baselines in the same commit as the improvement. Move entries with moved code only if the total of that directory under src/ does not increase. Never use moves to introduce violations.
+- The checks in .github/ci/ track model isolation, architecture names and encapsulation. CI runs them only when started by hand. Lower their per-file JSON baselines in the same commit as the improvement. Move entries with moved code only if the total of that directory under src/ does not increase. Never use moves to introduce violations.
 - Report the baseline deltas per file and the metrics of .github/ci/function_length.py before and after.

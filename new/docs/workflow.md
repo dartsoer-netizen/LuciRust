@@ -4,7 +4,7 @@ For the main session only. Agents get their part from their skill and their task
 
 1. **Task.** Show the open tasks of [status.md](status.md) in plain words and recommend the next one. The user chooses. Ask about what is unclear, one question at a time, with a recommendation.
 2. **Plan.** Let `reader` find the facts. Then at most ten lines in the chat: what changes, what does not, how we will see that it is done, which tests are added. **No code before the user's yes.** If the plan turns out wrong, come back here.
-3. **Work.** In small steps that build and pass alone. For each: `coder` writes it, the main session reads the diff, `tester` checks it. Then `/code-review` once for the whole change. Fix real errors; leave out what only adds layers or tests for cases that cannot happen. A warning or a test that did not pass goes back to `coder`, never into a commit.
+3. **Work.** In small steps that build and pass alone. For each: `coder` writes it, the main session reads the diff, `tester` checks it. Then `/code-review` once for the whole change. Fix real errors; leave out what only adds layers or tests for cases that cannot happen. A warning or a test that did not pass goes back to `coder`, never into a commit. FAILED from `tester` stays FAILED until a new run of `tester` says otherwise; the main session does not overrule it.
 4. **Result.** Move the finished task to [complete.md](complete.md), commit signed, and report: what is done, what proves it, what is not checked, which tests were added or removed. **Push only after the user's yes.** The next task gets a new session.
 
 ## Agents

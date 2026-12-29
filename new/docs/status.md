@@ -64,7 +64,7 @@ Do not pick an answer in passing. Ask first. Decision 1 is made, see [decisions.
 | `app/` | the program `luci`: token ids in, token ids and speed out | tokenizer |
 | `tests/` | fixtures, synthetic target model, comparison graph by graph: `decode_*` and `prefill_*` complete for the target graph, `wavefront_*` for the first and last layers | core graphs, drafter files, the other scenarios |
 | `docs/spec/` | `inkling2.md`, `inkling2-2dsd.md` | the "Not verified" list, mainly GPU checks of kernel formulas and fused rounding |
-| Build and CI | CPU and HIP build; CI builds the CPU, runs CTest, `cargo fmt` and clippy, and checks the includes | HIP in CI; checks of encapsulation and manual frees, which scan only `server/src/` |
+| Build and CI | CPU and HIP build; CI builds the CPU, runs CTest, `cargo fmt`, clippy and clang-tidy, and checks the includes, the architecture names, the isolation of models and the environment variables | HIP and Windows in CI |
 
 ## Known limits
 

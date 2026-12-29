@@ -6,7 +6,7 @@ What to run, when and how, for `new/`.
 
 | When | Run | Who |
 |---|---|---|
-| While code is written | build, then the tests of the changed folder | `coder` |
+| While code is written | build, the tests of the changed folder, then clang-tidy on that folder | `coder` |
 | Graphs, kernels, state or graph capture changed | the same folder in the HIP build too | `coder` |
 | After every `coder`, and again after its fixes | `check.sh`, complete, and the verification of the code | `tester` |
 | Before a commit | nothing new, if no code changed since the last complete `check.sh`; otherwise `check.sh` | main session |
@@ -15,7 +15,8 @@ What to run, when and how, for `new/`.
 | A prompt of 16384 tokens | only when the user asks for it | `reader` |
 | Python changed | the Python checks | `coder` |
 | Only documents changed | nothing | |
-| After a push | CI, the only place that builds CUDA | GitHub |
+| On a pull request | CI for `new/`: build and tests on the CPU, `cargo fmt`, clippy, clang-tidy 23.1.6 and the checks of names, includes and environment variables. No GPU | GitHub |
+| When `server/` changed | the old checks and builds of CI, CUDA and Windows included. They start only by hand, in the Actions tab of GitHub | the user |
 
 ## Rules
 
@@ -66,6 +67,18 @@ HIP_VISIBLE_DEVICES=0 GGML_CUDA_DISABLE_GRAPHS=1 ctest --test-dir new/build-hip/
 | `new/scripts/` | all of `new/build` | that `check.sh` and `real_model.py` turn red when they have to |
 
 A change in a folder can break those that depend on it (`graph` → `inkling2` → `c_api` → `app`). After a change in `graph/`, run all of `new/build`.
+
+## clang-tidy on one folder
+
+```bash
+cd new && run-clang-tidy -p build -j 8 -quiet '^.*/new/luci/inkling2/.*\.cpp$'
+```
+
+- It needs a configured `new/build`. The exit code must be 0 and the first line must name more than 0 files: a pattern that matches nothing also ends with 0.
+- Every warning is a failure. Fix the code; no NOLINT, no change of `new/.clang-tidy`.
+- `luci/graph` ends with 1, because its probes must not compile. Only the four errors that `known_findings` in `check.sh` lists are expected there.
+- A header is checked through the files that include it. After a change of a header, run the folders that use it too.
+- After `coder`, `check.sh` runs clang-tidy on all files and fails if one was left out.
 
 ## Everything
 
