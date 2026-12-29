@@ -1,7 +1,6 @@
 #include <luci/inkling2/prefill.h>
 
 #include <luci/inkling2/step_values.h>
-#include <luci/inkling2/target_graph.h>
 
 #include <algorithm>
 #include <limits>
@@ -24,9 +23,7 @@ Result<std::vector<std::span<const std::int32_t>>> Prefill::chunks(
 }
 
 std::int64_t Prefill::chunk() const {
-    const CacheSize & size = engine_.kv().size();
-    return std::min(size.max_chunk(),
-                    TargetGraph::most_tokens(engine_.model().config(), size));
+    return engine_.chunk();
 }
 
 Result<void> Prefill::accepts(std::span<const std::int32_t> tokens,
@@ -54,33 +51,20 @@ Result<void> Prefill::accepts(std::span<const std::int32_t> tokens,
     return {};
 }
 
-template <class Use>
-std::invoke_result_t<Use, StepGraph &> Prefill::with_graph(std::size_t tokens, Use use) {
-    const TargetKey key(StreamTokens(static_cast<std::int64_t>(tokens)), Outputs::last_token,
-                        NoTaps());
-    if (tokens == 1 || static_cast<std::int64_t>(tokens) == chunk()) {
-        const auto kept = engine_.target_graph(key);
-        if (!kept) {
-            return kept.error();
-        }
-        return use(*kept);
-    }
-    Result<StepGraph> owned = engine_.owned_target_graph(key);
-    if (!owned) {
-        return owned.error();
-    }
-    return use(*owned);
+TargetKey Prefill::step_of(std::size_t tokens) {
+    return TargetKey(StreamTokens(static_cast<std::int64_t>(tokens)), Outputs::last_token,
+                     NoTaps());
 }
 
 Result<void> Prefill::fill(std::span<const std::int32_t> chunk, std::int64_t position) {
     const StepValues values(chunk, static_cast<std::int32_t>(position));
-    return with_graph(chunk.size(),
-                      [&](StepGraph & step) { return step.run(values.feeds(step)); });
+    return engine_.with_target_graph(
+        step_of(chunk.size()), [&](StepGraph & step) { return step.run(values.feeds(step)); });
 }
 
 Result<std::int32_t> Prefill::greedy(std::span<const std::int32_t> chunk, std::int64_t position) {
     const StepValues values(chunk, static_cast<std::int32_t>(position));
-    return with_graph(chunk.size(), [&](StepGraph & step) -> Result<std::int32_t> {
+    const auto read_greedy = [&](StepGraph & step) -> Result<std::int32_t> {
         const Result<Values> read = step.compute(values.feeds(step), StepResult::greedy);
         if (!read) {
             return read.error();
@@ -90,7 +74,8 @@ Result<std::int32_t> Prefill::greedy(std::span<const std::int32_t> chunk, std::i
             return Error("the greedy result is not one token");
         }
         return words->front();
-    });
+    };
+    return engine_.with_target_graph(step_of(chunk.size()), read_greedy);
 }
 
 Result<std::int32_t> Prefill::run(std::span<const std::int32_t> tokens, std::int64_t position) {

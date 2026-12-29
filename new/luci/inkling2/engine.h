@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <type_traits>
 #include <utility>
 
 namespace luci::inkling2 {
@@ -31,18 +32,19 @@ public:
 
     const Inkling2Model & model() const { return loaded_.model(); }
     const KvStorage & kv() const { return loaded_.kv(); }
-    // See LoadedModel::graph.
-    template <std::invocable<Backend &, const KvStorage &> Build>
-    Result<StepGraph &> graph(const TargetKey & key, Build build) {
-        return loaded_.graph(backend_, key, std::move(build));
+    // See LoadedModel::chunk.
+    std::int64_t chunk() const { return loaded_.chunk(); }
+    // See LoadedModel::with_graph.
+    template <std::invocable<Backend &, const KvStorage &> Build,
+              std::invocable<StepGraph &> Work>
+    std::invoke_result_t<Work, StepGraph &> with_graph(const TargetKey & key, Build build,
+                                                       Work work) {
+        return loaded_.with_graph(backend_, key, std::move(build), std::move(work));
     }
-    // See LoadedModel::target_graph.
-    Result<StepGraph &> target_graph(const TargetKey & key) {
-        return loaded_.target_graph(backend_, key);
-    }
-    // See LoadedModel::owned_target_graph. This Engine must outlive the graph.
-    Result<StepGraph> owned_target_graph(const TargetKey & key) {
-        return loaded_.owned_target_graph(backend_, key);
+    // See LoadedModel::with_target_graph.
+    template <std::invocable<StepGraph &> Work>
+    std::invoke_result_t<Work, StepGraph &> with_target_graph(const TargetKey & key, Work work) {
+        return loaded_.with_target_graph(backend_, key, std::move(work));
     }
     // The candidates graph of `step`, see TopCandidatesGraph. It is not kept:
     // the caller owns it, and `step` and this Engine must outlive it.

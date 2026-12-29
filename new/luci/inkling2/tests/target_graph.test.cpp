@@ -124,22 +124,24 @@ public:
             return;
         }
         const TargetKey tapped = Step("", 1, 0, Extra::none).key();
-        check_.that(engine->target_graph(tapped) && engine->graph_builds() == 1);
-        check_.that(engine->target_graph(tapped) && engine->graph_builds() == 1);
+        check_.that(built(*engine, tapped) && engine->graph_builds() == 1);
+        check_.that(built(*engine, tapped) && engine->graph_builds() == 1);
         const TargetKey untapped(StreamTokens(1), Outputs::last_token, NoTaps());
-        check_.that(engine->target_graph(untapped) && engine->graph_builds() == 2);
+        check_.that(built(*engine, untapped) && engine->graph_builds() == 2);
         const TargetKey moved(StreamTokens(1), Outputs::last_token, TapPoints(first_tap, second_tap, third_tap - 1));
-        check_.that(engine->target_graph(moved) && engine->graph_builds() == 3);
+        check_.that(built(*engine, moved) && engine->graph_builds() == 3);
         const TargetKey verify(StreamTokens(1), Outputs::every_token, NoTaps());
         const TargetKey empty(StreamTokens(0), Outputs::last_token, NoTaps());
         const TargetKey long_step(StreamTokens(4096), Outputs::last_token, NoTaps());
-        check_.that(!engine->target_graph(verify) && !engine->target_graph(empty) &&
-                    !engine->target_graph(long_step));
+        check_.that(!built(*engine, verify) && !built(*engine, empty) &&
+                    !built(*engine, long_step));
         check_.that(engine->graph_builds() == 3);
-        const auto graph = engine->target_graph(tapped);
-        const auto too_cold =
-            engine->top_candidates_graph(*graph, 0.0f);
-        check_.that(!too_cold);
+        const Result<void> refused =
+            engine->with_target_graph(tapped, [&](StepGraph & graph) -> Result<void> {
+                check_.that(!engine->top_candidates_graph(graph, 0.0f));
+                return {};
+            });
+        check_.that(static_cast<bool>(refused));
     }
 
     // The recorded model is too narrow for the kernels, so another one with its
@@ -152,11 +154,12 @@ public:
             return;
         }
         for (const Step & step : steps) {
-            const auto graph = engine->target_graph(step.key());
-            check_.that(static_cast<bool>(graph));
-            if (graph) {
-                stays(*engine, *graph, variant, step);
-            }
+            const Result<void> computed = engine->with_target_graph(
+                step.key(), [&](StepGraph & graph) -> Result<void> {
+                    stays(*engine, graph, variant, step);
+                    return {};
+                });
+            check_.that(static_cast<bool>(computed));
         }
     }
 
@@ -175,7 +178,7 @@ public:
         for (const std::int64_t tokens : {1, 512}) {
             const TargetKey key(StreamTokens(tokens), Outputs::last_token,
                                 TapPoints(first_tap, second_tap, third_tap));
-            check_.that(static_cast<bool>(engine->target_graph(key)));
+            check_.that(built(*engine, key));
         }
     }
 
@@ -192,7 +195,7 @@ public:
             return;
         }
         const TargetKey key(StreamTokens(1), Outputs::last_token, NoTaps());
-        check_.that(static_cast<bool>(engine->target_graph(key)));
+        check_.that(built(*engine, key));
     }
 
     int exit_code() const { return check_.exit_code(); }
@@ -215,24 +218,31 @@ private:
     // The CPU cannot compute the fused kernels, so nothing is computed here.
     void matches(Engine & engine, const std::string & name, const Step & step) {
         const auto scenario = luci::fixtures::Scenario::read(fixtures_, name);
-        const auto graph = engine.target_graph(step.key());
-        check_.that(scenario && graph);
-        if (!scenario || !graph) {
-            std::cerr << (!graph ? graph.error() : scenario.error()).message() << '\n';
+        check_.that(static_cast<bool>(scenario));
+        if (!scenario) {
+            std::cerr << scenario.error().message() << '\n';
             return;
         }
-        std::cout << "compares " << name << '\n';
+        report(engine.with_target_graph(step.key(), [&](StepGraph & graph) -> Result<void> {
+            std::cout << "compares " << name << '\n';
+            compares(engine, graph, step, *scenario);
+            return {};
+        }));
+    }
+
+    void compares(Engine & engine, StepGraph & graph, const Step & step,
+                  const luci::fixtures::Scenario & scenario) {
         const StepValues inputs(step.ids(), step.position());
-        const auto feeds = inputs.feeds(*graph);
+        const auto feeds = inputs.feeds(graph);
         luci::Recorder recorder;
-        const auto recording = graph->record(feeds, recorder);
+        const auto recording = graph.record(feeds, recorder);
         check_.that(static_cast<bool>(recording));
         if (recording) {
-            report(scenario->matches_graph(0, recording->graph()));
-            report(scenario->matches_uploads(0, recording->uploads()));
+            report(scenario.matches_graph(0, recording->graph()));
+            report(scenario.matches_uploads(0, recording->uploads()));
         }
         if (step.extra() == Extra::top_candidates) {
-            matches_candidates(engine, *graph, *scenario, recorder);
+            matches_candidates(engine, graph, scenario, recorder);
         }
     }
 
@@ -250,6 +260,12 @@ private:
         if (recording) {
             report(scenario.matches_graph(1, recording->graph()));
         }
+    }
+
+    // Builds the graph of `key`, or finds it, and does nothing with it.
+    static bool built(Engine & engine, const TargetKey & key) {
+        return static_cast<bool>(engine.with_target_graph(
+            key, [](StepGraph &) -> Result<void> { return {}; }));
     }
 
     void report(const Result<void> & result) {

@@ -7,6 +7,7 @@
 #include <concepts>
 #include <cstddef>
 #include <map>
+#include <type_traits>
 #include <utility>
 
 namespace luci::inkling2 {
@@ -14,20 +15,22 @@ namespace luci::inkling2 {
 // The compiled graphs by key. It keeps every graph it built.
 class GraphCache {
 public:
-    // The graph of `key`, made by `build` if there is none yet. It is borrowed
-    // from the cache and lives as long as the cache.
-    template <std::invocable Build>
-    Result<StepGraph &> find_or_build(const TargetKey & key,
-                                                            Build build) {
-        if (const auto found = graphs_.find(key); found != graphs_.end()) {
-            return found->second;
+    // Calls `work` with the graph of `key`, made by `build` if there is none
+    // yet, and returns what `work` returns, or why the graph was not built. The
+    // graph stays in the cache.
+    template <std::invocable Build, std::invocable<StepGraph &> Work>
+    std::invoke_result_t<Work, StepGraph &> with_graph(const TargetKey & key, Build build,
+                                                       Work work) {
+        auto found = graphs_.find(key);
+        if (found == graphs_.end()) {
+            Result<StepGraph> built = build();
+            if (!built) {
+                return built.error();
+            }
+            ++builds_;
+            found = graphs_.emplace(key, std::move(*built)).first;
         }
-        Result<StepGraph> built = build();
-        if (!built) {
-            return built.error();
-        }
-        ++builds_;
-        return graphs_.emplace(key, std::move(*built)).first->second;
+        return work(found->second);
     }
 
     std::size_t builds() const { return builds_; }

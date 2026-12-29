@@ -286,8 +286,10 @@ private:
     }
 
     bool build(Engine & engine, const TargetKey & key) {
-        return static_cast<bool>(engine.graph(key, Graphs::reading));
+        return static_cast<bool>(engine.with_graph(key, Graphs::reading, unused));
     }
+
+    static Result<void> unused(StepGraph &) { return {}; }
 
     void failed_build_is_not_kept(Engine & engine) {
         const std::size_t builds = engine.graph_builds();
@@ -295,7 +297,8 @@ private:
         const auto failing = [](Backend &, const KvStorage &) -> Result<StepGraph> {
             return Error("no graph");
         };
-        check_.that(!engine.graph(key, failing) && engine.graph_builds() == builds);
+        check_.that(!engine.with_graph(key, failing, unused) &&
+                    engine.graph_builds() == builds);
         check_.that(build(engine, key) && engine.graph_builds() == builds + 1);
     }
 
@@ -317,22 +320,28 @@ private:
     void converse(Engine & engine, float value) {
         const TargetKey write(StreamTokens(1), Outputs::every_token, luci::inkling2::NoTaps());
         const TargetKey read(StreamTokens(1), Outputs::last_token, luci::inkling2::NoTaps());
-        auto writer = engine.graph(write, Graphs::writing);
-        auto reader = engine.graph(read, Graphs::reading);
-        check_.that(writer && reader);
-        if (!writer || !reader) {
-            return;
-        }
+        const Result<void> conversed =
+            engine.with_graph(write, Graphs::writing, [&](StepGraph & writer) {
+                return engine.with_graph(read, Graphs::reading,
+                                         [&](StepGraph & reader) -> Result<void> {
+                                             exchange(engine, writer, reader, value);
+                                             return {};
+                                         });
+            });
+        check_.that(static_cast<bool>(conversed));
+    }
+
+    void exchange(Engine & engine, StepGraph & writer, StepGraph & reader, float value) {
         const auto count = static_cast<std::size_t>(
             engine.kv().state(0).conv_state().shape().elements());
         const std::vector<float> ones(count, 1);
         const std::vector<float> values(count, value);
-        check_.that(holds(*reader, ones, 1));
-        const std::array feeds{luci::Feed(writer->input(StepInput::ids), values)};
-        check_.that(static_cast<bool>(writer->compute(feeds)));
+        check_.that(holds(reader, ones, 1));
+        const std::array feeds{luci::Feed(writer.input(StepInput::ids), values)};
+        check_.that(static_cast<bool>(writer.compute(feeds)));
         // Twice: HIP captures a graph on its second run.
-        check_.that(holds(*reader, ones, value + 1));
-        check_.that(holds(*reader, ones, value + 1));
+        check_.that(holds(reader, ones, value + 1));
+        check_.that(holds(reader, ones, value + 1));
     }
 
     static bool holds(StepGraph & reader, const std::vector<float> & ones, float expected) {

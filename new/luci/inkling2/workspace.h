@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 #include <utility>
 
 namespace luci::inkling2 {
@@ -23,10 +24,12 @@ public:
     Workspace & operator=(Workspace &&) = delete;
 
     const KvStorage & kv() const { return kv_; }
-    // The graph of `key`, see GraphCache. `build` gets the KV storage.
-    template <std::invocable<const KvStorage &> Build>
-    Result<StepGraph &> graph(const TargetKey & key, Build build) {
-        return graphs_.find_or_build(key, [&] { return build(std::as_const(kv_)); });
+    // See GraphCache::with_graph. `build` gets the KV storage.
+    template <std::invocable<const KvStorage &> Build, std::invocable<StepGraph &> Work>
+    std::invoke_result_t<Work, StepGraph &> with_graph(const TargetKey & key, Build build,
+                                                       Work work) {
+        return graphs_.with_graph(
+            key, [&] { return build(std::as_const(kv_)); }, std::move(work));
     }
     std::size_t graph_builds() const { return graphs_.builds(); }
     // For a new conversation. It allocates nothing and keeps the graphs.

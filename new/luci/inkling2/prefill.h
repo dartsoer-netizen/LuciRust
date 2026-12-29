@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <type_traits>
 #include <vector>
 
 namespace luci::inkling2 {
@@ -35,12 +34,9 @@ public:
 
 private:
     Result<void> accepts(std::span<const std::int32_t> tokens, std::int64_t position) const;
-    // Calls `use` with the graph of a step of `tokens` tokens. The cache keeps
-    // the graphs of the sizes that repeat, one token and a full chunk. A
-    // partial chunk gets a graph for this call only, so that no length of a
-    // prompt keeps device memory.
-    template <class Use>
-    std::invoke_result_t<Use, StepGraph &> with_graph(std::size_t tokens, Use use);
+    // The step of a chunk of `tokens` tokens: one stream, the logits of its
+    // last token.
+    static TargetKey step_of(std::size_t tokens);
     // A chunk that only fills the cache.
     Result<void> fill(std::span<const std::int32_t> chunk, std::int64_t position);
     // The last chunk: its greedy token.

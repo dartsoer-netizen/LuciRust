@@ -26,6 +26,7 @@ using luci::inkling2::LinearDecoder;
 using luci::inkling2::NoTaps;
 using luci::inkling2::Outputs;
 using luci::inkling2::Prefill;
+using luci::inkling2::StepGraph;
 using luci::inkling2::StepValues;
 using luci::inkling2::StreamTokens;
 using luci::inkling2::TargetKey;
@@ -109,18 +110,18 @@ public:
         if (!engine) {
             return;
         }
-        const auto graph =
-            engine->target_graph(TargetKey(StreamTokens(3), Outputs::last_token, NoTaps()));
-        check_.that(static_cast<bool>(graph));
-        if (!graph) {
-            return;
-        }
-        const std::vector<std::int32_t> ids{5, 6, 7};
-        const StepValues values(ids, 11);
-        const auto feeds = values.feeds(*graph);
-        check_.that(holds(feeds[0], ids));
-        check_.that(holds(feeds[1], {11, 12, 13}));
-        check_.that(holds(feeds[2], {11, 14, 0, 14}));
+        const Result<void> fed = engine->with_target_graph(
+            TargetKey(StreamTokens(3), Outputs::last_token, NoTaps()),
+            [&](StepGraph & graph) -> Result<void> {
+                const std::vector<std::int32_t> ids{5, 6, 7};
+                const StepValues values(ids, 11);
+                const auto feeds = values.feeds(graph);
+                check_.that(holds(feeds[0], ids));
+                check_.that(holds(feeds[1], {11, 12, 13}));
+                check_.that(holds(feeds[2], {11, 14, 0, 14}));
+                return {};
+            });
+        check_.that(static_cast<bool>(fed));
     }
 
     // Two conversations with the same tokens, and one graph per kept key: a
