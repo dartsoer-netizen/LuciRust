@@ -70,7 +70,7 @@ A snapshot is a copy of `KvStorage` up to a position. For parking the `Engine` d
 | `luci/graph/` | C++ wrapper over ggml: `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Result`, `Error`, `Recorder`, `WeightFile`, `TensorSet` |
 | `luci/graph/ggml/` | One wrapper per ggml object: `Context`, `ComputeGraph`, `Device`, `Buffer`, `Allocator`, `FileHeader` (GGUF); `Quantizer` wraps ggml's quantization (`Tensor` is the wrapper outside this folder) |
 | `luci/inkling2/` | The classes above and the GGUF loader |
-| `luci/inkling2/ops/` | Fused GPU operations of this model |
+| `luci/inkling2/ops/` | Fused GPU operations of this model, written with the wrapper: kernel, shape, sources and parameters of each |
 | `deps/llama.cpp/` | ggml, copied as is |
 | `tests/inkling2_graphs/` | Compares our graphs with those recorded from `old` |
 
@@ -79,7 +79,7 @@ The tests of a folder are in its subfolder `tests/`: `graph/graph.cpp`, `graph/t
 ## Invariants
 
 1. **`new` never includes `old`, and `old` never includes `new`.** Includes are written from the root: `<luci/graph/tensor.h>`. No `../`: the compiler would accept it, so CI checks (`.github/ci/test_new_boundary.py`).
-2. **Only `graph/` and `ops/` see ggml.** Elsewhere `#include <ggml.h>` does not compile. Inside `graph/` only `ggml/` and `tensor.cpp` include it (CI checks). A wrapper never returns its ggml pointer: it lends it to another wrapper for one call.
+2. **ggml is used only through our wrapper.** Only `graph/` sees ggml, and there only `ggml/` and `tensor.cpp` include it (CI checks). Elsewhere `#include <ggml.h>` does not compile, `ops/` included: a fused operation is a node with a kernel number, a shape, sources and parameters, and `graph/` makes it without knowing the model. One test compares the kernel numbers with ggml's. A wrapper never returns its ggml pointer: it lends it to another wrapper for one call.
 3. **Dependencies go one way:** `inkling2` → `ops` → `graph` → ggml. `graph/` knows nothing about models.
 4. **Models are immutable.** Changing state is in the `Workspace` or in the decoder.
 5. **KV exists once.** Changing the decoder never allocates or copies KV.
@@ -94,6 +94,6 @@ The tests of a folder are in its subfolder `tests/`: `graph/graph.cpp`, `graph/t
 - An object is ready after its constructor. No `init()`, no "loaded" flags.
 - What can fail returns `Result<T>`: the value or an `Error`, as in Rust. No object stores its last error. A factory is a static method of the class it makes. `std::optional` is only for a value that may normally be missing.
 - Choose variants in the constructor, not with an `if` on every call. `enum class` instead of `bool` parameters.
-- Resources are freed by destructors only. No raw pointers outside `graph/` and `ops/`.
+- Resources are freed by destructors only. No raw pointers outside `graph/`.
 - An interface appears with its second implementation, not before. One level of inheritance.
 - Short functions.
