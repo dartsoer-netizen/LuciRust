@@ -10,6 +10,13 @@ Read [README.md](README.md) for supported models and hardware, launch commands, 
 - If the task is impossible as written, requires breaking a limit or contradicts observed results, stop and report the problem and options.
 - Verify runtime claims with tests, logs or a debugger. Source searches alone cannot establish which path ran.
 
+## Agents
+
+- The main session orchestrates. It assigns tasks from new/docs/status.md, reviews and verifies every result, and is the only one that commits and pushes.
+- Coding sessions run on Sonnet. All other agents, such as reading, documentation, checks and measurement runs, run on Haiku.
+- Save tokens. Run few agents at a time, keep their prompts short and start none that the current step does not need. When told to wait, stop running agents and start no new ones.
+- Agents do not commit, push, call gh or start other agents.
+
 ## New engine (`new/`)
 
 Read new/docs/architecture.md before Inkling2 work. It takes precedence over this file. Report conflicts. In it, `old` means today's server/.
