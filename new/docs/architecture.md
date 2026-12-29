@@ -17,14 +17,14 @@ classDiagram
   Layer *-- Experts
   Experts *-- "1..2" ExpertBank
   Layer ..> "1..3" Stream : runs
-  Stream *-- LayerState
+  Layer ..> LayerState : reads and writes
   LayerState <|-- LinearState
   LayerState <|-- TreeState
 ```
 
 - `LoopSchedule`: the order of layers, built from the file's metadata; a model without a loop is one pass. It gives two layouts: 48 states for a plain sequence, 60 for a tree, where the last 6 layers run at three depths.
-- `Layer`: one step of the network. It takes one or several `Stream`s and joins their tokens for the heavy matrix products.
-- `Stream`: the tokens of one chunk at one pass: hidden state, earlier blocks, loop messages, and its own `LayerState`. Decode has one stream, wavefront prefill up to three.
+- `Layer`: one step of the network. It takes one or several `Stream`s, each with the `LayerState` of its visit, and joins their tokens for the heavy matrix products.
+- `Stream`: the tokens of one chunk on their way through the schedule: hidden state, earlier blocks and loop messages. It makes all visits, so it does not own a `LayerState`: each visit has its own. Decode has one stream, wavefront prefill up to three.
 - `LayerState`: KV and convolution state of one visit. It is a view into `KvStorage`: it gives the tensors to read and write, owns no memory and computes nothing.
 - `ExpertBank`: expert weights on one GPU. The second bank is the second GPU.
 
@@ -34,8 +34,9 @@ classDiagram
 classDiagram
   direction LR
   Engine *-- Backend
-  Engine *-- Inkling2Model
-  Engine *-- Workspace
+  Engine *-- "0..1" LoadedModel
+  LoadedModel *-- Inkling2Model
+  LoadedModel *-- Workspace
   Engine *-- "many" Snapshot
   Workspace *-- KvStorage
   Workspace *-- GraphCache
@@ -53,7 +54,8 @@ classDiagram
   TreeDecoder *-- TwoDsdDraft
 ```
 
-- `Engine`: the top object of a loaded model. It owns the `Backend`, the model with its drafter, the `Workspace`, the snapshots and the measured step times. It destroys them in this order: `Workspace`, model, `Backend`, because compiled graphs point at KV and weights, and all of them need the device.
+- `Engine`: the top object. It owns the `Backend`, the `LoadedModel`, the snapshots and the measured step times. It has no `LoadedModel` while it is parked.
+- `LoadedModel`: the model with its drafter and the `Workspace`, always complete. Destruction goes `Workspace`, model, `Backend`, because compiled graphs point at KV and weights, and all of them need the device.
 - `Workspace`: lives as long as the loaded model. It owns all device memory that changes and the compiled graphs.
 - `KvStorage`: allocated once, for a plain sequence or for a tree. In the tree layout a plain sequence uses the same memory: its 48 states are 48 of the 60. It also holds what the drafter and verification need: the drafter's context KV, the ring of convolution states for going back after rejected tokens, and the features of the tree nodes.
 - `GraphCache`: compiled graphs by key. The key holds everything that changes the graph, and each kind of step has its own key fields: for the target model the number of tokens, streams, wanted outputs, taps and the split between GPUs; for the DSpark draft the number of drafted tokens and the used KV length, rounded up to a bucket; for a tree phase the rounded row count and path length, and whether later rows follow. A key with a missing field would silently run the wrong graph, so a test changes every field and expects a new build.
@@ -61,11 +63,11 @@ classDiagram
 - `Draft`: guesses tokens ahead; the model then verifies them. Drafter weights are separate immutable models, not part of `Inkling2Model`.
 - `Prefill` and the drafter: the drafter keeps its own context, so it must see every token, the prompt included. `Draft` receives the result of every step; `Prefill` passes it on after each chunk. For a tree the drafter's weights are part of the prefill graph itself, so the `TreeDecoder` builds its `Prefill` together with `TwoDsdDraft`.
 
-A snapshot is a copy of `KvStorage` up to a position. For parking the `Engine` destroys the `Workspace` and the model and loads them again later. Snapshots and step times stay in the `Engine`.
+A snapshot is a copy of `KvStorage` up to a position. For parking the `Engine` destroys the `LoadedModel` and loads a new one later. Snapshots and step times stay in the `Engine`.
 
 ## Who owns what
 
-Down to the ggml objects, for what exists today. Each object has one owner; there are no cycles.
+Down to the ggml objects, for what exists today: `LoadedModel` is not written yet, and the `Engine` still holds the model and the `Workspace` itself. Each object has one owner; there are no cycles.
 
 ```
 Engine
@@ -113,7 +115,7 @@ The tests of a folder are in its subfolder `tests/`: `graph/graph.cpp`, `graph/t
 
 ## Invariants
 
-1. **`new` never includes `old`, and `old` never includes `new`.** Includes are written from the root: `<luci/graph/tensor.h>`. No `../`: the compiler would accept it, so CI checks (`.github/ci/test_new_boundary.py`).
+1. **`new` never includes `old`, and `old` never includes `new`.** Includes are written from the root: `<luci/graph/tensor.h>`. No `../`: the compiler would accept it, so CI checks (`.github/ci/check_new_boundary.py`).
 2. **ggml is used only through our wrapper.** Only `graph/` sees ggml, and there only `ggml/` and `tensor.cpp` include it (CI checks). Elsewhere `#include <ggml.h>` does not compile, `ops/` included: a fused operation is a node with a kernel number, a shape, sources and parameters, and `graph/` makes it without knowing the model. One test compares the kernel numbers with ggml's. A wrapper never returns its ggml pointer: it lends it to another wrapper for one call.
 3. **Dependencies go one way:** `inkling2` → `ops` → `graph` → ggml. `graph/` knows nothing about models.
 4. **Models are immutable.** Changing state is in the `Workspace` or in the decoder.
@@ -128,7 +130,7 @@ The tests of a folder are in its subfolder `tests/`: `graph/graph.cpp`, `graph/t
 - Fields are private. If you need another object's field, the method belongs to that object.
 - An object is ready after its constructor. No `init()`, no "loaded" flags.
 - What can fail returns `Result<T>`: the value or an `Error`, as in Rust. No object stores its last error. A factory is a static method of the class it makes. `std::optional` is only for a value that may normally be missing.
-- Choose variants in the constructor, not with an `if` on every call. `enum class` instead of `bool` parameters.
+- Choose variants in the constructor, not with an `if` on every call. A kernel that depends on the number of tokens is chosen once, when the step is made: a layer does not know that number, and a compiled graph has only one. `enum class` instead of `bool` parameters.
 - Resources are freed by destructors only. No raw pointers outside `graph/`.
 - An interface appears with its second implementation, not before. One level of inheritance.
 - Short functions.
