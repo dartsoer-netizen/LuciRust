@@ -2,6 +2,7 @@
 
 #include <luci/graph/tensor_filler.h>
 
+#include <string>
 #include <vector>
 
 namespace luci {
@@ -22,15 +23,27 @@ Result<CompiledGraph> Backend::compile(Graph graph) {
 
 Result<PersistentTensor> Backend::persistent(const Shape & shape, ElementType type,
                                              std::string_view name) {
-    ggml::Context context(1, 0);
-    const Tensor tensor = context.tensor(shape, type).named(name);
+    const TensorSpec spec(std::string(name), shape, type);
+    Result<TensorSet> memory = zeros({&spec, 1});
+    if (!memory) {
+        return memory.error();
+    }
+    return PersistentTensor(std::move(*memory));
+}
+
+Result<TensorSet> Backend::zeros(std::span<const TensorSpec> specs) {
+    ggml::Context context(specs.size(), 0);
+    std::vector<Tensor> tensors;
+    for (const TensorSpec & spec : specs) {
+        tensors.push_back(context.tensor(spec.shape(), spec.type()).named(spec.name()));
+    }
     Result<ggml::Buffer> memory = device_->buffer(context);
     if (!memory) {
-        return Error("cannot allocate the memory of a persistent tensor");
+        return Error("cannot allocate the memory of the tensors");
     }
     memory->clear();
-    return PersistentTensor(
-        TensorSet(std::move(context), std::move(*memory), {StoredTensor(tensor)}));
+    std::vector<StoredTensor> stored(tensors.begin(), tensors.end());
+    return TensorSet(std::move(context), std::move(*memory), std::move(stored));
 }
 
 Result<TensorSet> Backend::load(WeightFile & file, std::span<const TensorRecipe> recipes) {

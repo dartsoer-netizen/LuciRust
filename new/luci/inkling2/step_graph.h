@@ -1,0 +1,33 @@
+#pragma once
+
+#include <luci/graph/compiled_graph.h>
+#include <luci/graph/result.h>
+#include <luci/graph/tensor.h>
+
+#include <cstddef>
+#include <span>
+#include <utility>
+#include <vector>
+
+namespace luci::inkling2 {
+
+// The compiled graph of one kind of step with the tensors a caller needs.
+class StepGraph {
+public:
+    StepGraph(CompiledGraph graph, std::vector<Tensor> inputs, std::vector<Tensor> results)
+        : graph_(std::move(graph)), inputs_(std::move(inputs)), results_(std::move(results)) {}
+
+    // An input to make a Feed for. It is valid as long as this graph.
+    Tensor input(std::size_t index) const { return inputs_[index]; }
+    // Returns the values of the results, in their order.
+    Result<std::vector<Values>> compute(std::span<const Feed> feeds) {
+        return graph_.compute(feeds, results_);
+    }
+
+private:
+    CompiledGraph graph_;
+    std::vector<Tensor> inputs_;
+    std::vector<Tensor> results_;
+};
+
+}  // namespace luci::inkling2

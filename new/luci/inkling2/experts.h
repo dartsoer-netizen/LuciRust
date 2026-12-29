@@ -7,6 +7,7 @@
 #include <luci/graph/weight_file.h>
 #include <luci/inkling2/expert_bank.h>
 #include <luci/inkling2/layer_place.h>
+#include <luci/inkling2/loop_controllers.h>
 
 #include <optional>
 #include <vector>
@@ -30,13 +31,14 @@ private:
                                                     const LayerPlace & place);
     static Result<std::vector<TensorRecipe>> controller(const WeightFile & file,
                                                         const LayerPlace & place);
+    static CoreControllers chosen_controllers(const LayerPlace & place,
+                                              const TensorSet & weights);
 
     TensorSet weights_;
     StoredTensor router_;  // ffn_gate_inp_q8, or the matrix it cannot replace
     std::optional<StoredTensor> router_bias_;
     StoredTensor post_convolution_;
-    std::optional<StoredTensor> controller_down_;  // core layers
-    std::optional<StoredTensor> controller_gate_forget_;
+    CoreControllers controllers_;
     ExpertBank bank_;
 };
 

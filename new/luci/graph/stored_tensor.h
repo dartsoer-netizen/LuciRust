@@ -25,6 +25,8 @@ public:
     std::vector<std::byte> read(std::size_t offset, std::size_t count) const {
         return tensor_.read(offset, count);
     }
+    // Sets its values to zero.
+    void zero() const { tensor_.zero(); }
     // Its handle for a graph, whose operations make their nodes in `context`.
     Tensor in(const ggml::Context & context) const { return context.adopt(tensor_); }
 

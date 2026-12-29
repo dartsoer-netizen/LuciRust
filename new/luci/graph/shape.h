@@ -3,7 +3,6 @@
 #include <array>
 #include <concepts>
 #include <cstdint>
-#include <span>
 
 namespace luci {
 
@@ -23,7 +22,7 @@ public:
         }
     }
 
-    std::span<const std::int64_t, 4> sizes() const { return sizes_; }
+    std::array<std::int64_t, 4> sizes() const { return sizes_; }
     std::int64_t elements() const { return sizes_[0] * sizes_[1] * sizes_[2] * sizes_[3]; }
     bool operator==(const Shape &) const = default;
 

@@ -6,10 +6,12 @@
 #include <luci/graph/tensor_recipe.h>
 #include <luci/graph/tensor_set.h>
 #include <luci/graph/weight_file.h>
+#include <luci/inkling2/attention_weights.h>
 #include <luci/inkling2/layer_place.h>
+#include <luci/inkling2/loop_controllers.h>
 
-#include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace luci::inkling2 {
@@ -54,22 +56,17 @@ private:
                                                   const FileTensor & k, const FileTensor & v);
     static Result<std::vector<TensorRecipe>> controllers(const WeightFile & file,
                                                          const LayerPlace & place);
+    static QueryMatrices chosen_queries(const LayerPlace & place, const TensorSet & weights);
+    static KeyMatrices chosen_keys(const LayerPlace & place, const TensorSet & weights);
+    static CoreControllers chosen_controllers(const LayerPlace & place,
+                                              const TensorSet & weights);
+    // The tensor `suffix` of the layer, which the recipes made.
+    static StoredTensor loaded(const LayerPlace & place, const TensorSet & weights,
+                               const std::string & suffix);
 
     TensorSet weights_;
-    Window window_;
-    // Joined, or one by one.
-    std::optional<StoredTensor> wqkvgrs_;
-    std::optional<StoredTensor> wqgrs_;
-    std::optional<StoredTensor> q_;
-    std::optional<StoredTensor> gate_;
-    std::optional<StoredTensor> relative_;
-    std::optional<StoredTensor> sink_;
-    std::optional<StoredTensor> k_;
-    std::optional<StoredTensor> v_;
-    std::optional<StoredTensor> wk_dyn_;
-    std::optional<StoredTensor> wv_dyn_;
-    std::optional<StoredTensor> k_taps_;
-    std::optional<StoredTensor> v_taps_;
+    QueryMatrices queries_;
+    KeyMatrices keys_;
     StoredTensor output_;
     StoredTensor q_clip_;
     StoredTensor relative_bias_;
@@ -77,9 +74,7 @@ private:
     StoredTensor k_convolution_;
     StoredTensor v_convolution_;
     StoredTensor post_convolution_;
-    // The loop controllers of Q, K and V, core layers.
-    std::optional<StoredTensor> controller_down_;
-    std::optional<StoredTensor> controller_gate_forget_;
+    CoreControllers controllers_;  // of Q, K and V
 };
 
 }  // namespace luci::inkling2

@@ -171,41 +171,81 @@ Result<std::vector<TensorRecipe>> Attention::controllers(const WeightFile & file
 
 Attention::Attention(const LayerPlace & place, TensorSet weights)
     : weights_(std::move(weights)),
-      window_(place.window()),
-      wqkvgrs_(weights_.find(place.name("wqkvgrs"))),
-      wqgrs_(weights_.find(place.name("wqgrs"))),
-      q_(weights_.find(place.name("attn_q.weight"))),
-      gate_(weights_.find(place.name("attn_gate.weight"))),
-      relative_(weights_.find(place.name("attn_rel.weight"))),
-      sink_(weights_.find(place.name("attn_sink_proj.weight"))),
-      k_(weights_.find(place.name("attn_k.weight"))),
-      v_(weights_.find(place.name("attn_v.weight"))),
-      wk_dyn_(weights_.find(place.name("wk_dyn"))),
-      wv_dyn_(weights_.find(place.name("wv_dyn"))),
-      k_taps_(weights_.find(place.name("attn_k_conv_proj.weight"))),
-      v_taps_(weights_.find(place.name("attn_v_conv_proj.weight"))),
-      output_(*weights_.find(place.name("attn_output.weight"))),
-      q_clip_(*weights_.find(place.name("attn_q_clip.weight"))),
-      relative_bias_(*weights_.find(place.name("attn_rel_bias.weight"))),
-      relative_clip_(*weights_.find(place.name("attn_rel_clip.weight"))),
-      k_convolution_(*weights_.find(place.name("attn_k_conv.weight"))),
-      v_convolution_(*weights_.find(place.name("attn_v_conv.weight"))),
-      post_convolution_(*weights_.find(place.name("attn_post_conv.weight"))),
-      controller_down_(weights_.find(place.loop_name("ctrl_down_qkv"))),
-      controller_gate_forget_(weights_.find(place.loop_name("ctrl_gf_qkv"))) {}
+      queries_(chosen_queries(place, weights_)),
+      keys_(chosen_keys(place, weights_)),
+      output_(loaded(place, weights_, "attn_output.weight")),
+      q_clip_(loaded(place, weights_, "attn_q_clip.weight")),
+      relative_bias_(loaded(place, weights_, "attn_rel_bias.weight")),
+      relative_clip_(loaded(place, weights_, "attn_rel_clip.weight")),
+      k_convolution_(loaded(place, weights_, "attn_k_conv.weight")),
+      v_convolution_(loaded(place, weights_, "attn_v_conv.weight")),
+      post_convolution_(loaded(place, weights_, "attn_post_conv.weight")),
+      controllers_(chosen_controllers(place, weights_)) {}
+
+StoredTensor Attention::loaded(const LayerPlace & place, const TensorSet & weights,
+                               const std::string & suffix) {
+    return *weights.find(place.name(suffix));
+}
+
+QueryMatrices Attention::chosen_queries(const LayerPlace & place, const TensorSet & weights) {
+    const auto queries = weights.find(place.name("wqgrs"));
+    if (const auto all = weights.find(place.name("wqkvgrs"))) {
+        if (queries) {
+            return AllJoinedInCore(*all, *queries);
+        }
+        return AllJoined(*all);
+    }
+    if (queries) {
+        return QueriesJoined(*queries);
+    }
+    return SeparateQueries(loaded(place, weights, "attn_q.weight"),
+                           loaded(place, weights, "attn_gate.weight"),
+                           loaded(place, weights, "attn_rel.weight"),
+                           loaded(place, weights, "attn_sink_proj.weight"));
+}
+
+KeyMatrices Attention::chosen_keys(const LayerPlace & place, const TensorSet & weights) {
+    if (place.window() == Window::sliding) {
+        if (!weights.find(place.name("attn_k.weight"))) {
+            return KeysInQueries();
+        }
+        return SlidingKeys(loaded(place, weights, "attn_k.weight"),
+                           loaded(place, weights, "attn_v.weight"));
+    }
+    const auto k = weights.find(place.name("wk_dyn"));
+    const auto v = weights.find(place.name("wv_dyn"));
+    if (k && v) {
+        return JoinedTaps(*k, *v);
+    }
+    return SeparateTaps(loaded(place, weights, "attn_k.weight"),
+                        loaded(place, weights, "attn_v.weight"),
+                        loaded(place, weights, "attn_k_conv_proj.weight"),
+                        loaded(place, weights, "attn_v_conv_proj.weight"));
+}
+
+CoreControllers Attention::chosen_controllers(const LayerPlace & place,
+                                              const TensorSet & weights) {
+    if (!place.core()) {
+        return std::monostate();
+    }
+    return LoopControllers(*weights.find(place.loop_name("ctrl_down_qkv")),
+                           *weights.find(place.loop_name("ctrl_gf_qkv")));
+}
 
 QueryWeights Attention::query_weights() const {
-    if (wqkvgrs_) {
-        return QueryWeights::all_joined;
+    if (std::holds_alternative<SeparateQueries>(queries_)) {
+        return QueryWeights::separate;
     }
-    return wqgrs_ ? QueryWeights::queries_joined : QueryWeights::separate;
+    return std::holds_alternative<QueriesJoined>(queries_) ? QueryWeights::queries_joined
+                                                           : QueryWeights::all_joined;
 }
 
 TapWeights Attention::tap_weights() const {
-    if (window_ == Window::sliding) {
-        return TapWeights::none;
+    if (std::holds_alternative<JoinedTaps>(keys_)) {
+        return TapWeights::joined;
     }
-    return wk_dyn_ && wv_dyn_ ? TapWeights::joined : TapWeights::separate;
+    return std::holds_alternative<SeparateTaps>(keys_) ? TapWeights::separate
+                                                       : TapWeights::none;
 }
 
 }  // namespace luci::inkling2

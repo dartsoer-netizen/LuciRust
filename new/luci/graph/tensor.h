@@ -74,6 +74,8 @@ public:
     std::size_t bytes() const;
     // Where the values are, 0 before the graph is compiled. Only to compare.
     std::uintptr_t address() const;
+    // Sets every byte of its values to zero. It needs memory.
+    void zero() const;
     // Marks a result: its memory is not reused within a run.
     void keep() const;
 

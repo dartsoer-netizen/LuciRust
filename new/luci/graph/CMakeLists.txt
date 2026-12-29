@@ -13,6 +13,7 @@ add_library(luci_graph STATIC
     tensor.cpp
     tensor_filler.cpp
     tensor_set.cpp
+    tensor_spec.cpp
     weight_file.cpp)
 # The root of includes such as <luci/graph/tensor.h>.
 target_include_directories(luci_graph PUBLIC "${PROJECT_SOURCE_DIR}")
@@ -21,6 +22,15 @@ target_link_libraries(luci_graph PRIVATE ggml)
 # ComputeGraph reads the leafs of a graph, which only ggml-impl.h shows.
 target_include_directories(luci_graph PRIVATE "${PROJECT_SOURCE_DIR}/deps/llama.cpp/ggml/src")
 target_compile_options(luci_graph PRIVATE -Wall -Wextra -Wpedantic)
+
+# For tests of memory lifetimes, see memory_log.h.
+add_library(luci_memory_log STATIC memory_log.cpp)
+target_link_libraries(luci_memory_log PUBLIC luci_graph PRIVATE ggml)
+target_compile_options(luci_memory_log PRIVATE -Wall -Wextra -Wpedantic)
+foreach(wrapped IN ITEMS ggml_backend_buft_alloc_buffer ggml_backend_buffer_free
+                         ggml_gallocr_new ggml_gallocr_free ggml_backend_free)
+    target_link_options(luci_memory_log INTERFACE "LINKER:--wrap=${wrapped}")
+endforeach()
 
 foreach(name IN ITEMS backend compiled_graph graph recorder result)
     add_executable(luci_${name}_test ${name}.test.cpp)

@@ -25,6 +25,13 @@ Result<Device> Device::opened(ggml_backend * backend) {
     return Device(backend);
 }
 
+std::size_t Device::free_memory() const {
+    std::size_t free = 0;
+    std::size_t total = 0;
+    ggml_backend_dev_memory(ggml_backend_get_device(backend_.get()), &free, &total);
+    return free;
+}
+
 Result<Allocator> Device::allocator() const {
     ggml_gallocr_t allocator =
         ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend_.get()));

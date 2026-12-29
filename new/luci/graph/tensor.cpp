@@ -104,6 +104,10 @@ void Tensor::keep() const {
     }
 }
 
+void Tensor::zero() const {
+    ggml_backend_tensor_memset(tensor_, 0, 0, ggml_nbytes(tensor_));
+}
+
 void Tensor::write(std::span<const std::byte> bytes, std::size_t offset) const {
     ggml_backend_tensor_set(tensor_, bytes.data(), offset, bytes.size());
 }

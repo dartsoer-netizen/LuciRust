@@ -1,0 +1,72 @@
+#include <luci/inkling2/kv_storage.h>
+
+#include <string>
+
+namespace luci::inkling2 {
+
+namespace {
+
+// Conv inputs kept per channel, and tokens of one verification.
+constexpr std::int64_t history = 3;
+constexpr std::int64_t ring = 8;
+
+}  // namespace
+
+Result<KvStorage> KvStorage::allocate(Backend & backend, const Config & config,
+                                      const LoopSchedule & schedule,
+                                      const CacheSettings & settings, std::size_t free_memory) {
+    const CacheSize size(config, schedule, settings, free_memory);
+    const std::vector<TensorSpec> wanted = specs(config, schedule, size);
+    std::size_t bytes = 0;
+    for (const TensorSpec & spec : wanted) {
+        bytes += spec.bytes();
+    }
+    const std::string what = "the KV storage for max_ctx " + std::to_string(size.max_ctx()) +
+                             " needs " + std::to_string(bytes) + " bytes";
+    if (bytes > free_memory) {
+        return Error(what + ", free are " + std::to_string(free_memory));
+    }
+    Result<TensorSet> memory = backend.zeros(wanted);
+    if (!memory) {
+        return Error(what + ": " + memory.error().message());
+    }
+    return KvStorage(size, std::move(*memory));
+}
+
+std::vector<TensorSpec> KvStorage::specs(const Config & config, const LoopSchedule & schedule,
+                                         const CacheSize & size) {
+    std::vector<std::size_t> layers(schedule.visits().size());
+    for (const Visit & visit : schedule.visits()) {
+        layers[visit.state()] = visit.layer();
+    }
+    std::vector<TensorSpec> specs;
+    for (std::size_t state = 0; state < layers.size(); ++state) {
+        add_state(specs, config, size, layers[state], state);
+    }
+    return specs;
+}
+
+// In the order LinearState reads them.
+void KvStorage::add_state(std::vector<TensorSpec> & specs, const Config & config,
+                          const CacheSize & size, std::size_t layer, std::size_t state) {
+    const std::int64_t d = config.size(Size::head_width);
+    const std::int64_t heads = config.size(Size::key_value_heads);
+    // K, V, the attention post-conv and the FFN post-conv.
+    const std::int64_t channels = 2 * heads * d + 2 * config.size(Size::embedding);
+    const std::int64_t tokens =
+        config.window(layer) == Window::global ? size.max_ctx() : size.sliding();
+    const std::string index = "." + std::to_string(state);
+    specs.emplace_back("cache.k" + index, Shape(d, tokens, heads), size.type());
+    specs.emplace_back("cache.v" + index, Shape(d, tokens, heads), size.type());
+    specs.emplace_back("cache.conv" + index, Shape(history, channels), ElementType::f32);
+    specs.emplace_back("cache.conv_ring" + index, Shape(history, channels, ring),
+                       ElementType::f32);
+}
+
+void KvStorage::reset() {
+    for (std::size_t index = 0; index < states(); ++index) {
+        state(index).conv_state().zero();
+    }
+}
+
+}  // namespace luci::inkling2

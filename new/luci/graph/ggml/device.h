@@ -6,6 +6,7 @@
 #include <luci/graph/ggml/context.h>
 #include <luci/graph/result.h>
 
+#include <cstddef>
 #include <memory>
 
 struct ggml_backend;
@@ -26,6 +27,8 @@ public:
         return context.allocate_on(backend_.get());
     }
     Result<Allocator> allocator() const;
+    // Bytes free now.
+    std::size_t free_memory() const;
     // Computes the graph.
     Result<void> run(const ComputeGraph & graph) const {
         return graph.compute_on(backend_.get());

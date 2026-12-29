@@ -83,9 +83,17 @@ Experts::Experts(const LayerPlace & place, TensorSet weights, ExpertBank bank)
                   : *weights_.find(place.name("ffn_gate_inp.weight"))),
       router_bias_(weights_.find(place.name("exp_probs_b.bias"))),
       post_convolution_(*weights_.find(place.name("ffn_post_conv.weight"))),
-      controller_down_(weights_.find(place.loop_name("ctrl_down_f16.ffn"))),
-      controller_gate_forget_(weights_.find(place.loop_name("ctrl_gf.ffn"))),
+      controllers_(chosen_controllers(place, weights_)),
       bank_(std::move(bank)) {}
+
+CoreControllers Experts::chosen_controllers(const LayerPlace & place,
+                                            const TensorSet & weights) {
+    if (!place.core()) {
+        return std::monostate();
+    }
+    return LoopControllers(*weights.find(place.loop_name("ctrl_down_f16.ffn")),
+                           *weights.find(place.loop_name("ctrl_gf.ffn")));
+}
 
 std::vector<StoredTensor> Experts::tensors() const {
     std::vector<StoredTensor> all(weights_.tensors().begin(), weights_.tensors().end());

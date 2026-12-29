@@ -1,7 +1,7 @@
-// By hand: loads a real file on the GPU, reports time and memory, and compares
-// the weights that are stored as in the file with it.
+// By hand: makes an Engine of a real file on the GPU, reports time and memory,
+// compares the weights that are stored as in the file with it, and destroys it.
 
-#include <luci/inkling2/model.h>
+#include <luci/inkling2/engine.h>
 
 #include <algorithm>
 #include <chrono>
@@ -45,6 +45,21 @@ private:
     int different_ = 0;
 };
 
+class DeviceMemory {
+public:
+    static double gib(std::size_t bytes) {
+        return static_cast<double>(bytes) / (1024.0 * 1024.0 * 1024.0);
+    }
+    // What a newly opened GPU reports.
+    static std::string free() {
+        auto backend = luci::Backend::gpu();
+        if (!backend) {
+            return "unknown";
+        }
+        return std::to_string(gib(backend->free_memory())) + " GiB";
+    }
+};
+
 class HostMemory {
 public:
     // The peak resident size of this process.
@@ -62,35 +77,48 @@ public:
 
 }  // namespace
 
+// Loads the engine as a server would, reports it and destroys it.
 int main(int argc, char ** argv) {
     if (argc != 2) {
         std::fprintf(stderr, "usage: luci_load_check model.gguf\n");
         return 1;
     }
-    auto backend = luci::Backend::gpu();
-    if (!backend) {
-        std::fprintf(stderr, "%s\n", backend.error().message().c_str());
-        return 1;
+    std::printf("free device memory before: %s\n", DeviceMemory::free().c_str());
+    int result = 1;
+    {
+        auto backend = luci::Backend::gpu();
+        if (!backend) {
+            std::fprintf(stderr, "%s\n", backend.error().message().c_str());
+            return 1;
+        }
+        using namespace luci::inkling2;
+        const CacheSettings settings(512, KvType::q8_0, Fit::to_memory);
+        std::printf("before loading: %s\n", HostMemory::peak().c_str());
+        const auto start = std::chrono::steady_clock::now();
+        auto engine = Engine::load(std::move(*backend), argv[1], settings);
+        const std::chrono::duration<double> seconds = std::chrono::steady_clock::now() - start;
+        if (!engine) {
+            std::fprintf(stderr, "%s\n", engine.error().message().c_str());
+            return 1;
+        }
+        const Inkling2Model & model = engine->model();
+        std::printf("loaded %zu tensors in %.1f s, device memory of the weights %.3f GiB\n",
+                    model.tensors().size(), seconds.count(), DeviceMemory::gib(model.memory()));
+        std::printf("max_ctx %lld, %zu states, device memory of the KV %.3f GiB\n",
+                    static_cast<long long>(engine->kv().size().max_ctx()), engine->kv().states(),
+                    DeviceMemory::gib(engine->kv().memory()));
+        std::printf("free device memory loaded: %s\n", DeviceMemory::free().c_str());
+        std::printf("after loading: %s\n", HostMemory::peak().c_str());
+        auto file = luci::WeightFile::open(argv[1]);
+        if (!file) {
+            return 1;
+        }
+        LoadCheck check(*file);
+        for (const luci::StoredTensor & tensor : model.tensors()) {
+            check.compare(tensor);
+        }
+        result = check.report();
     }
-    std::printf("before loading: %s\n", HostMemory::peak().c_str());
-    const auto start = std::chrono::steady_clock::now();
-    auto model = luci::inkling2::Inkling2Model::load(*backend, argv[1]);
-    const std::chrono::duration<double> seconds = std::chrono::steady_clock::now() - start;
-    if (!model) {
-        std::fprintf(stderr, "%s\n", model.error().message().c_str());
-        return 1;
-    }
-    std::printf("loaded %zu tensors in %.1f s, device memory %.3f GiB\n",
-                model->tensors().size(), seconds.count(),
-                static_cast<double>(model->memory()) / (1024.0 * 1024.0 * 1024.0));
-    std::printf("after loading: %s\n", HostMemory::peak().c_str());
-    auto file = luci::WeightFile::open(argv[1]);
-    if (!file) {
-        return 1;
-    }
-    LoadCheck check(*file);
-    for (const luci::StoredTensor & tensor : model->tensors()) {
-        check.compare(tensor);
-    }
-    return check.report();
+    std::printf("free device memory after: %s\n", DeviceMemory::free().c_str());
+    return result;
 }

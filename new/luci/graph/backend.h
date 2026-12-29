@@ -9,6 +9,7 @@
 #include <luci/graph/shape.h>
 #include <luci/graph/tensor_recipe.h>
 #include <luci/graph/tensor_set.h>
+#include <luci/graph/tensor_spec.h>
 #include <luci/graph/weight_file.h>
 
 #include <memory>
@@ -35,6 +36,10 @@ public:
     Result<PersistentTensor> persistent(const Shape & shape,
                                                ElementType type = ElementType::f32,
                                                std::string_view name = {});
+    // A set of zeroed tensors in one buffer, in the order of `specs`.
+    Result<TensorSet> zeros(std::span<const TensorSpec> specs);
+    // Bytes of memory the device has free now. The CPU reports all of its memory.
+    std::size_t free_memory() const { return device_->free_memory(); }
     // A set of the tensors of `recipes`, in their order, filled from `file`.
     Result<TensorSet> load(WeightFile & file, std::span<const TensorRecipe> recipes);
 private:
