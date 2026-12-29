@@ -34,6 +34,10 @@ def tree(tmp_path: Path) -> Path:
         ("new/luci/graph/tensor.cpp", '// #include "../server/src/common/sampler.h"'),
         ("server/src/common/sampler.cpp", '#include "../../include/luce/engine.h"'),
         ("server/src/common/sampler.cpp", "#include <luce/engine.h>"),
+        ("new/luci/c_api/luci.cpp", "#include <luci/c_api/luci.h>"),
+        ("new/luci/c_api/luci.cpp", "#include <luci/inkling2/engine.h>"),
+        ("new/luci/c_api/luci.cpp", "#include <luci/graph/backend.h>"),
+        ("new/luci/c_api/tests/a.test.cpp", '#include "luci.h"'),
         # Vendored code and build directories are not scanned.
         ("new/deps/llama.cpp/ggml/src/x.c", '#include "../include/ggml.h"'),
         ("new/build/generated.cpp", '#include "../x.h"'),
@@ -66,6 +70,10 @@ def test_allowed(tree: Path, source: str, line: str) -> None:
         ("new/luci/inkling2/ops/attention.cpp", "#include <ggml.h>"),
         ("new/luci/inkling2/ops/attention.cu", "#include <ggml-impl.h>"),
         ("new/luci/inkling2/tests/engine.test.cpp", "#include <ggml.h>"),
+        ("new/luci/inkling2/a.cpp", "#include <luci/c_api/luci.h>"),
+        ("new/luci/graph/a.cpp", "#include <luci/c_api/luci.h>"),
+        ("new/luci/c_api/luci.cpp", "#include <ggml.h>"),
+        ("new/luci/c_api/luci.cpp", "#include <luci/graph/ggml/device.h>"),
     ],
 )
 def test_rejected(tree: Path, source: str, line: str) -> None:

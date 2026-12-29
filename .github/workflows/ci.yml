@@ -288,6 +288,15 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
           cmake --build new/build -j$(nproc)
 
+      # The Rust of the runner. build.rs needs the libluci built above.
+      - name: Lint the Rust program of new/
+        env:
+          LUCI_BUILD_DIR: ${{ github.workspace }}/new/build
+        run: |
+          cargo fmt --manifest-path new/app/Cargo.toml --check
+          cargo clippy --manifest-path new/app/Cargo.toml --locked --all-targets -- -D warnings
+
+      # This includes the cargo tests, which CTest runs.
       - name: Run the unit tests of new/
         run: ctest --test-dir new/build --output-on-failure --no-tests=error
 
