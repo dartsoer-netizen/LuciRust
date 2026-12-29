@@ -63,6 +63,41 @@ classDiagram
 
 A snapshot is a copy of `KvStorage` up to a position. For parking the `Engine` destroys the `Workspace` and the model and loads them again later. Snapshots and step times stay in the `Engine`.
 
+## Who owns what
+
+Down to the ggml objects, for what exists today. Each object has one owner; there are no cycles.
+
+```
+Engine
+├─ Backend ─ Device ─ ggml_backend
+├─ Inkling2Model
+│  ├─ Config, LoopSchedule
+│  ├─ TensorSet                      embedding weights
+│  ├─ 24 × Layer
+│  │  ├─ InputMix ─ TensorSet
+│  │  ├─ Attention ─ TensorSet
+│  │  └─ Experts ─ TensorSet
+│  │     └─ ExpertBank ─ TensorSet
+│  └─ Head ─ TensorSet
+└─ Workspace
+   ├─ KvStorage ─ TensorSet          48 states
+   └─ GraphCache ─ many × StepGraph
+      └─ CompiledGraph
+         ├─ Graph ─ Context          nodes
+         └─ Allocator                memory of the graph
+
+TensorSet = Context (descriptions) + Buffer (memory)
+```
+
+Borrowed, never owned:
+
+- `Tensor` and `StoredTensor` are handles into a `Context`. A `StepGraph` holds handles of weights and KV.
+- `CompiledGraph` borrows the `Device` of the `Backend`.
+- `LinearState` is a view of `KvStorage`, made on request and not kept.
+- `TargetGraph`, `TargetStep`, `Stream` and the loader hold references and live only while a graph is built or a file is loaded.
+
+Destruction goes graphs, KV, weights, device. It follows from the order of the members in `Engine` and `Workspace`, so do not reorder them; `engine.test.cpp` observes it.
+
 ## Where things are
 
 | Folder | Contents |
