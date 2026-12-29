@@ -1,0 +1,123 @@
+#include <luci/graph/backend.h>
+#include <luci/graph/weight_file.h>
+#include <luci/testing/check.h>
+#include <tests/inkling2_synthetic/file_writer.h>
+
+#include <array>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace {
+
+using luci::Shape;
+using luci::fixtures::FileType;
+
+class WeightFileTest {
+public:
+    explicit WeightFileTest(const std::filesystem::path & directory)
+        : path_(directory / "weights.gguf") {
+        luci::fixtures::GgufFile file(luci::fixtures::FileData::pattern);
+        file.number("number", 7);
+        file.real("real", 0.5f);
+        file.tensor("a", FileType::f32, Shape(32, 2));
+        file.tensor("b", FileType::f32, Shape(32));
+        check_.that(static_cast<bool>(file.write(path_)));
+    }
+
+    void reads_typed_metadata() {
+        auto file = luci::WeightFile::open(path_);
+        check_.that(static_cast<bool>(file));
+        if (!file) {
+            return;
+        }
+        const auto number = file->u32("number");
+        check_.that(number && *number == 7);
+        const auto wrong = file->u32("real");
+        check_.that(!wrong && wrong.error().message() == "the key real has a wrong type");
+        const auto missing = file->f32("nothing");
+        check_.that(!missing && missing.error().message() == "the key nothing is missing");
+        const auto absent = file->tensor("c");
+        check_.that(!absent && absent.error().message() == "the tensor c is missing");
+    }
+
+    // Two sources in one tensor, and a graph that reads it.
+    void loads_a_set_that_graphs_use() {
+        auto file = luci::WeightFile::open(path_);
+        auto backend = luci::Backend::cpu();
+        check_.that(file && backend);
+        if (!file || !backend) {
+            return;
+        }
+        auto a = file->tensor("a");
+        auto b = file->tensor("b");
+        check_.that(a && b);
+        if (!a || !b) {
+            return;
+        }
+        const std::array recipes{luci::TensorRecipe("joined", luci::ElementType::f32,
+                                                    Shape(32, 3), {*a, *b}, luci::Encoding::copy)};
+        auto set = backend->load(*file, recipes);
+        check_.that(static_cast<bool>(set));
+        if (set) {
+            computes_with(*backend, *set->find("joined"));
+        }
+    }
+
+    void refuses_a_recipe_that_is_not_filled() {
+        auto file = luci::WeightFile::open(path_);
+        auto backend = luci::Backend::cpu();
+        if (!file || !backend) {
+            return check_.that(false);
+        }
+        auto b = file->tensor("b");
+        const std::array recipes{luci::TensorRecipe("short", luci::ElementType::f32,
+                                                    Shape(32, 3), {*b}, luci::Encoding::copy)};
+        const auto set = backend->load(*file, recipes);
+        check_.that(!set && set.error().message() == "the sources of short do not fill it");
+    }
+
+    void refuses_a_truncated_file() {
+        std::filesystem::resize_file(path_, std::filesystem::file_size(path_) - 64);
+        const auto file = luci::WeightFile::open(path_);
+        check_.that(!file && file.error().message().starts_with("the file is truncated"));
+    }
+
+    int exit_code() const { return check_.exit_code(); }
+
+private:
+    void computes_with(luci::Backend & backend, const luci::StoredTensor & stored) {
+        luci::Graph graph(8);
+        const luci::Tensor zero = graph.input(Shape(32));
+        const luci::Tensor sum = graph.use(stored).add(zero);
+        graph.result(sum);
+        auto compiled = backend.compile(std::move(graph));
+        const std::vector<float> zeros(32, 0.0f);
+        auto values = compiled->compute(std::array{luci::Feed(zero, zeros)}, std::array{sum});
+        const std::vector<std::byte> bytes = stored.read(0, stored.bytes());
+        std::vector<float> expected(96);
+        std::memcpy(expected.data(), bytes.data(), bytes.size());
+        check_.that(values && std::get<std::vector<float>>(values->front()) == expected);
+        // The second source follows the first one.
+        check_.that(expected[64] != 0.0f);
+    }
+
+    std::filesystem::path path_;
+    luci::testing::Check check_;
+};
+
+}  // namespace
+
+// The argument is a directory for the written file.
+int main(int argc, char ** argv) {
+    if (argc != 2) {
+        return 1;
+    }
+    WeightFileTest test(argv[1]);
+    test.reads_typed_metadata();
+    test.loads_a_set_that_graphs_use();
+    test.refuses_a_recipe_that_is_not_filled();
+    test.refuses_a_truncated_file();
+    return test.exit_code();
+}

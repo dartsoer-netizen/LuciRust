@@ -105,46 +105,44 @@ std::string Scenario::uploads(int index) const {
     return Blocks(uploads_, "uploads ").of_graph(index);
 }
 
-bool Scenario::matches_graph(int index, std::string_view actual) {
+Result<void> Scenario::matches_graph(int index, std::string_view actual) const {
     const std::string expected = graph(index);
     const std::string what = "graph " + std::to_string(index);
     if (expected.empty()) {
-        error_ = Error(name_ + ": the fixture has no " + what);
-        return false;
+        return Error(name_ + ": the fixture has no " + what);
     }
     return matches(what, expected, actual);
 }
 
-bool Scenario::matches_uploads(int index, std::string_view actual) {
+Result<void> Scenario::matches_uploads(int index, std::string_view actual) const {
     return matches("uploads of graph " + std::to_string(index), uploads(index), actual);
 }
 
-bool Scenario::matches(const std::string & what, std::string_view expected,
-                       std::string_view actual) {
+Result<void> Scenario::matches(const std::string & what, std::string_view expected,
+                               std::string_view actual) const {
     if (expected == actual) {
-        return true;
+        return {};
     }
-    error_ = Error(name_ + ": " + what + Difference(expected, actual).text());
-    return false;
+    return Error(name_ + ": " + what + Difference(expected, actual).text());
 }
 
-std::optional<Scenario> Fixtures::scenario(const std::string & name) {
-    auto graphs = read(name + ".txt");
+Result<Scenario> Scenario::read(const std::filesystem::path & directory,
+                                const std::string & name) {
+    Result<std::string> graphs = contents(directory / (name + ".txt"));
     if (!graphs) {
-        return std::nullopt;
+        return graphs.error();
     }
-    auto uploads = read(name + ".values.txt");
+    Result<std::string> uploads = contents(directory / (name + ".values.txt"));
     if (!uploads) {
-        return std::nullopt;
+        return uploads.error();
     }
     return Scenario(name, std::move(*graphs), std::move(*uploads));
 }
 
-std::optional<std::string> Fixtures::read(const std::string & file) {
-    std::ifstream stream(directory_ / file, std::ios::binary);
+Result<std::string> Scenario::contents(const std::filesystem::path & file) {
+    std::ifstream stream(file, std::ios::binary);
     if (!stream) {
-        error_ = Error("cannot open the fixture " + (directory_ / file).string());
-        return std::nullopt;
+        return Error("cannot open the fixture " + file.string());
     }
     return std::string(std::istreambuf_iterator<char>(stream), {});
 }

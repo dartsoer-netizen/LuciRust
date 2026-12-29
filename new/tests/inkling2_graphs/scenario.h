@@ -1,9 +1,8 @@
 #pragma once
 
-#include <luci/graph/error.h>
+#include <luci/graph/result.h>
 
 #include <filesystem>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -19,39 +18,29 @@ public:
     Scenario(std::string name, std::string graphs, std::string uploads)
         : name_(std::move(name)), graphs_(std::move(graphs)), uploads_(std::move(uploads)) {}
 
+    // Reads the two files of `directory`. `name` is a path without extension,
+    // such as "fused/decode_t1".
+    static Result<Scenario> read(const std::filesystem::path & directory,
+                                 const std::string & name);
+
     // The recorded text of graph `index`; empty if there is none.
     std::string graph(int index) const;
     // The recorded uploads block before graph `index`; empty if there is none.
     std::string uploads(int index) const;
 
-    bool matches_graph(int index, std::string_view actual);
-    bool matches_uploads(int index, std::string_view actual);
-    // The scenario, the graph, the first differing line and both versions.
-    const Error & error() const { return error_; }
+    // A failure names the scenario, the graph, the first differing line and
+    // both versions.
+    Result<void> matches_graph(int index, std::string_view actual) const;
+    Result<void> matches_uploads(int index, std::string_view actual) const;
 
 private:
-    bool matches(const std::string & what, std::string_view expected, std::string_view actual);
+    static Result<std::string> contents(const std::filesystem::path & file);
+    Result<void> matches(const std::string & what, std::string_view expected,
+                         std::string_view actual) const;
 
     std::string name_;
     std::string graphs_;
     std::string uploads_;
-    Error error_;
-};
-
-// Reads scenarios from a directory of fixtures.
-class Fixtures {
-public:
-    explicit Fixtures(std::filesystem::path directory) : directory_(std::move(directory)) {}
-
-    // `name` is a path without extension, such as "fused/decode_t1".
-    std::optional<Scenario> scenario(const std::string & name);
-    const Error & error() const { return error_; }
-
-private:
-    std::optional<std::string> read(const std::string & file);
-
-    std::filesystem::path directory_;
-    Error error_;
 };
 
 }  // namespace luci::fixtures

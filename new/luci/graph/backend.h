@@ -2,49 +2,43 @@
 
 #include <luci/graph/compiled_graph.h>
 #include <luci/graph/element_type.h>
-#include <luci/graph/error.h>
 #include <luci/graph/ggml/device.h>
 #include <luci/graph/graph.h>
 #include <luci/graph/persistent_tensor.h>
+#include <luci/graph/result.h>
 #include <luci/graph/shape.h>
+#include <luci/graph/tensor_recipe.h>
+#include <luci/graph/tensor_set.h>
+#include <luci/graph/weight_file.h>
 
-#include <optional>
+#include <memory>
+#include <span>
 #include <string_view>
 #include <utility>
 
 namespace luci {
 
-// A device that computes graphs. Made by Devices. It must outlive what it makes,
-// and must not be moved while a CompiledGraph borrows it.
+// A device that computes graphs. It must outlive what it makes.
+// It may be moved: what it made borrows the device, which stays where it is.
 class Backend {
 public:
-    explicit Backend(ggml::Device device) : device_(std::move(device)) {}
+    static Result<Backend> cpu();
+    // The first GPU. An Error in a build without a GPU backend.
+    static Result<Backend> gpu();
+
+    explicit Backend(ggml::Device device)
+        : device_(std::make_unique<ggml::Device>(std::move(device))) {}
 
     // Allocates the memory of `graph` on this device. The tensors of the graph
     // stay valid: they are now those of the result.
-    std::optional<CompiledGraph> compile(Graph graph);
-    std::optional<PersistentTensor> persistent(const Shape & shape,
+    Result<CompiledGraph> compile(Graph graph);
+    Result<PersistentTensor> persistent(const Shape & shape,
                                                ElementType type = ElementType::f32,
                                                std::string_view name = {});
-    const Error & error() const { return error_; }
-
+    // A set of the tensors of `recipes`, in their order, filled from `file`.
+    Result<TensorSet> load(WeightFile & file, std::span<const TensorRecipe> recipes);
 private:
-    ggml::Device device_;
-    Error error_;
-};
-
-// Opens backends.
-class Devices {
-public:
-    std::optional<Backend> cpu();
-    // The first GPU. None in a build without a GPU backend.
-    std::optional<Backend> gpu();
-    const Error & error() const { return error_; }
-
-private:
-    std::optional<Backend> opened(std::optional<ggml::Device> device);
-
-    Error error_;
+    std::unique_ptr<ggml::Device> device_;  // on the heap: CompiledGraph borrows it
 };
 
 }  // namespace luci

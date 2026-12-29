@@ -6,31 +6,30 @@
 
 namespace luci::ggml {
 
-std::optional<Device> Device::cpu() {
+Result<Device> Device::cpu() {
     return opened(ggml_backend_cpu_init());
 }
 
-bool Device::has_gpu() {
-    return ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU) != nullptr;
-}
-
-std::optional<Device> Device::gpu() {
+Result<Device> Device::gpu() {
     ggml_backend_dev_t device = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU);
-    return device == nullptr ? std::nullopt : opened(ggml_backend_dev_init(device, nullptr));
+    if (device == nullptr) {
+        return Error("there is no GPU, or this build has no GPU backend");
+    }
+    return opened(ggml_backend_dev_init(device, nullptr));
 }
 
-std::optional<Device> Device::opened(ggml_backend * backend) {
+Result<Device> Device::opened(ggml_backend * backend) {
     if (backend == nullptr) {
-        return std::nullopt;
+        return Error("cannot open the backend");
     }
     return Device(backend);
 }
 
-std::optional<Allocator> Device::allocator() const {
+Result<Allocator> Device::allocator() const {
     ggml_gallocr_t allocator =
         ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend_.get()));
     if (allocator == nullptr) {
-        return std::nullopt;
+        return Error("cannot make an allocator");
     }
     return Allocator(allocator);
 }

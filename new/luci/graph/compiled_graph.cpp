@@ -5,25 +5,24 @@
 
 namespace luci {
 
-bool CompiledGraph::accepts(std::span<const Feed> feeds, std::span<const Tensor> results) {
+Result<void> CompiledGraph::accepts(std::span<const Feed> feeds,
+                                    std::span<const Tensor> results) const {
     for (const Tensor & result : results) {
         if (!graph_.declares(result) || !result.contiguous() ||
             !(result.holds(ElementType::f32) || result.holds(ElementType::i32))) {
-            error_ = Error("a result is not declared, not contiguous, or neither f32 nor i32");
-            return false;
+            return Error("a result is not declared, not contiguous, or neither f32 nor i32");
         }
     }
     return accepts_feeds(feeds);
 }
 
-bool CompiledGraph::accepts_feeds(std::span<const Feed> feeds) {
+Result<void> CompiledGraph::accepts_feeds(std::span<const Feed> feeds) const {
     for (const Feed & feed : feeds) {
         const Tensor & input = feed.input();
         if (!graph_.takes(input) || !input.holds(feed.type()) ||
             input.bytes() != feed.bytes().size()) {
-            error_ = Error("a feed is not for an input of this graph, or has the wrong type "
-                           "or number of values");
-            return false;
+            return Error("a feed is not for an input of this graph, or has the wrong type "
+                         "or number of values");
         }
     }
     const bool distinct = std::ranges::all_of(feeds, [&](const Feed & feed) {
@@ -32,16 +31,15 @@ bool CompiledGraph::accepts_feeds(std::span<const Feed> feeds) {
                }) == 1;
     });
     if (feeds.size() != graph_.inputs() || !distinct) {
-        error_ = Error("every input needs exactly one feed");
-        return false;
+        return Error("every input needs exactly one feed");
     }
-    return true;
+    return {};
 }
 
-std::optional<std::vector<Values>> CompiledGraph::compute(std::span<const Feed> feeds,
-                                                          std::span<const Tensor> results) {
-    if (!accepts(feeds, results)) {
-        return std::nullopt;
+Result<std::vector<Values>> CompiledGraph::compute(std::span<const Feed> feeds,
+                                                   std::span<const Tensor> results) {
+    if (const Result<void> accepted = accepts(feeds, results); !accepted) {
+        return accepted.error();
     }
     for (const Feed & feed : feeds) {
         feed.input().write(feed.bytes());
@@ -49,24 +47,26 @@ std::optional<std::vector<Values>> CompiledGraph::compute(std::span<const Feed> 
     return run(results);
 }
 
-std::optional<std::vector<Values>> CompiledGraph::compute(std::span<const Feed> feeds,
-                                                          std::span<const Tensor> results,
-                                                          Recorder & recorder) {
-    if (!accepts(feeds, results)) {
-        return std::nullopt;
+Result<RecordedRun> CompiledGraph::compute(std::span<const Feed> feeds,
+                                           std::span<const Tensor> results, Recorder & recorder) {
+    if (const Result<void> accepted = accepts(feeds, results); !accepted) {
+        return accepted.error();
     }
     for (const Feed & feed : feeds) {
         feed.input().write(feed.bytes());
         recorder.upload(feed.input(), 0, feed.bytes());
     }
-    recorder.record(graph_);
-    return run(results);
+    Recording recording = recorder.record(graph_);
+    Result<std::vector<Values>> values = run(results);
+    if (!values) {
+        return values.error();
+    }
+    return RecordedRun(std::move(*values), std::move(recording));
 }
 
-std::optional<std::vector<Values>> CompiledGraph::run(std::span<const Tensor> results) {
-    if (const auto failure = graph_.run(device_)) {
-        error_ = Error("compute failed: " + std::string(*failure));
-        return std::nullopt;
+Result<std::vector<Values>> CompiledGraph::run(std::span<const Tensor> results) const {
+    if (const Result<void> computed = graph_.run(device_); !computed) {
+        return Error("compute failed: " + computed.error().message());
     }
     std::vector<Values> values;
     for (const Tensor & result : results) {

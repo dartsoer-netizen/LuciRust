@@ -1,4 +1,4 @@
-#include <tests/inkling2_synthetic/gguf_file.h>
+#include <tests/inkling2_synthetic/file_writer.h>
 
 #include <bit>
 #include <fstream>
@@ -89,11 +89,32 @@ void GgufFile::tensor(std::string_view name, FileType type, const Shape & shape)
     }
     tensors_.u32(static_cast<std::uint32_t>(type));
     tensors_.u64(data_size_);
-    data_size_ += Blocks::aligned(Blocks::bytes(type, shape.elements()));
+    const std::uint64_t size = Blocks::bytes(type, shape.elements());
+    data_size_ += Blocks::aligned(size);
+    fill(type, size);
     ++count_;
 }
 
-bool GgufFile::write(const std::filesystem::path & path) {
+void GgufFile::fill(FileType type, std::uint64_t bytes) {
+    if (fill_ == FileData::zeros) {
+        data_.resize(data_size_, '\0');
+        return;
+    }
+    if (type == FileType::f32) {
+        for (std::uint64_t i = 0; i < bytes / 4; ++i) {
+            const float value = static_cast<float>((i + count_) % 17) * 0.25f - 2.0f;
+            const auto raw = std::bit_cast<std::array<char, 4>>(value);
+            data_.append(raw.data(), raw.size());
+        }
+    } else {
+        for (std::uint64_t i = 0; i < bytes; ++i) {
+            data_.push_back(static_cast<char>((i * 7 + count_ * 13) % 251));
+        }
+    }
+    data_.resize(data_size_, '\0');
+}
+
+Result<void> GgufFile::write(const std::filesystem::path & path) {
     Bytes head;
     for (const char letter : std::string_view("GGUF")) {
         head.u8(static_cast<std::uint8_t>(letter));
@@ -106,13 +127,12 @@ bool GgufFile::write(const std::filesystem::path & path) {
     head.pad();
 
     std::ofstream stream(path, std::ios::binary);
-    stream << head.data() << std::string(data_size_, '\0');
+    stream << head.data() << data_;
     stream.close();
     if (!stream) {
-        error_ = Error("cannot write " + path.string());
-        return false;
+        return Error("cannot write " + path.string());
     }
-    return true;
+    return {};
 }
 
 }  // namespace luci::fixtures

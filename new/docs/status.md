@@ -2,7 +2,7 @@
 
 What exists in `new/` today. [`architecture.md`](architecture.md) shows the target shape. Update this page in the commit that changes a row.
 
-State on 2026-12-29: documentation, the vendored ggml and `graph/`, on the CPU and on the GPU.
+State on 2026-12-29: documentation, the vendored ggml, `graph/` on the CPU and on the GPU, and the weights of the Inkling2 model.
 
 `old` in the architecture means today's `server/`. There is no `old/` folder.
 
@@ -14,9 +14,9 @@ Everything in `new/` is written from scratch. No code is moved or copied from `s
 |---|---|---|
 | `new/deps/llama.cpp/` | vendored ggml, copied as is | built by `new/CMakeLists.txt` for the CPU, or with `-DLUCI_BACKEND=hip` for HIP |
 | `new/hip_compat/` | two small headers the copied ggml needs for HIP | used by the HIP build |
-| `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error`, `Recorder`, and in `ggml/` the wrappers of ggml objects | all of them, on the CPU and the GPU |
+| `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error`, `Result`, `Recorder`, `WeightFile`, `TensorSet`, `PersistentTensor`, and in `ggml/` the wrappers of ggml objects | all of them, on the CPU and the GPU |
 | `new/luci/inkling2/ops/` | fused GPU operations | not started |
-| `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | not started |
+| `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | weights and what is chosen at load, one GPU. No compute methods yet. A real file loads on the GPU; `luci_load_check` repeats it by hand |
 | `new/luci/inkling2/`, state | `Engine`, `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | not started |
 | `new/luci/inkling2/`, generation | `Decoder`, `LinearDecoder`, `TreeDecoder`, `Prefill`, `Draft`, `TwoDsdDraft` | not started |
 | `new/tests/` | fixture copies, `inkling2_graphs/`, `inkling2_synthetic/` | the 32 scenarios are copied to `fixtures/`; graph by graph comparison; writer of the synthetic target model (no drafter files). No scenario is compared yet, only the shape of one graph |
@@ -54,7 +54,7 @@ Draft, derived from [`architecture.md`](architecture.md). Every task includes it
 | 3 | Done. Reference run of the old engine, built with `GGML_HIP_GRAPHS=ON`: `new/tests/reference/inkling2/`, made by `scripts/inkling2_reference.py` | | prompts, greedy token ids and speed are saved for no drafter, DSpark and 2DSD |
 | 4 | Done. `spec/inkling2.md` | | every fact names its source; unverified ones are marked |
 | 5 | Done. Fixture copy, graph recorder, synthetic model for tests | 1 | the recorder writes the fixture format; graphs are compared one by one; a changed graph fails the comparison |
-| 6 | `Inkling2Model`, `LoopSchedule`, GGUF loader | 1, 4 | the synthetic model and a real file load; the schedule gives 48 states, and one pass without a loop; the 60 states of the tree come with task 13 |
+| 6 | Done. `Inkling2Model`, `LoopSchedule`, GGUF loader | 1, 4 | the synthetic model and a real file load; the schedule gives 48 states, and one pass without a loop; the 60 states of the tree come with task 13 |
 | 7 | `Engine`, `Workspace`, `KvStorage`, `GraphCache`, `LinearState` | 2, 6 | graphs are destroyed before the KV, the model and the device; a repeated key does not build again; every key field changed on its own builds a new graph |
 | 8 | `Layer` with its parts, `Head`, the `ops/` they need. Start with `decode_t1` `fused`, then the other token counts, then `mixed` | 5, 7 | the target graph matches in 10 scenarios: `decode_*`, `prefill_*` |
 | 9 | `LinearDecoder` with chunked prefill | 8 | two conversations build one graph per key |

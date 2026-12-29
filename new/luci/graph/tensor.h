@@ -77,9 +77,10 @@ public:
     // Marks a result: its memory is not reused within a run.
     void keep() const;
 
-    // The three need the memory of a compiled graph. floats() is for f32,
+    // These need memory: that of a compiled graph or of a TensorSet. floats() is for f32,
     // integers() for i32.
-    void write(std::span<const std::byte> bytes) const;
+    void write(std::span<const std::byte> bytes, std::size_t offset = 0) const;
+    std::vector<std::byte> read(std::size_t offset, std::size_t count) const;
     std::vector<float> floats() const;
     std::vector<std::int32_t> integers() const;
 

@@ -105,20 +105,21 @@ public:
     void equals_the_fixture_except_the_stand_ins() {
         const auto recording = ContextWrite(Change::none).record();
 
-        check_.that(!fixture_.matches_graph(1, recording.graph()));
-        check_.that(fixture_.error().message() ==
+        const auto differs = fixture_.matches_graph(1, recording.graph());
+        check_.that(!differs && differs.error().message() ==
                     "fused/decode_t1: graph 1 at N0\n"
                     "  expected: N0 INKLING2_OP p=0000000d.358637bd f32 ne=128,1,1,1 "
                     "nb=4,512,512,512 offs=0 vs=- src=L1,L2,L3\n"
                     "  actual:   N0" + std::string(stand_in));
         check_.that(with_stand_ins(fixture_.graph(1)) == recording.graph());
-        const bool same_uploads = fixture_.matches_uploads(1, recording.uploads());
+        const bool same_uploads = !!fixture_.matches_uploads(1, recording.uploads());
         check_.that(same_uploads);
     }
 
     void rejects_a_changed_graph() {
         luci::fixtures::Scenario expected("stand-ins", with_stand_ins(fixture_.graph(1)), "");
-        check_.that(expected.matches_graph(1, ContextWrite(Change::none).record().graph()));
+        check_.that(static_cast<bool>(
+            expected.matches_graph(1, ContextWrite(Change::none).record().graph())));
         rejects(expected, Change::extra_node, "at N8");
         rejects(expected, Change::parameter, "at N5");
         rejects(expected, Change::shape, "at L6");
@@ -148,8 +149,9 @@ private:
     }
 
     void rejects(luci::fixtures::Scenario & expected, Change change, std::string_view where) {
-        check_.that(!expected.matches_graph(1, ContextWrite(change).record().graph()));
-        const std::string & message = expected.error().message();
+        const auto matched = expected.matches_graph(1, ContextWrite(change).record().graph());
+        check_.that(!matched);
+        const std::string message = matched ? std::string() : matched.error().message();
         std::printf("%s\n", message.c_str());
         check_.that(message.find(where) != std::string::npos);
     }
@@ -165,10 +167,9 @@ int main(int argc, char ** argv) {
     if (argc != 2) {
         return 1;
     }
-    luci::fixtures::Fixtures fixtures(argv[1]);
-    auto fixture = fixtures.scenario("fused/decode_t1");
+    auto fixture = luci::fixtures::Scenario::read(argv[1], "fused/decode_t1");
     if (!fixture) {
-        std::fprintf(stderr, "%s\n", fixtures.error().message().c_str());
+        std::fprintf(stderr, "%s\n", fixture.error().message().c_str());
         return 1;
     }
     RecordedFormTest test(*fixture);

@@ -28,14 +28,14 @@ public:
         const std::array feeds{luci::Feed(a, a_values), luci::Feed(b, b_values),
                                luci::Feed(bias, bias_values)};
         auto compiled = backend.compile(std::move(graph));
-        check_.that(compiled.has_value());
+        check_.that(static_cast<bool>(compiled));
         if (!compiled) {
             return;
         }
-        const auto result = compiled->compute(feeds, std::array{flat});
+        auto result = compiled->compute(feeds, std::array{flat});
 
         const std::vector<float> expected{11, 23, 35, 13, 27, 41};
-        check_.that(result == std::vector<luci::Values>{expected});
+        check_.that(result && *result == std::vector<luci::Values>{expected});
     }
 
     int exit_code() const { return check_.exit_code(); }
@@ -47,8 +47,7 @@ private:
 }  // namespace
 
 int main() {
-    luci::Devices devices;
-    auto backend = devices.cpu();
+    auto backend = luci::Backend::cpu();
     if (!backend) {
         return 1;
     }

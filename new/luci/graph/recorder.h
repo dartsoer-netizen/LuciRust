@@ -4,7 +4,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -47,8 +46,6 @@ public:
     void upload(const Tensor & tensor, std::size_t offset, std::span<const std::byte> bytes);
     // `graph` as the next graph, with the uploads noted since the last one.
     Recording record(const Graph & graph);
-    // What the latest record() returned. None before the first one.
-    std::optional<Recording> last() const { return last_; }
 
 private:
     // One noted write.
@@ -71,7 +68,6 @@ private:
     };
 
     std::vector<Write> pending_;
-    std::optional<Recording> last_;
     int graphs_ = 0;
     int uploads_ = 0;
 };

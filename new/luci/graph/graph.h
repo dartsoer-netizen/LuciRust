@@ -6,12 +6,12 @@
 #include <luci/graph/ggml/context.h>
 #include <luci/graph/ggml/device.h>
 #include <luci/graph/persistent_tensor.h>
+#include <luci/graph/result.h>
 #include <luci/graph/shape.h>
+#include <luci/graph/stored_tensor.h>
 #include <luci/graph/tensor.h>
 
 #include <cstddef>
-#include <optional>
-#include <string_view>
 #include <vector>
 
 namespace luci {
@@ -30,6 +30,8 @@ public:
     // A tensor that lives outside the graph. The graph borrows it, see
     // PersistentTensor.
     Tensor use(const PersistentTensor & persistent) { return persistent.in(context_); }
+    // The same for a tensor of a TensorSet.
+    Tensor use(const StoredTensor & stored) { return stored.in(context_); }
     // Appends `tensor` and what it needs to the nodes to compute, in the order
     // of ggml_build_forward_expand.
     void expand(const Tensor & tensor) { nodes_.expand(tensor); }
@@ -44,9 +46,8 @@ public:
     // Every input is among the leafs: else it gets no memory.
     bool holds_inputs() const;
     // Gives every tensor its memory.
-    bool allocate(ggml::Allocator & memory) const { return memory.place(nodes_); }
-    // Why it failed, or nothing.
-    std::optional<std::string_view> run(const ggml::Device & device) const {
+    Result<void> allocate(ggml::Allocator & memory) const { return memory.place(nodes_); }
+    Result<void> run(const ggml::Device & device) const {
         return device.run(nodes_);
     }
 

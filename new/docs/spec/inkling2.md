@@ -45,8 +45,8 @@ The architecture is `inkling2_loop` or `inkling2` (LD:426-434). Keys below carry
 |---|---|---|---|---|
 | block_count | u32 | 24 | physical layers | LD:437-465 |
 | embedding_length | u32 | 2304 | H | LD:437-465 |
-| attention.head_count | u32 | 24 | Hq | LD:437-465 |
-| attention.head_count_kv | u32 | 8 | Hk | LD:437-465 |
+| attention.head_count | u32, or an array with one value per layer (the IQ3_S file has arrays; all values are equal) | 24 | Hq | LD:437-465 |
+| attention.head_count_kv | u32 or array, as above | 8 | Hk | LD:437-465 |
 | attention.key_length | u32 | 128 | D | LD:437-465 |
 | expert_feed_forward_length | u32 | feed_forward_length, else 1152 | expert hidden width | LD:437-465 |
 | expert_count | u32 | 128 | E | LD:437-465 |

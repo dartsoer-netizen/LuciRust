@@ -16,7 +16,7 @@ public:
     explicit Allocator(ggml_gallocr * allocator) : allocator_(allocator) {}
 
     // Gives every tensor of `graph` its address. Call it once.
-    bool place(const ComputeGraph & graph) { return graph.place_with(allocator_.get()); }
+    Result<void> place(const ComputeGraph & graph) { return graph.place_with(allocator_.get()); }
     // Bytes allocated.
     std::size_t size() const;
 

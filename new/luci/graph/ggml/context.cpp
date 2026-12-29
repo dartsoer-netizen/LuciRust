@@ -26,12 +26,12 @@ ComputeGraph Context::graph(std::size_t capacity) const {
     return {context_.get(), ggml_new_graph_custom(context_.get(), capacity, false)};
 }
 
-std::optional<Buffer> Context::allocate_on(ggml_backend * backend) const {
+Result<Buffer> Context::allocate_on(ggml_backend * backend) const {
     ggml_backend_buffer_t buffer = ggml_backend_alloc_ctx_tensors(context_.get(), backend);
     if (buffer == nullptr) {
-        return std::nullopt;
+        return Error("cannot allocate device memory");
     }
-    return std::optional<Buffer>(std::in_place, buffer);
+    return Buffer(buffer);
 }
 
 void Context::Deleter::operator()(ggml_context * context) const {

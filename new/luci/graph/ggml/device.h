@@ -4,10 +4,9 @@
 #include <luci/graph/ggml/buffer.h>
 #include <luci/graph/ggml/compute_graph.h>
 #include <luci/graph/ggml/context.h>
+#include <luci/graph/result.h>
 
 #include <memory>
-#include <optional>
-#include <string_view>
 
 struct ggml_backend;
 
@@ -18,18 +17,17 @@ class Device {
 public:
     explicit Device(ggml_backend * backend) : backend_(backend) {}
 
-    static std::optional<Device> cpu();
-    static bool has_gpu();
-    // The first GPU.
-    static std::optional<Device> gpu();
+    static Result<Device> cpu();
+    // The first GPU. An Error in a build without a GPU backend.
+    static Result<Device> gpu();
 
     // One buffer for every tensor of `context`.
-    std::optional<Buffer> buffer(const Context & context) const {
+    Result<Buffer> buffer(const Context & context) const {
         return context.allocate_on(backend_.get());
     }
-    std::optional<Allocator> allocator() const;
-    // Computes the graph. Why it failed, or nothing.
-    std::optional<std::string_view> run(const ComputeGraph & graph) const {
+    Result<Allocator> allocator() const;
+    // Computes the graph.
+    Result<void> run(const ComputeGraph & graph) const {
         return graph.compute_on(backend_.get());
     }
 
@@ -39,7 +37,7 @@ private:
         void operator()(ggml_backend * backend) const;
     };
 
-    static std::optional<Device> opened(ggml_backend * backend);
+    static Result<Device> opened(ggml_backend * backend);
 
     std::unique_ptr<ggml_backend, Deleter> backend_;
 };

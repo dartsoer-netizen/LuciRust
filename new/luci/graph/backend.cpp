@@ -1,53 +1,71 @@
 #include <luci/graph/backend.h>
 
+#include <luci/graph/tensor_filler.h>
+
+#include <vector>
+
 namespace luci {
 
-std::optional<CompiledGraph> Backend::compile(Graph graph) {
+Result<CompiledGraph> Backend::compile(Graph graph) {
     if (graph.nodes().empty()) {
-        error_ = Error("the graph has no nodes: nothing was expanded");
-        return std::nullopt;
+        return Error("the graph has no nodes: nothing was expanded");
     }
     if (!graph.holds_inputs()) {
-        error_ = Error("an input is not in the graph: nothing uses it");
-        return std::nullopt;
+        return Error("an input is not in the graph: nothing uses it");
     }
-    std::optional<ggml::Allocator> memory = device_.allocator();
+    Result<ggml::Allocator> memory = device_->allocator();
     if (!memory || !graph.allocate(*memory)) {
-        error_ = Error("cannot allocate the memory of the graph");
-        return std::nullopt;
+        return Error("cannot allocate the memory of the graph");
     }
-    return CompiledGraph(std::move(graph), std::move(*memory), device_);
+    return CompiledGraph(std::move(graph), std::move(*memory), *device_);
 }
 
-std::optional<PersistentTensor> Backend::persistent(const Shape & shape, ElementType type,
-                                                    std::string_view name) {
+Result<PersistentTensor> Backend::persistent(const Shape & shape, ElementType type,
+                                             std::string_view name) {
     ggml::Context context(1, 0);
     const Tensor tensor = context.tensor(shape, type).named(name);
-    std::optional<ggml::Buffer> memory = device_.buffer(context);
+    Result<ggml::Buffer> memory = device_->buffer(context);
     if (!memory) {
-        error_ = Error("cannot allocate the memory of a persistent tensor");
-        return std::nullopt;
+        return Error("cannot allocate the memory of a persistent tensor");
     }
     memory->clear();
-    return PersistentTensor(std::move(context), std::move(*memory), tensor);
+    return PersistentTensor(
+        TensorSet(std::move(context), std::move(*memory), {StoredTensor(tensor)}));
 }
 
-std::optional<Backend> Devices::cpu() {
-    return opened(ggml::Device::cpu());
-}
-
-std::optional<Backend> Devices::gpu() {
-    if (!ggml::Device::has_gpu()) {
-        error_ = Error("there is no GPU, or this build has no GPU backend");
-        return std::nullopt;
+Result<TensorSet> Backend::load(WeightFile & file, std::span<const TensorRecipe> recipes) {
+    ggml::Context context(recipes.size(), 0);
+    std::vector<Tensor> tensors;
+    for (const TensorRecipe & recipe : recipes) {
+        tensors.push_back(context.tensor(recipe.shape(), recipe.type()).named(recipe.name()));
     }
-    return opened(ggml::Device::gpu());
+    Result<ggml::Buffer> memory = device_->buffer(context);
+    if (!memory) {
+        return Error("cannot allocate the memory of the weights");
+    }
+    TensorFiller filler(file);
+    std::vector<StoredTensor> stored;
+    for (std::size_t i = 0; i < recipes.size(); ++i) {
+        if (const Result<void> filled = filler.fill(tensors[i], recipes[i]); !filled) {
+            return filled.error();
+        }
+        stored.emplace_back(tensors[i]);
+    }
+    return TensorSet(std::move(context), std::move(*memory), std::move(stored));
 }
 
-std::optional<Backend> Devices::opened(std::optional<ggml::Device> device) {
+Result<Backend> Backend::cpu() {
+    Result<ggml::Device> device = ggml::Device::cpu();
     if (!device) {
-        error_ = Error("cannot open the backend");
-        return std::nullopt;
+        return device.error();
+    }
+    return Backend(std::move(*device));
+}
+
+Result<Backend> Backend::gpu() {
+    Result<ggml::Device> device = ggml::Device::gpu();
+    if (!device) {
+        return device.error();
     }
     return Backend(std::move(*device));
 }

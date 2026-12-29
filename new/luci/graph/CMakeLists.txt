@@ -6,9 +6,14 @@ add_library(luci_graph STATIC
     ggml/compute_graph.cpp
     ggml/context.cpp
     ggml/device.cpp
+    ggml/file_header.cpp
+    ggml/quantizer.cpp
     graph.cpp
     recorder.cpp
-    tensor.cpp)
+    tensor.cpp
+    tensor_filler.cpp
+    tensor_set.cpp
+    weight_file.cpp)
 # The root of includes such as <luci/graph/tensor.h>.
 target_include_directories(luci_graph PUBLIC "${PROJECT_SOURCE_DIR}")
 # PRIVATE: a target that links luci_graph gets no ggml include path.
@@ -17,12 +22,18 @@ target_link_libraries(luci_graph PRIVATE ggml)
 target_include_directories(luci_graph PRIVATE "${PROJECT_SOURCE_DIR}/deps/llama.cpp/ggml/src")
 target_compile_options(luci_graph PRIVATE -Wall -Wextra -Wpedantic)
 
-foreach(name IN ITEMS backend compiled_graph graph recorder)
+foreach(name IN ITEMS backend compiled_graph graph recorder result)
     add_executable(luci_${name}_test ${name}.test.cpp)
     target_link_libraries(luci_${name}_test PRIVATE luci_graph)
     target_compile_options(luci_${name}_test PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME ${name} COMMAND luci_${name}_test)
 endforeach()
+
+# The test writes its file with the writer of tests/.
+add_executable(luci_weight_file_test weight_file.test.cpp)
+target_link_libraries(luci_weight_file_test PRIVATE luci_graph luci_synthetic)
+target_compile_options(luci_weight_file_test PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME weight_file COMMAND luci_weight_file_test "${CMAKE_CURRENT_BINARY_DIR}")
 
 # The same test on the GPU, with HIP graph capture as built and with it off.
 if(LUCI_BACKEND STREQUAL "hip")

@@ -1,0 +1,17 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+namespace luci::ggml {
+
+// Wraps ggml's quantization.
+class Quantizer {
+public:
+    // `rows` holds whole rows of `row_length` values, a multiple of 32.
+    static std::vector<std::byte> q8_0(std::span<const float> rows, std::int64_t row_length);
+};
+
+}  // namespace luci::ggml

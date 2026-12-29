@@ -104,8 +104,14 @@ void Tensor::keep() const {
     }
 }
 
-void Tensor::write(std::span<const std::byte> bytes) const {
-    ggml_backend_tensor_set(tensor_, bytes.data(), 0, bytes.size());
+void Tensor::write(std::span<const std::byte> bytes, std::size_t offset) const {
+    ggml_backend_tensor_set(tensor_, bytes.data(), offset, bytes.size());
+}
+
+std::vector<std::byte> Tensor::read(std::size_t offset, std::size_t count) const {
+    std::vector<std::byte> bytes(count);
+    ggml_backend_tensor_get(tensor_, bytes.data(), offset, count);
+    return bytes;
 }
 
 std::vector<float> Tensor::floats() const {

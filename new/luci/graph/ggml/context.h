@@ -3,12 +3,12 @@
 #include <luci/graph/element_type.h>
 #include <luci/graph/ggml/buffer.h>
 #include <luci/graph/ggml/compute_graph.h>
+#include <luci/graph/result.h>
 #include <luci/graph/shape.h>
 #include <luci/graph/tensor.h>
 
 #include <cstddef>
 #include <memory>
-#include <optional>
 
 struct ggml_backend;
 struct ggml_context;
@@ -27,7 +27,7 @@ public:
     // `tensor` as a handle whose operations make their nodes here.
     Tensor adopt(const Tensor & tensor) const { return tensor.in(context_.get()); }
     // One buffer on `backend`, which a Device lends, for every tensor here.
-    std::optional<Buffer> allocate_on(ggml_backend * backend) const;
+    Result<Buffer> allocate_on(ggml_backend * backend) const;
 
 private:
     class Deleter {

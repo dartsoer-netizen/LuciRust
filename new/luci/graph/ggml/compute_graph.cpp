@@ -34,16 +34,19 @@ std::vector<Tensor> ComputeGraph::leafs() const {
     return tensors;
 }
 
-bool ComputeGraph::place_with(ggml_gallocr * allocator) const {
-    return ggml_gallocr_alloc_graph(allocator, graph_);
+Result<void> ComputeGraph::place_with(ggml_gallocr * allocator) const {
+    if (!ggml_gallocr_alloc_graph(allocator, graph_)) {
+        return Error("cannot allocate the memory of the graph");
+    }
+    return {};
 }
 
-std::optional<std::string_view> ComputeGraph::compute_on(ggml_backend * backend) const {
+Result<void> ComputeGraph::compute_on(ggml_backend * backend) const {
     const ggml_status status = ggml_backend_graph_compute(backend, graph_);
-    if (status == GGML_STATUS_SUCCESS) {
-        return std::nullopt;
+    if (status != GGML_STATUS_SUCCESS) {
+        return Error(ggml_status_to_string(status));
     }
-    return ggml_status_to_string(status);
+    return {};
 }
 
 }  // namespace luci::ggml

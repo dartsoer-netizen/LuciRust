@@ -21,7 +21,7 @@ public:
                 std::uint64_t hash) {
         const auto path = directory_ / name;
         luci::fixtures::Model model(variant);
-        const bool written = model.write(path);
+        const bool written = !!model.write(path);
         check_.that(written);
         std::ifstream stream(path, std::ios::binary);
         const std::string bytes(std::istreambuf_iterator<char>(stream), {});
@@ -33,9 +33,8 @@ public:
 
     void reports_an_unwritable_path() {
         luci::fixtures::Model model(luci::fixtures::Variant::fused);
-        const bool written = model.write(directory_ / "missing" / "model.gguf");
-        check_.that(!written);
-        check_.that(!model.error().message().empty());
+        const auto written = model.write(directory_ / "missing" / "model.gguf");
+        check_.that(!written && !written.error().message().empty());
     }
 
     int exit_code() const { return check_.exit_code(); }

@@ -61,12 +61,9 @@ public:
 
     // A tensor that a node points to but that is not in the graph is written by
     // name, so that it shows up as a difference.
-    std::string source(const std::optional<Tensor> & tensor) const {
-        if (!tensor) {
-            return "-";
-        }
-        const auto place = places_.find(tensor->identity());
-        return place == places_.end() ? "X:" + Name::of(*tensor) : place->second.first;
+    std::string source(const Tensor & tensor) const {
+        const auto place = places_.find(tensor.identity());
+        return place == places_.end() ? "X:" + Name::of(tensor) : place->second.first;
     }
 
     // The name guards against a freed tensor whose address was used again.
@@ -100,7 +97,7 @@ public:
                " p=" + parameters() + " " + std::string(tensor_.type_name()) +
                " ne=" + list(tensor_.shape().sizes()) + " nb=" + list(tensor_.strides()) +
                " offs=" + std::to_string(tensor_.view_offset()) +
-               " vs=" + references.source(tensor_.view_source()) +
+               " vs=" + view(references) +
                " src=" + sources(references) + "\n";
     }
 
@@ -128,10 +125,16 @@ private:
         return text.empty() ? "-" : text;
     }
 
+    std::string view(const References & references) const {
+        const auto viewed = tensor_.view_source();
+        return viewed ? references.source(*viewed) : "-";
+    }
+
     std::string sources(const References & references) const {
         std::string text;
         for (int i = 0; i < tensor_.sources(); ++i) {
-            text += (i == 0 ? "" : ",") + references.source(tensor_.source(i));
+            const auto source = tensor_.source(i);
+            text += (i == 0 ? "" : ",") + (source ? references.source(*source) : "-");
         }
         return text.empty() ? "-" : text;
     }
@@ -192,8 +195,7 @@ Recording Recorder::record(const Graph & graph) {
         }
         pending_.clear();
     }
-    last_ = Recording(std::move(text), std::move(uploads));
-    return *last_;
+    return Recording(std::move(text), std::move(uploads));
 }
 
 }  // namespace luci

@@ -1,5 +1,5 @@
 # The model file behind the recorded graphs.
-add_library(luci_synthetic STATIC gguf_file.cpp model.cpp)
+add_library(luci_synthetic STATIC file_writer.cpp model.cpp)
 target_include_directories(luci_synthetic PUBLIC "${PROJECT_SOURCE_DIR}")
 target_link_libraries(luci_synthetic PUBLIC luci_graph)
 target_compile_options(luci_synthetic PRIVATE -Wall -Wextra -Wpedantic)

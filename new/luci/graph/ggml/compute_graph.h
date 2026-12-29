@@ -1,9 +1,8 @@
 #pragma once
 
+#include <luci/graph/result.h>
 #include <luci/graph/tensor.h>
 
-#include <optional>
-#include <string_view>
 #include <vector>
 
 struct ggml_backend;
@@ -29,9 +28,8 @@ public:
     std::vector<Tensor> leafs() const;
 
     // For ggml::Allocator and ggml::Device, which lend their pointer.
-    bool place_with(ggml_gallocr * allocator) const;
-    // Why it failed, or nothing.
-    std::optional<std::string_view> compute_on(ggml_backend * backend) const;
+    Result<void> place_with(ggml_gallocr * allocator) const;
+    Result<void> compute_on(ggml_backend * backend) const;
 
 private:
     ggml_context * context_;  // borrowed from the Context

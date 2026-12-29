@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <memory>
 
 struct ggml_backend_buffer;
@@ -13,6 +14,7 @@ public:
 
     // Fills the whole buffer with zeros.
     void clear();
+    std::size_t size() const;
 
 private:
     class Deleter {

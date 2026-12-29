@@ -67,8 +67,8 @@ A snapshot is a copy of `KvStorage` up to a position. For parking the `Engine` d
 
 | Folder | Contents |
 |---|---|
-| `luci/graph/` | C++ wrapper over ggml: `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error`, `Recorder` |
-| `luci/graph/ggml/` | One wrapper per ggml object: `Context`, `ComputeGraph`, `Device`, `Buffer`, `Allocator` (`Tensor` is the sixth) |
+| `luci/graph/` | C++ wrapper over ggml: `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Result`, `Error`, `Recorder`, `WeightFile`, `TensorSet` |
+| `luci/graph/ggml/` | One wrapper per ggml object: `Context`, `ComputeGraph`, `Device`, `Buffer`, `Allocator`, `FileHeader` (GGUF); `Quantizer` wraps ggml's quantization (`Tensor` is the wrapper outside this folder) |
 | `luci/inkling2/` | The classes above and the GGUF loader |
 | `luci/inkling2/ops/` | Fused GPU operations of this model |
 | `deps/llama.cpp/` | ggml, copied as is |

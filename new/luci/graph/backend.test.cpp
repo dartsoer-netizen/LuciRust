@@ -15,8 +15,9 @@ public:
     void refuses_a_graph_without_nodes() {
         luci::Graph graph(8);
         graph.input(luci::Shape(2));
-        check_.that(!backend_.compile(std::move(graph)));
-        check_.that(!backend_.error().message().empty());
+        const auto compiled = backend_.compile(std::move(graph));
+        check_.that(!compiled && compiled.error().message() ==
+                                     "the graph has no nodes: nothing was expanded");
     }
 
     void refuses_an_input_that_is_not_in_the_graph() {
@@ -24,7 +25,9 @@ public:
         const luci::Tensor x = graph.input(luci::Shape(2));
         graph.input(luci::Shape(2));
         graph.expand(x.add(x));
-        check_.that(!backend_.compile(std::move(graph)));
+        const auto compiled = backend_.compile(std::move(graph));
+        check_.that(!compiled && compiled.error().message() ==
+                                     "an input is not in the graph: nothing uses it");
     }
 
     void refuses_an_expanded_result_that_was_not_declared() {
@@ -101,10 +104,10 @@ private:
     void refuses(luci::Graph graph, std::span<const luci::Feed> feeds,
                  const luci::Tensor & result) {
         auto compiled = backend_.compile(std::move(graph));
-        check_.that(compiled.has_value());
+        check_.that(static_cast<bool>(compiled));
         if (compiled) {
-            check_.that(!compiled->compute(feeds, std::array{result}));
-            check_.that(!compiled->error().message().empty());
+            const auto values = compiled->compute(feeds, std::array{result});
+            check_.that(!values && !values.error().message().empty());
         }
     }
 
@@ -116,8 +119,7 @@ private:
 }  // namespace
 
 int main() {
-    luci::Devices devices;
-    auto backend = devices.cpu();
+    auto backend = luci::Backend::cpu();
     if (!backend) {
         return 1;
     }
