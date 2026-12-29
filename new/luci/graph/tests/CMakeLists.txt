@@ -20,6 +20,11 @@ target_link_libraries(luci_weight_file_test PRIVATE luci_graph luci_gguf_writer)
 target_compile_options(luci_weight_file_test PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME weight_file COMMAND luci_weight_file_test "${CMAKE_CURRENT_BINARY_DIR}")
 
+add_executable(luci_tensor_filler_test tensor_filler.test.cpp)
+target_link_libraries(luci_tensor_filler_test PRIVATE luci_graph luci_gguf_writer)
+target_compile_options(luci_tensor_filler_test PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME tensor_filler COMMAND luci_tensor_filler_test "${CMAKE_CURRENT_BINARY_DIR}")
+
 # The same test on the GPU, with HIP graph capture as built and with it off.
 if(LUCI_BACKEND STREQUAL "hip")
     foreach(name IN ITEMS compiled_graph_gpu compiled_graph_gpu_no_graphs)

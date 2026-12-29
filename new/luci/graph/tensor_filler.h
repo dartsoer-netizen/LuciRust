@@ -23,8 +23,8 @@ public:
 private:
     Result<void> copy(Tensor target, const FileTensor & source, std::size_t at);
     Result<void> quantize(Tensor target, const FileTensor & source, std::size_t at);
-    std::size_t encoded(const Tensor & target, const TensorRecipe & recipe,
-                        const FileTensor & source) const;
+    Result<std::size_t> encoded(const Tensor & target, const TensorRecipe & recipe,
+                                const FileTensor & source) const;
 
     WeightFile & file_;
     ggml::Buffer & memory_;  // borrowed for the time of loading  // borrowed from the caller

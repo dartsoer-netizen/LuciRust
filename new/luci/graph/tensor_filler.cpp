@@ -13,10 +13,15 @@ constexpr std::size_t chunk = 32 * 1024 * 1024;
 }  // namespace
 
 // Bytes that `source` takes in the target.
-std::size_t TensorFiller::encoded(const Tensor & target, const TensorRecipe & recipe,
-                                  const FileTensor & source) const {
+Result<std::size_t> TensorFiller::encoded(const Tensor & target, const TensorRecipe & recipe,
+                                          const FileTensor & source) const {
     if (recipe.encoding() == Encoding::copy) {
         return source.bytes();
+    }
+    // Else the target may hold no whole row of the source.
+    if (target.shape().sizes()[0] != source.shape().sizes()[0]) {
+        return Error("the rows of " + source.name() + " are not as long as those of " +
+                     recipe.name());
     }
     const auto row = static_cast<std::size_t>(source.shape().sizes()[0]);
     const auto rows = static_cast<std::size_t>(target.shape().elements()) / row;
@@ -26,8 +31,11 @@ std::size_t TensorFiller::encoded(const Tensor & target, const TensorRecipe & re
 Result<void> TensorFiller::fill(Tensor target, const TensorRecipe & recipe) {
     std::size_t at = 0;
     for (const FileTensor & source : recipe.sources()) {
-        const std::size_t size = encoded(target, recipe, source);
-        if (at + size > target.bytes()) {
+        const Result<std::size_t> size = encoded(target, recipe, source);
+        if (!size) {
+            return size.error();
+        }
+        if (at + *size > target.bytes()) {
             return Error("the sources of " + recipe.name() + " are more than it holds");
         }
         const Result<void> written = recipe.encoding() == Encoding::copy
@@ -36,7 +44,7 @@ Result<void> TensorFiller::fill(Tensor target, const TensorRecipe & recipe) {
         if (!written) {
             return written.error();
         }
-        at += size;
+        at += *size;
     }
     if (at != target.bytes()) {
         return Error("the sources of " + recipe.name() + " do not fill it");
