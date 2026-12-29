@@ -34,12 +34,14 @@ Do not pick an answer in passing. Ask first.
 2. **Snapshots.** The architecture says "a copy of `KvStorage` up to a position". Convolution state and sliding-window KV exist only for the current position, so a snapshot can only be taken there. The old engine refuses snapshots while the tree is active. Should `new` allow them?
 3. **Sampling.** The architecture names no class that picks the next token. The old engine samples from candidates the graph extracts on the GPU. Greedy is enough up to task 10; decide before task 11, where drafted tokens are accepted or rejected.
 4. **More recorded graphs.** Two modes have no fixtures: decoding without a drafter (all linear scenarios were recorded with `capture_taps=true`) and two GPUs. Recording them means adding scenarios to the test in `server/`. Without them, tasks 10 and 15 can only compare tokens.
+5. **Equal tokens with a drafter.** In the reference run the old engine's own DSpark gave the tokens of plain decoding for 2 of 6 prompts, and two equal runs could differ. Plain decoding was the same in every run. So "greedy tokens do not change" cannot be the test for task 11; choose another before it.
 
 ## Decided
 
 - **ggml is copied into `new/` as is** (2026-12-29). `new/deps/llama.cpp/` holds `ggml/`, `LICENSE` and `VENDOR.md`, byte for byte as in `server/deps/llama.cpp/` (last ggml change there: `c1250339`). `new/` builds against its own copy. It also holds the kernels of the Inkling2 fused operations (`ggml-cuda/inkling2-ops.cu`); `ops/` calls them through ggml. The two copies do not follow each other: a fix in one has to be taken into the other on purpose.
 - **Step times live outside the `Workspace`** (2026-12-29), so they survive parking, as in the old engine.
 - **The drafter sees every step, prefill included** (2026-12-29). Its context KV, the convolution ring and the tree node features are part of `KvStorage`.
+- **2DSD is deferred** (2026-12-29), tasks 13 and 14. In the reference run it gave 27–48 tok/s, plain decoding 72–92 and DSpark 63–113 (gfx1201, IQ3_S, six prompts). The architecture keeps its place for it. No code for the tree is written until then.
 
 ## Tasks
 
@@ -47,22 +49,22 @@ Draft, derived from [`architecture.md`](architecture.md). Every task includes it
 
 | # | Task | After | Done when |
 |---|---|---|---|
-| 1 | First code: `Error`, `Backend`, `Tensor`, `Graph` in `graph/`, with the CMake file that builds them and their tests, `test_new_boundary.py` and a CI job | | a small graph computes the right numbers on the CPU; CI rejects an include across the trees and a `../`; `#include <ggml.h>` compiles only in `graph/` and `ops/` |
-| 2 | `graph/`: `CompiledGraph`, on the CPU and on the GPU | 1 | one compiled graph runs many times without a rebuild; on the GPU the numbers are the same with HIP graph capture on and off, and a log shows that capture ran |
-| 3 | Reference run of the old engine, built with `GGML_HIP_GRAPHS=ON` | | prompts, greedy token ids and speed are saved for no drafter, DSpark and 2DSD |
-| 4 | `spec/inkling2.md` | | every fact names its source; unverified ones are marked |
-| 5 | Fixture copy, graph recorder, synthetic model for tests | 1 | the recorder writes the fixture format; graphs are compared one by one; a changed graph fails the comparison |
-| 6 | `Inkling2Model`, `LoopSchedule`, GGUF loader | 1, 4 | the synthetic model and a real file load; the schedule gives 48 and 60 states, and one pass without a loop |
+| 1 | Done. First code: `Error`, `Backend`, `Tensor`, `Graph` in `graph/`, with the CMake file that builds them and their tests, `test_new_boundary.py` and a CI job | | a small graph computes the right numbers on the CPU; CI rejects an include across the trees and a `../`; `#include <ggml.h>` compiles only in `graph/` and `ops/` |
+| 2 | Done. `graph/`: `CompiledGraph`, on the CPU and on the GPU | 1 | one compiled graph runs many times without a rebuild; on the GPU the numbers are the same with HIP graph capture on and off, and a log shows that capture ran |
+| 3 | Done. Reference run of the old engine, built with `GGML_HIP_GRAPHS=ON`: `new/tests/reference/inkling2/`, made by `scripts/inkling2_reference.py` | | prompts, greedy token ids and speed are saved for no drafter, DSpark and 2DSD |
+| 4 | Done. `spec/inkling2.md` | | every fact names its source; unverified ones are marked |
+| 5 | Done. Fixture copy, graph recorder, synthetic model for tests | 1 | the recorder writes the fixture format; graphs are compared one by one; a changed graph fails the comparison |
+| 6 | `Inkling2Model`, `LoopSchedule`, GGUF loader | 1, 4 | the synthetic model and a real file load; the schedule gives 48 states, and one pass without a loop; the 60 states of the tree come with task 13 |
 | 7 | `Workspace`, `KvStorage`, `GraphCache`, `LinearState` | 2, 6 | graphs are destroyed before the KV; a repeated key does not build again |
 | 8 | `Layer` with its parts, `Head`, the `ops/` they need. Start with `decode_t1` `fused`, then the other token counts, then `mixed` | 5, 7 | the target graph matches in 10 scenarios: `decode_*`, `prefill_*` |
 | 9 | `LinearDecoder` with chunked prefill | 8 | two conversations build one graph per key |
 | 10 | First run on the GPU, without a drafter | 3, 9, decision 1 | greedy tokens equal the old engine's; speed is compared by the rule below |
-| 11 | `DSparkDraft`: its loader, its context KV, drafting and verification | 10, decision 3 | 13 scenarios match completely: the 10 from task 8, `verify_*`, `dspark_*`. Greedy tokens do not change; speed is compared |
+| 11 | `DSparkDraft`: its loader, its context KV, drafting and verification | 10, decisions 3 and 5 | 13 scenarios match completely: the 10 from task 8, `verify_*`, `dspark_*`. Tokens are judged by decision 5; speed is compared |
 | 12 | `WavefrontPrefill` | 11 | 8 scenarios match: `wavefront_*`. Prefill speed is compared |
-| 13 | 2DSD, prefill: its loader, its context KV, `TreeState` | 12 | 6 scenarios match: `2dsd_prefill_*` |
-| 14 | 2DSD, generation: `TreeDecoder`, `TwoDsdDraft` | 13 | 5 scenarios match: `2dsd_advance_*`, `2dsd_commit_*`, `2dsd_draft_*`, `2dsd_prefix_*`. Changing the decoder allocates and copies no KV; speed is compared |
+| 13 | **Deferred.** 2DSD, prefill: its loader, its context KV, `TreeState` | 12 | 6 scenarios match: `2dsd_prefill_*` |
+| 14 | **Deferred.** 2DSD, generation: `TreeDecoder`, `TwoDsdDraft` | 13 | 5 scenarios match: `2dsd_advance_*`, `2dsd_commit_*`, `2dsd_draft_*`, `2dsd_prefix_*`. Changing the decoder allocates and copies no KV; speed is compared |
 | 15 | Second GPU: the second `ExpertBank` | 10 | greedy tokens equal the old engine's on two GPUs |
-| 16 | Snapshots and parking | 14, decision 2 | a restored conversation continues with the same tokens; the step times survive parking |
+| 16 | Snapshots and parking | 12, decision 2 | a restored conversation continues with the same tokens; the step times survive parking |
 
 Tasks 1, 3 and 4 depend on nothing and can start in any order.
 
