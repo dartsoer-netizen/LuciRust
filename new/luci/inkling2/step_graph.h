@@ -1,6 +1,8 @@
 #pragma once
 
+#include <luci/graph/backend.h>
 #include <luci/graph/compiled_graph.h>
+#include <luci/graph/graph.h>
 #include <luci/graph/result.h>
 #include <luci/graph/tensor.h>
 
@@ -27,6 +29,16 @@ class StepGraph {
 public:
     StepGraph(CompiledGraph graph, StepInputTensors inputs, StepResultTensors results)
         : graph_(std::move(graph)), inputs_(std::move(inputs)), results_(std::move(results)) {}
+
+    // Allocates `graph` on `backend`, with the inputs and results it has.
+    static Result<StepGraph> compile(Backend & backend, Graph graph, StepInputTensors inputs,
+                                     StepResultTensors results) {
+        Result<CompiledGraph> compiled = backend.compile(std::move(graph));
+        if (!compiled) {
+            return compiled.error();
+        }
+        return StepGraph(std::move(*compiled), std::move(inputs), std::move(results));
+    }
 
     // An input to make a Feed for. It is valid as long as this graph, which
     // must have it.

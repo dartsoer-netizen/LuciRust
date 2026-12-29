@@ -27,6 +27,8 @@ public:
           attention_(std::move(attention)),
           experts_(std::move(experts)) {}
 
+    // Whether a visit pushes its input as a block.
+    BlockRole role() const { return role_; }
     // A visit of the first pass.
     void run(TargetStep & step, Stream & stream, const LinearState & state) const;
     // A core visit of a later pass, with the messages of the pass before.
