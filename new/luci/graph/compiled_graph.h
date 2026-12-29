@@ -53,6 +53,9 @@ private:
     Recording recording_;
 };
 
+// Whether the device of a CompiledGraph has a kernel for each of its nodes.
+enum class Computing { possible, refused };
+
 // A graph with its memory on one device, ready to be computed any number of
 // times: the addresses stay and a run allocates no device memory. Made by
 // Backend::compile. It borrows that Backend, which must outlive it, and the
@@ -60,9 +63,11 @@ private:
 class CompiledGraph {
 public:
     CompiledGraph(Graph graph, ggml::Allocator memory, const ggml::Device & device)
-        : graph_(std::move(graph)), memory_(std::move(memory)), device_(device) {}
+        : graph_(std::move(graph)), memory_(std::move(memory)), device_(device),
+          computing_(computing(graph_, device_)) {}
 
     // Computes the graph and returns the values of `results`, in their order.
+    // An Error on the CPU for a graph made with KernelsOn::gpu_only.
     // Each must be declared by Graph::result, hold f32 or i32 and be contiguous.
     // Every input needs exactly one feed, each time.
     Result<std::vector<Values>> compute(std::span<const Feed> feeds,
@@ -78,6 +83,7 @@ public:
     std::size_t memory() const { return memory_.size(); }
 
 private:
+    static Computing computing(const Graph & graph, const ggml::Device & device);
     Result<void> accepts(std::span<const Feed> feeds, std::span<const Tensor> results) const;
     Result<void> accepts_feeds(std::span<const Feed> feeds) const;
     Result<std::vector<Values>> run(std::span<const Tensor> results);
@@ -86,6 +92,7 @@ private:
     Graph graph_;
     ggml::Allocator memory_;
     const ggml::Device & device_;  // borrowed from the Backend
+    const Computing computing_;
 };
 
 }  // namespace luci

@@ -27,6 +27,8 @@ constexpr std::int32_t chunk = 512;
 // Two chunks and a remainder.
 constexpr std::size_t prompt_tokens = 1100;
 constexpr int decoded = 6;
+// No token id: a refused call leaves it.
+constexpr std::int32_t untouched = -1;
 
 struct FreeError {
     void operator()(luci_error * error) const { luci_error_free(error); }
@@ -111,6 +113,23 @@ public:
         luci_error_free(nullptr);
         luci_engine_free(nullptr);
         luci_conversation_free(nullptr);
+    }
+
+    // The model has operations that only a GPU computes.
+    void refuses_to_compute() {
+        const EnginePtr engine = open();
+        if (!engine) {
+            return;
+        }
+        const ConversationPtr conversation = start(*engine);
+        if (!conversation) {
+            return;
+        }
+        std::int32_t next = untouched;
+        const std::vector<std::int32_t> ids{1, 2, 3};
+        fails(luci_conversation_prefill(conversation.get(), ids.data(), ids.size(), &next),
+              "only as GPU kernels");
+        check_.that(next == untouched);
     }
 
     // Two conversations in turn give what LinearDecoder gives.
@@ -242,6 +261,8 @@ int main(int argc, char ** argv) {
     test.refuses_calls();
     if (gpu) {
         test.equals_the_decoder();
+    } else {
+        test.refuses_to_compute();
     }
     return test.exit_code();
 }

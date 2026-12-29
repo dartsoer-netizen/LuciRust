@@ -86,7 +86,7 @@ Result<StepGraph> TargetGraph::build(Backend & backend) const {
     if (const Result<void> accepted = accepts(); !accepted) {
         return accepted.error();
     }
-    Graph graph(capacity(model_.schedule().visits().size()));
+    Graph graph(capacity(model_.schedule().visits().size()), KernelsOn::gpu_only);
     TargetStep step(graph, model_.config(), key_.streams().tokens(0));
     Stream stream(model_.embed(step));
     std::vector<Tensor> taps = run_layers(step, stream);

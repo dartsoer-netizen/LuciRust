@@ -66,6 +66,14 @@ fn a_token_outside_the_vocabulary_is_reported() {
 }
 
 #[test]
+#[ignore = "needs the synthetic model: run through ctest"]
+fn computing_on_the_cpu_is_refused() {
+    let output = run(&file("model.gguf"), ["--tokens", "1,2,3"], "cpu");
+    fails_with(&output, "only as GPU kernels");
+    assert_eq!(output.status.code(), Some(1));
+}
+
+#[test]
 #[ignore = "needs a GPU and the synthetic model: run through ctest in a hip build"]
 fn gpu_generates_the_tokens_of_the_decoder() {
     let output = run(

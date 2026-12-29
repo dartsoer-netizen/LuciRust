@@ -1,5 +1,6 @@
 #pragma once
 
+#include <luci/graph/device_kind.h>
 #include <luci/graph/element_type.h>
 #include <luci/graph/ggml/allocator.h>
 #include <luci/graph/ggml/compute_graph.h>
@@ -24,8 +25,11 @@ namespace luci {
 class Graph {
 public:
     // `capacity` bounds both the tensors and the nodes. ggml aborts beyond it.
-    explicit Graph(std::size_t capacity)
-        : context_(capacity, capacity), nodes_(context_.graph(capacity)) {}
+    // `kernels` is gpu_only for a graph with a node of Tensor::custom.
+    explicit Graph(std::size_t capacity, KernelsOn kernels = KernelsOn::every_device)
+        : context_(capacity, capacity), nodes_(context_.graph(capacity)), kernels_on_(kernels) {}
+
+    KernelsOn kernels_on() const { return kernels_on_; }
 
     // A tensor whose values are given each time the graph is computed.
     Tensor input(const Shape & shape, ElementType type = ElementType::f32);
@@ -66,6 +70,7 @@ private:
     ggml::ComputeGraph nodes_;
     std::vector<Tensor> inputs_;
     std::vector<Tensor> results_;
+    KernelsOn kernels_on_;
 };
 
 }  // namespace luci

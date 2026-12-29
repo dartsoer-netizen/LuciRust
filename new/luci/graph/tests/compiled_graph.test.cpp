@@ -1,4 +1,5 @@
 #include <luci/graph/backend.h>
+#include <luci/graph/custom_node.h>
 #include <luci/graph/recorder.h>
 #include <luci/testing/check.h>
 
@@ -238,6 +239,35 @@ public:
         }
     }
 
+    // On the CPU only: a gpu_only graph with a custom node compiles and records, but is
+    // not computed. The other tests compute graphs without one.
+    void refuses_to_compute_a_custom_node() {
+        // Any operation of the library will do, as the node is never computed.
+        constexpr std::int32_t operation = 1;
+        luci::Graph graph(kCapacity, luci::KernelsOn::gpu_only);
+        const luci::Tensor x = graph.input(luci::Shape(2));
+        const luci::CustomNode node(operation, 0, luci::ElementType::f32, luci::Shape(2));
+        const luci::Tensor made = x.custom(node, {});
+        graph.result(made);
+        auto compiled = backend_.compile(std::move(graph));
+        check_.that(static_cast<bool>(compiled));
+        if (!compiled) {
+            return;
+        }
+        const std::array<float, 2> x_values{1, 2};
+        const std::array feeds{luci::Feed(x, x_values)};
+        luci::Recorder recorder;
+        check_.that(static_cast<bool>(compiled->record(feeds, recorder)));
+        const auto values = compiled->compute(feeds, std::array{made});
+        check_.that(!values && refusal(values.error()));
+        const auto run = compiled->compute(feeds, std::array{made}, recorder);
+        check_.that(!run && refusal(run.error()));
+    }
+
+    static bool refusal(const luci::Error & error) {
+        return error.message().find("only as GPU kernels") != std::string::npos;
+    }
+
     // A second graph reads a result of the first where it is.
     void borrows_a_result_of_another_graph() {
         luci::Graph first(kCapacity);
@@ -353,5 +383,8 @@ int main(int argc, char ** argv) {
     test.records_what_runs();
     test.sums_rows_by_their_weights();
     test.borrows_a_result_of_another_graph();
+    if (!on_gpu) {
+        test.refuses_to_compute_a_custom_node();
+    }
     return test.exit_code();
 }

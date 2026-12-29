@@ -15,7 +15,7 @@ Result<StepGraph> TopCandidatesGraph::build(Backend & backend) const {
     if (!std::isfinite(temperature_) || temperature_ <= 0.0f) {
         return Error("the temperature of the candidates must be above 0");
     }
-    Graph graph(capacity);
+    Graph graph(capacity, KernelsOn::gpu_only);
     const Result<Tensor> logits = graph.borrow(logits_);
     if (!logits) {
         return logits.error();

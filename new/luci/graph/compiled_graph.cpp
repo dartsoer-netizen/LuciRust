@@ -5,8 +5,18 @@
 
 namespace luci {
 
+Computing CompiledGraph::computing(const Graph & graph, const ggml::Device & device) {
+    const bool refused = graph.kernels_on() == KernelsOn::gpu_only &&
+                         device.kind() == DeviceKind::cpu;
+    return refused ? Computing::refused : Computing::possible;
+}
+
 Result<void> CompiledGraph::accepts(std::span<const Feed> feeds,
                                     std::span<const Tensor> results) const {
+    if (computing_ == Computing::refused) {
+        return Error("the CPU cannot compute this graph: it has operations that exist only as "
+                     "GPU kernels");
+    }
     for (const Tensor & result : results) {
         if (!graph_.declares(result) || !result.contiguous() ||
             !(result.holds(ElementType::f32) || result.holds(ElementType::i32))) {
