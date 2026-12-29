@@ -171,7 +171,7 @@ With two devices, the second device holds a copy of all experts, not a part (LD:
 
 ### 3.0 Embedding
 
-`x = norm(token_embd[token], token_embd_norm)` (GR:127-128).
+`x = norm(token_embd[token], token_embd_norm)` (GR:127-128). This norm and that of layer 0 are the fused kernel 34, `RMS_NORM_BATCHED` (fixture `fused/decode_t1`).
 
 ### 3.1 Block AttnRes mix
 
@@ -311,7 +311,7 @@ logits   = 30 * tanh(logits / 30)     # first vocab_unpadded rows
 greedy   = argmax
 ```
 
-Sources: GR:461-503, CU:2493-2508. In a prefill graph (not verify, T > 1) only the last token goes through the head (GR:478-481).
+Nodes are expanded in this order: taps, logits, greedy (fixture `fused/decode_t1`). Sources: GR:461-503, CU:2493-2508. In a prefill graph (not verify, T > 1) only the last token goes through the head (GR:478-481).
 
 For sampling, a second graph returns per row 516 int32 words: count, max, the full softmax denominator Z, one unused word, and up to 256 (logit, token) pairs with `logit >= max - 12*temp` (GR:668-701, server/src/inkling2/inkling2_top_cands.h:22-26). Fixture `fused/decode_t1_top_cands` graph 1 has one node.
 
@@ -643,7 +643,7 @@ N<i> <op> p=<op_params> <type> ne=.. nb=.. offs=.. vs=<ref> src=<ref>,...
 
 Values file `<scenario>.values.txt` (RBH:12-30): per block `uploads <n> graph <index>`, then `U<j> <ref> <name> off= size= fnv=<FNV-1a 64>`. Only `set_tensor` uploads are recorded.
 
-Model (SMH:40-58): H 128, Hq 4, Hk 2, D 32, n_ff 64, E 8 with 2 used, vocabulary 1024 (1088 padded), 2DSD n_ff 256. Topology is the real one. Global layers are 5, 11, 17, 23 (SM:22-25), so 8 of the 48 slots are global. Cache: max_ctx 2048, max chunk 512, Q8_0, one device (FT:71-97). `D = 32` does not meet the `D = 128` assertion of the attention kernel; this is harmless because nothing is computed.
+Model (SMH:40-58): H 128, Hq 4, Hk 2, D 32, n_ff 64, E 8 with 2 used, vocabulary 1024 (1088 padded), 2DSD n_ff 256. Topology is the real one. Global layers are 5, 11, 17, 23 (SM:22-25), so 8 of the 48 slots are global. Cache: max_ctx 2048, max chunk 512, Q8_0, one device (FT:71-97). `D = 32` and `Hq = 2*Hk` do not meet the `D = 128` and `Hq = 3*Hk` assertions of the attention kernel; this is harmless because nothing is computed.
 
 The test sets no environment switch itself; fixtures assume all defaults (from reading).
 
