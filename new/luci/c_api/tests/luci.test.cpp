@@ -257,7 +257,7 @@ int main(int argc, char ** argv) {
         if (gpu && !luci::Backend::gpu()) {
             return 77;
         }
-        CApiTest test(gpu ? Device::gpu : Device::cpu, arguments.folder());
+        CApiTest test(arguments.device(), arguments.folder());
         test.refuses_to_open();
         test.refuses_calls();
         if (gpu) {

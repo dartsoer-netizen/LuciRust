@@ -186,7 +186,7 @@ void Model::add_attention(const std::string & prefix, int layer) {
     file_.tensor(prefix + "attn_q.weight", q8, queries);
     file_.tensor(prefix + "attn_k.weight", q8, keys);
     file_.tensor(prefix + "attn_v.weight", q8, keys);
-    file_.tensor(prefix + "attn_output.weight", q8, Shape(heads_ * head_width_, width));
+    file_.tensor(prefix + "attn_output.weight", q8, Shape(std::int64_t{heads_} * head_width_, width));
     file_.tensor(prefix + "attn_gate.weight", mixed ? FileType::q4_0 : q8, queries);
     file_.tensor(prefix + "attn_q_clip.weight", f32, Shape(head_width_, heads_));
     file_.tensor(prefix + "attn_sink_proj.weight", mixed ? f32 : q8, Shape(width, heads_));
@@ -223,7 +223,7 @@ void Model::add_loop_controllers(const std::string & prefix) {
     file_.tensor(prefix + "loop_msg_query.weight", FileType::f32, Shape(width, 4));
     for (const std::string controller : {"q", "k", "v", "ffn"}) {
         const std::string name = prefix + "loop_" + controller + "_ctrl_";
-        file_.tensor(name + "down.weight", FileType::f32, Shape(2 * width, gate_rank));
+        file_.tensor(name + "down.weight", FileType::f32, Shape(std::int64_t{2} * width, gate_rank));
         file_.tensor(name + "gain.weight", FileType::f32, Shape(gate_rank, width));
         file_.tensor(name + "forget.weight", FileType::f32, Shape(gate_rank, width));
     }

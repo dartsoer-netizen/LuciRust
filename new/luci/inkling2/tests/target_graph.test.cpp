@@ -367,7 +367,7 @@ int main(int argc, char ** argv) {
             Step("prefill_t12", 12, 512, Extra::none),
             Step("prefill_t24", 24, 512, Extra::none)};
         const std::vector<Step> mixed{decode, start, later};
-        TargetGraphTest test(gpu ? Device::gpu : Device::cpu, arguments.folder(),
+        TargetGraphTest test(arguments.device(), arguments.folder(),
                              arguments.fixtures());
         // The recorded model is too narrow for the GPU kernels, only a CPU loads it.
         if (!gpu) {

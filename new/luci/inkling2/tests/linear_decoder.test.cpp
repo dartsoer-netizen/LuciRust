@@ -321,7 +321,7 @@ int main(int argc, char ** argv) {
         if (gpu && !Backend::gpu()) {
             return 77;
         }
-        LinearDecoderTest test(gpu ? Device::gpu : Device::cpu, arguments.folder());
+        LinearDecoderTest test(arguments.device(), arguments.folder());
         test.refuses();
         test.splits();
         test.feeds_positions();

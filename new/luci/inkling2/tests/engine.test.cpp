@@ -146,7 +146,7 @@ public:
     // Graphs go first, then the KV storage, the weights and the device.
     void destroys_in_order() {
         std::size_t kv = 0;
-        std::size_t start = 0;
+        std::ptrdiff_t start = 0;
         {
             auto engine = load(luci::fixtures::Variant::fused, "fused");
             if (!engine) {
@@ -154,7 +154,7 @@ public:
             }
             converse(*engine, 1);
             kv = engine->kv().memory();
-            start = MemoryLog::records().size();
+            start = std::ssize(MemoryLog::records());
         }
         const std::vector<MemoryRecord> gone(MemoryLog::records().begin() + start,
                                              MemoryLog::records().end());
@@ -174,7 +174,9 @@ public:
     void refuses_what_does_not_fit() {
         auto backend = opened();
         const auto path = written(luci::fixtures::Variant::fused, "too_large");
-        const CacheSettings huge(512, KvType::q8_0, Fit::off, std::int64_t{1} << 40);
+        // 2^40 fits the signed type.
+        constexpr auto tokens = static_cast<std::int64_t>(std::uint64_t{1} << 40U);
+        const CacheSettings huge(512, KvType::q8_0, Fit::off, tokens);
         check_.that(static_cast<bool>(backend));
         if (!backend) {
             return;

@@ -136,10 +136,12 @@ public:
 
 private:
     static float as_float(std::uint16_t half) {
-        const int exponent = (half >> 10) & 31;
-        const int mantissa = (half & 1023) + (exponent == 0 ? 0 : 1024);
+        const std::uint32_t bits = half;
+        // Five and ten bits: both fit an int.
+        const auto exponent = static_cast<int>((bits >> 10U) & 31U);
+        const int mantissa = static_cast<int>(bits & 1023U) + (exponent == 0 ? 0 : 1024);
         const float value = std::ldexp(static_cast<float>(mantissa), std::max(exponent, 1) - 25);
-        return (half & 0x8000) != 0 ? -value : value;
+        return (bits & 0x8000U) != 0 ? -value : value;
     }
 };
 

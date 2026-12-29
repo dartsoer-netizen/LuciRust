@@ -62,8 +62,13 @@ public:
                                                     Shape(32, 3), {*a, *b}, luci::Encoding::copy)};
         auto set = backend->load(*file, recipes);
         check_.that(static_cast<bool>(set));
-        if (set) {
-            computes_with(*backend, *set->find("joined"));
+        if (!set) {
+            return;
+        }
+        const auto joined = set->find("joined");
+        check_.that(joined.has_value());
+        if (joined) {
+            computes_with(*backend, *joined);
         }
     }
 

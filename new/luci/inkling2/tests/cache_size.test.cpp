@@ -15,7 +15,7 @@ using luci::inkling2::LoopSchedule;
 using luci::inkling2::Size;
 using luci::inkling2::Window;
 
-constexpr std::size_t reserve = std::size_t{9} << 29;  // 4.5 GiB
+constexpr std::size_t reserve = std::size_t{9} << 29U;  // 4.5 GiB
 // Two global states, Hk 2, D 32: a Q8_0 row of 32 values is 34 bytes, so one
 // token takes 2 states * 2 (K, V) * 2 heads * 34 = 272 bytes.
 constexpr std::size_t per_token = 272;
