@@ -1,4 +1,5 @@
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/inkling2_synthetic/model.h>
 
 #include <cstddef>
@@ -56,14 +57,15 @@ private:
 
 // The argument is a directory for the written files.
 int main(int argc, char ** argv) {
-    if (argc != 2) {
-        return 1;
-    }
-    ModelTest test(argv[1]);
-    test.writes(luci::fixtures::Variant::fused, "inkling2-fused.gguf", 13111744,
-                0x5e6bff67656ac41bULL);
-    test.writes(luci::fixtures::Variant::mixed, "inkling2-mixed.gguf", 13143232,
-                0x3f636ab43415e19cULL);
-    test.reports_an_unwritable_path();
-    return test.exit_code();
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused)
+        .run([](const Start & arguments) {
+        ModelTest test(arguments.folder());
+        test.writes(luci::fixtures::Variant::fused, "inkling2-fused.gguf", 13111744,
+                    0x5e6bff67656ac41bULL);
+        test.writes(luci::fixtures::Variant::mixed, "inkling2-mixed.gguf", 13143232,
+                    0x3f636ab43415e19cULL);
+        test.reports_an_unwritable_path();
+        return test.exit_code();
+    });
 }

@@ -1,6 +1,7 @@
 #include <luci/graph/tests/memory_log.h>
 #include <luci/inkling2/engine.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/inkling2_synthetic/model.h>
 
 #include <algorithm>
@@ -37,7 +38,7 @@ using luci::testing::MemoryEvent;
 using luci::testing::MemoryLog;
 using luci::testing::MemoryRecord;
 
-enum class Device { cpu, gpu };
+using Device = luci::DeviceKind;
 
 // Layer by layer the tiny model has no compute methods yet, so the graphs here
 // are small ones over its real KV storage.
@@ -361,25 +362,26 @@ private:
 
 // usage: luci_engine_test directory fixtures [gpu]
 int main(int argc, char ** argv) {
-    if (argc < 3) {
-        return 1;
-    }
-    const Device device =
-        argc > 3 && std::string_view(argv[3]) == "gpu" ? Device::gpu : Device::cpu;
-    if (device == Device::gpu && !Backend::gpu()) {
-        return 77;
-    }
-    EngineTest test(device, argv[1], argv[2]);
-    if (device == Device::gpu) {
-        test.refuses_heads_the_kernels_cannot_run();
-    } else {
-        // The recorded model, which only a CPU loads.
-        test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::fused, "fused");
-        test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::mixed, "mixed");
-    }
-    test.builds_one_graph_per_key();
-    test.runs_two_conversations();
-    test.destroys_in_order();
-    test.refuses_what_does_not_fit();
-    return test.exit_code();
+    using luci::testing::Start;
+    return Start(argc, argv,
+                 luci::testing::Takes::folder_and_fixtures, luci::testing::GpuWord::allowed)
+        .run([](const Start & arguments) {
+        const Device device = arguments.device();
+        if (device == Device::gpu && !Backend::gpu()) {
+            return 77;
+        }
+        EngineTest test(device, arguments.folder(), arguments.fixtures());
+        if (device == Device::gpu) {
+            test.refuses_heads_the_kernels_cannot_run();
+        } else {
+            // The recorded model, which only a CPU loads.
+            test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::fused, "fused");
+            test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::mixed, "mixed");
+        }
+        test.builds_one_graph_per_key();
+        test.runs_two_conversations();
+        test.destroys_in_order();
+        test.refuses_what_does_not_fit();
+        return test.exit_code();
+    });
 }

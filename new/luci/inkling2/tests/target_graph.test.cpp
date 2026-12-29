@@ -1,6 +1,7 @@
 #include <luci/inkling2/engine.h>
 #include <luci/inkling2/step_values.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/inkling2_graphs/scenario.h>
 #include <tests/inkling2_synthetic/model.h>
 
@@ -32,7 +33,7 @@ using luci::inkling2::TapPoints;
 using luci::inkling2::TargetKey;
 using luci::fixtures::Variant;
 
-enum class Device { cpu, gpu };
+using Device = luci::DeviceKind;
 
 // The visits of the schedule whose inputs are taps (spec section 6.1).
 constexpr std::size_t first_tap = 5;
@@ -346,46 +347,49 @@ private:
 
 // Arguments: a directory for the model, the fixtures and, for the GPU, "gpu".
 int main(int argc, char ** argv) {
-    if (argc < 3) {
-        return 2;
-    }
-    const bool gpu = argc > 3 && std::string_view(argv[3]) == "gpu";
-    if (gpu && !Backend::gpu()) {
-        return 77;
-    }
-    const Step decode("decode_t1", 1, 512, Extra::none);
-    const Step start("prefill_t512_pos0", 512, 0, Extra::none);
-    const Step later("prefill_t512_pos11", 512, 11, Extra::none);
-    const std::vector<Step> fused{
-        decode,
-        Step("decode_t1_top_cands", 1, 512, Extra::top_candidates),
-        start,
-        later,
-        Step("prefill_t4", 4, 512, Extra::none),
-        Step("prefill_t12", 12, 512, Extra::none),
-        Step("prefill_t24", 24, 512, Extra::none)};
-    const std::vector<Step> mixed{decode, start, later};
-    TargetGraphTest test(gpu ? Device::gpu : Device::cpu, argv[1], argv[2]);
-    // The recorded model is too narrow for the GPU kernels, only a CPU loads it.
-    if (!gpu) {
-        test.matches(Variant::fused, fused);
-        test.matches(Variant::mixed, mixed);
-        test.builds_the_longest_schedule();
-        test.builds_a_core_without_blocks();
-    }
-    test.builds_once();
-    if (gpu) {
-        // Steps that compute write and read the cache from position 0. The
-        // decode comes first, on the cache of zeros that its hash is of.
-        const std::vector<Step> computed{
+    using luci::testing::Start;
+    return Start(argc, argv,
+                 luci::testing::Takes::folder_and_fixtures, luci::testing::GpuWord::allowed)
+        .run([](const Start & arguments) {
+        const bool gpu = arguments.device() == luci::DeviceKind::gpu;
+        if (gpu && !Backend::gpu()) {
+            return 77;
+        }
+        const Step decode("decode_t1", 1, 512, Extra::none);
+        const Step start("prefill_t512_pos0", 512, 0, Extra::none);
+        const Step later("prefill_t512_pos11", 512, 11, Extra::none);
+        const std::vector<Step> fused{
             decode,
             Step("decode_t1_top_cands", 1, 512, Extra::top_candidates),
             start,
-            Step("prefill_t4", 4, 0, Extra::none),
-            Step("prefill_t12", 12, 0, Extra::none),
-            Step("prefill_t24", 24, 0, Extra::none)};
-        test.computes(Variant::fused, computed);
-        test.computes(Variant::mixed, {decode, start});
-    }
-    return test.exit_code();
+            later,
+            Step("prefill_t4", 4, 512, Extra::none),
+            Step("prefill_t12", 12, 512, Extra::none),
+            Step("prefill_t24", 24, 512, Extra::none)};
+        const std::vector<Step> mixed{decode, start, later};
+        TargetGraphTest test(gpu ? Device::gpu : Device::cpu, arguments.folder(),
+                             arguments.fixtures());
+        // The recorded model is too narrow for the GPU kernels, only a CPU loads it.
+        if (!gpu) {
+            test.matches(Variant::fused, fused);
+            test.matches(Variant::mixed, mixed);
+            test.builds_the_longest_schedule();
+            test.builds_a_core_without_blocks();
+        }
+        test.builds_once();
+        if (gpu) {
+            // Steps that compute write and read the cache from position 0. The
+            // decode comes first, on the cache of zeros that its hash is of.
+            const std::vector<Step> computed{
+                decode,
+                Step("decode_t1_top_cands", 1, 512, Extra::top_candidates),
+                start,
+                Step("prefill_t4", 4, 0, Extra::none),
+                Step("prefill_t12", 12, 0, Extra::none),
+                Step("prefill_t24", 24, 0, Extra::none)};
+            test.computes(Variant::fused, computed);
+            test.computes(Variant::mixed, {decode, start});
+        }
+        return test.exit_code();
+    });
 }

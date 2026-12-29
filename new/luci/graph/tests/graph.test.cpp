@@ -1,6 +1,7 @@
 #include <luci/graph/backend.h>
 #include <luci/graph/graph.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 
 #include <array>
 #include <utility>
@@ -46,12 +47,16 @@ private:
 
 }  // namespace
 
-int main() {
-    auto backend = luci::Backend::cpu();
-    if (!backend) {
-        return 1;
-    }
-    GraphTest test;
-    test.computes_product_sum_and_reshape(*backend);
-    return test.exit_code();
+int main(int argc, char ** argv) {
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
+        .run([](const Start &) {
+        auto backend = luci::Backend::cpu();
+        if (!backend) {
+            return 1;
+        }
+        GraphTest test;
+        test.computes_product_sum_and_reshape(*backend);
+        return test.exit_code();
+    });
 }

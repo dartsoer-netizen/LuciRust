@@ -1,4 +1,5 @@
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/inkling2_graphs/scenario.h>
 
 #include <string>
@@ -77,11 +78,15 @@ private:
 
 }  // namespace
 
-int main() {
-    ScenarioTest test;
-    test.splits_by_graph();
-    test.names_the_first_differing_line();
-    test.reports_missing_lines_and_counts();
-    test.compares_uploads();
-    return test.exit_code();
+int main(int argc, char ** argv) {
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
+        .run([](const Start &) {
+        ScenarioTest test;
+        test.splits_by_graph();
+        test.names_the_first_differing_line();
+        test.reports_missing_lines_and_counts();
+        test.compares_uploads();
+        return test.exit_code();
+    });
 }

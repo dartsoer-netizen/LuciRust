@@ -1,5 +1,6 @@
 #include <luci/inkling2/cache_size.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 
 #include <vector>
 
@@ -84,12 +85,16 @@ private:
 
 }  // namespace
 
-int main() {
-    CacheSizeTest test;
-    test.keeps_the_configured_value();
-    test.takes_the_context_length();
-    test.fits_the_memory();
-    test.has_floors_and_rounds();
-    test.sizes_the_sliding_ring();
-    return test.exit_code();
+int main(int argc, char ** argv) {
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
+        .run([](const Start &) {
+        CacheSizeTest test;
+        test.keeps_the_configured_value();
+        test.takes_the_context_length();
+        test.fits_the_memory();
+        test.has_floors_and_rounds();
+        test.sizes_the_sliding_ring();
+        return test.exit_code();
+    });
 }

@@ -1,5 +1,6 @@
 #include <luci/graph/result.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 
 #include <memory>
 #include <string>
@@ -52,11 +53,15 @@ private:
 
 }  // namespace
 
-int main() {
-    ResultTest test;
-    test.holds_a_value();
-    test.holds_an_error();
-    test.reports_success_alone();
-    test.moves_a_value_that_cannot_be_copied();
-    return test.exit_code();
+int main(int argc, char ** argv) {
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
+        .run([](const Start &) {
+        ResultTest test;
+        test.holds_a_value();
+        test.holds_an_error();
+        test.reports_success_alone();
+        test.moves_a_value_that_cannot_be_copied();
+        return test.exit_code();
+    });
 }

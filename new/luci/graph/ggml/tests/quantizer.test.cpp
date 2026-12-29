@@ -1,5 +1,6 @@
 #include <luci/graph/ggml/quantizer.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 
 #include <vector>
 
@@ -35,10 +36,14 @@ private:
 
 }  // namespace
 
-int main() {
-    QuantizerTest test;
-    test.quantizes_whole_rows();
-    test.refuses_part_of_a_row();
-    test.refuses_a_row_length_that_is_no_multiple_of_32();
-    return test.exit_code();
+int main(int argc, char ** argv) {
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
+        .run([](const Start &) {
+        QuantizerTest test;
+        test.quantizes_whole_rows();
+        test.refuses_part_of_a_row();
+        test.refuses_a_row_length_that_is_no_multiple_of_32();
+        return test.exit_code();
+    });
 }

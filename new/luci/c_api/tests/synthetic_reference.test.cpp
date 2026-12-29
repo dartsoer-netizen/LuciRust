@@ -4,6 +4,7 @@
 #include <luci/graph/backend.h>
 #include <luci/inkling2/engine.h>
 #include <luci/inkling2/linear_decoder.h>
+#include <luci/testing/start.h>
 #include <tests/inkling2_synthetic/model.h>
 
 #include <cstddef>
@@ -102,17 +103,18 @@ private:
 
 // Arguments: the directory and, for the GPU, "gpu".
 int main(int argc, char ** argv) {
-    if (argc < 2) {
-        return 2;
-    }
-    const Reference reference(argv[1]);
-    Result<void> done = reference.model();
-    if (done && argc > 2 && std::string_view(argv[2]) == "gpu") {
-        done = reference.tokens();
-    }
-    if (!done) {
-        std::cerr << done.error().message() << '\n';
-        return 1;
-    }
-    return 0;
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::allowed)
+        .run([](const Start & arguments) {
+        const Reference reference(arguments.folder());
+        Result<void> done = reference.model();
+        if (done && arguments.device() == luci::DeviceKind::gpu) {
+            done = reference.tokens();
+        }
+        if (!done) {
+            std::cerr << done.error().message() << '\n';
+            return 1;
+        }
+        return 0;
+    });
 }

@@ -7,6 +7,7 @@
 #include <luci/graph/graph.h>
 #include <luci/graph/recorder.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/inkling2_graphs/scenario.h>
 
 #include <array>
@@ -179,21 +180,22 @@ private:
 
 // The argument is the fixture directory.
 int main(int argc, char ** argv) {
-    if (argc != 2) {
-        return 1;
-    }
-    auto fixture = luci::fixtures::Scenario::read(argv[1], "fused/decode_t1");
-    if (!fixture) {
-        std::fprintf(stderr, "%s\n", fixture.error().message().c_str());
-        return 1;
-    }
-    auto backend = luci::Backend::cpu();
-    if (!backend) {
-        std::fputs(backend.error().message().c_str(), stderr);
-        return 1;
-    }
-    RecordedFormTest test(*backend, *fixture);
-    test.equals_the_fixture_except_the_stand_ins();
-    test.rejects_a_changed_graph();
-    return test.exit_code();
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused)
+        .run([](const Start & arguments) {
+        auto fixture = luci::fixtures::Scenario::read(arguments.folder(), "fused/decode_t1");
+        if (!fixture) {
+            std::fprintf(stderr, "%s\n", fixture.error().message().c_str());
+            return 1;
+        }
+        auto backend = luci::Backend::cpu();
+        if (!backend) {
+            std::fputs(backend.error().message().c_str(), stderr);
+            return 1;
+        }
+        RecordedFormTest test(*backend, *fixture);
+        test.equals_the_fixture_except_the_stand_ins();
+        test.rejects_a_changed_graph();
+        return test.exit_code();
+    });
 }

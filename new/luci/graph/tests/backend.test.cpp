@@ -1,5 +1,6 @@
 #include <luci/graph/backend.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 
 #include <array>
 #include <cstdint>
@@ -141,21 +142,25 @@ private:
 
 }  // namespace
 
-int main() {
-    auto backend = luci::Backend::cpu();
-    if (!backend) {
-        return 1;
-    }
-    BackendTest test(*backend);
-    test.refuses_a_graph_without_nodes();
-    test.refuses_an_input_that_is_not_in_the_graph();
-    test.refuses_an_expanded_result_that_was_not_declared();
-    test.refuses_a_result_that_was_not_expanded();
-    test.refuses_a_missing_feed();
-    test.refuses_two_feeds_of_one_input();
-    test.refuses_the_wrong_number_of_values();
-    test.refuses_values_of_the_wrong_type();
-    test.refuses_a_feed_of_another_graph();
-    test.refuses_to_read_the_wrong_type_or_a_view_with_gaps();
-    return test.exit_code();
+int main(int argc, char ** argv) {
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
+        .run([](const Start &) {
+        auto backend = luci::Backend::cpu();
+        if (!backend) {
+            return 1;
+        }
+        BackendTest test(*backend);
+        test.refuses_a_graph_without_nodes();
+        test.refuses_an_input_that_is_not_in_the_graph();
+        test.refuses_an_expanded_result_that_was_not_declared();
+        test.refuses_a_result_that_was_not_expanded();
+        test.refuses_a_missing_feed();
+        test.refuses_two_feeds_of_one_input();
+        test.refuses_the_wrong_number_of_values();
+        test.refuses_values_of_the_wrong_type();
+        test.refuses_a_feed_of_another_graph();
+        test.refuses_to_read_the_wrong_type_or_a_view_with_gaps();
+        return test.exit_code();
+    });
 }

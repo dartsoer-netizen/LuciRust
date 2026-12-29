@@ -1,5 +1,6 @@
 #include <luci/inkling2/model.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/inkling2_synthetic/model.h>
 
 #include <algorithm>
@@ -328,17 +329,22 @@ private:
 
 // The arguments are a directory for written files and the fixture directory.
 int main(int argc, char ** argv) {
-    auto backend = luci::Backend::cpu();
-    if (argc != 3 || !backend) {
-        return 1;
-    }
-    ModelTest test(*backend, argv[1], argv[2]);
-    test.loads_the_weights_of_the_fixture(Variant::fused, "fused");
-    test.loads_the_weights_of_the_fixture(Variant::mixed, "mixed");
-    test.derives_the_values(Variant::fused);
-    test.derives_the_values(Variant::mixed);
-    test.loads_a_model_without_a_loop();
-    test.refuses_wrong_files();
-    test.refuses_broken_files();
-    return test.exit_code();
+    using luci::testing::Start;
+    return Start(argc, argv,
+                 luci::testing::Takes::folder_and_fixtures, luci::testing::GpuWord::refused)
+        .run([](const Start & arguments) {
+        auto backend = luci::Backend::cpu();
+        if (!backend) {
+            return 1;
+        }
+        ModelTest test(*backend, arguments.folder(), arguments.fixtures());
+        test.loads_the_weights_of_the_fixture(Variant::fused, "fused");
+        test.loads_the_weights_of_the_fixture(Variant::mixed, "mixed");
+        test.derives_the_values(Variant::fused);
+        test.derives_the_values(Variant::mixed);
+        test.loads_a_model_without_a_loop();
+        test.refuses_wrong_files();
+        test.refuses_broken_files();
+        return test.exit_code();
+    });
 }

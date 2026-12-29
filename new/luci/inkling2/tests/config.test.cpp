@@ -2,6 +2,7 @@
 #include <luci/inkling2/config.h>
 #include <luci/inkling2/kernel_limits.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/inkling2_synthetic/model.h>
 
 #include <cstdio>
@@ -179,14 +180,15 @@ private:
 
 // The argument is a directory for the written file.
 int main(int argc, char ** argv) {
-    if (argc != 2) {
-        return 1;
-    }
-    ConfigTest test(argv[1]);
-    test.reads_every_key();
-    test.refuses_missing_keys();
-    test.takes_neighbouring_keys();
-    test.refuses_what_the_kernels_cannot_run();
-    test.refuses_heads_the_gpu_cannot_run();
-    return test.exit_code();
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused)
+        .run([](const Start & arguments) {
+        ConfigTest test(arguments.folder());
+        test.reads_every_key();
+        test.refuses_missing_keys();
+        test.takes_neighbouring_keys();
+        test.refuses_what_the_kernels_cannot_run();
+        test.refuses_heads_the_gpu_cannot_run();
+        return test.exit_code();
+    });
 }

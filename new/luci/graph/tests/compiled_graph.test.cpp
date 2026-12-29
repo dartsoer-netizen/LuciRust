@@ -2,6 +2,7 @@
 #include <luci/graph/custom_node.h>
 #include <luci/graph/recorder.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 
 #include <array>
 #include <cstdint>
@@ -367,24 +368,28 @@ private:
 }  // namespace
 
 int main(int argc, char ** argv) {
-    const bool on_gpu = argc > 1 && std::string_view(argv[1]) == "gpu";
-    auto backend = on_gpu ? luci::Backend::gpu() : luci::Backend::cpu();
-    if (!backend) {
-        std::fprintf(stderr, "%s\n", backend.error().message().c_str());
-        return on_gpu ? 77 : 1;  // 77: skipped
-    }
-    CompiledGraphTest test(*backend);
-    test.computes_again_in_the_same_memory();
-    test.shares_a_persistent_tensor();
-    test.looks_up_rows_by_integer_inputs();
-    test.does_not_grow_with_the_length_of_a_chain();
-    test.keeps_inputs_and_results_until_they_are_read();
-    test.computes_graphs_without_own_memory();
-    test.records_what_runs();
-    test.sums_rows_by_their_weights();
-    test.borrows_a_result_of_another_graph();
-    if (!on_gpu) {
-        test.refuses_to_compute_a_custom_node();
-    }
-    return test.exit_code();
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::allowed)
+        .run([](const Start & arguments) {
+        const bool on_gpu = arguments.device() == luci::DeviceKind::gpu;
+        auto backend = on_gpu ? luci::Backend::gpu() : luci::Backend::cpu();
+        if (!backend) {
+            std::fprintf(stderr, "%s\n", backend.error().message().c_str());
+            return on_gpu ? 77 : 1;  // 77: skipped
+        }
+        CompiledGraphTest test(*backend);
+        test.computes_again_in_the_same_memory();
+        test.shares_a_persistent_tensor();
+        test.looks_up_rows_by_integer_inputs();
+        test.does_not_grow_with_the_length_of_a_chain();
+        test.keeps_inputs_and_results_until_they_are_read();
+        test.computes_graphs_without_own_memory();
+        test.records_what_runs();
+        test.sums_rows_by_their_weights();
+        test.borrows_a_result_of_another_graph();
+        if (!on_gpu) {
+            test.refuses_to_compute_a_custom_node();
+        }
+        return test.exit_code();
+    });
 }

@@ -1,5 +1,6 @@
 #include <luci/inkling2/loop_schedule.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 
 #include <set>
 #include <string>
@@ -56,10 +57,14 @@ private:
 
 }  // namespace
 
-int main() {
-    LoopScheduleTest test;
-    test.runs_the_core_three_times();
-    test.makes_one_pass_without_a_loop();
-    test.refuses_a_wrong_loop();
-    return test.exit_code();
+int main(int argc, char ** argv) {
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
+        .run([](const Start &) {
+        LoopScheduleTest test;
+        test.runs_the_core_three_times();
+        test.makes_one_pass_without_a_loop();
+        test.refuses_a_wrong_loop();
+        return test.exit_code();
+    });
 }

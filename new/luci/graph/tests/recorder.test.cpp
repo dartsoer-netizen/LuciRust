@@ -1,6 +1,7 @@
 #include <luci/graph/graph.h>
 #include <luci/graph/recorder.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 
 #include <array>
 #include <cstdint>
@@ -62,9 +63,13 @@ private:
 
 }  // namespace
 
-int main() {
-    RecorderTest test;
-    test.writes_leafs_and_nodes();
-    test.numbers_graphs_and_uploads_across_calls();
-    return test.exit_code();
+int main(int argc, char ** argv) {
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
+        .run([](const Start &) {
+        RecorderTest test;
+        test.writes_leafs_and_nodes();
+        test.numbers_graphs_and_uploads_across_calls();
+        return test.exit_code();
+    });
 }

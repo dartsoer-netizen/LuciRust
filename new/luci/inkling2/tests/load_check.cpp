@@ -2,6 +2,7 @@
 // compares the weights that are stored as in the file with it, and destroys it.
 
 #include <luci/inkling2/engine.h>
+#include <luci/testing/start.h>
 
 #include <algorithm>
 #include <chrono>
@@ -81,46 +82,47 @@ public:
 
 // Loads the engine as a server would, reports it and destroys it.
 int main(int argc, char ** argv) {
-    if (argc != 2) {
-        std::fprintf(stderr, "usage: luci_load_check model.gguf\n");
-        return 1;
-    }
-    std::printf("free device memory before: %s\n", DeviceMemory::free().c_str());
-    int result = 1;
-    {
-        auto backend = luci::Backend::gpu();
-        if (!backend) {
-            std::fprintf(stderr, "%s\n", backend.error().message().c_str());
-            return 1;
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::model_file, luci::testing::GpuWord::refused)
+        .run([](const Start & arguments) {
+        std::printf("free device memory before: %s\n", DeviceMemory::free().c_str());
+        int result = 1;
+        {
+            auto backend = luci::Backend::gpu();
+            if (!backend) {
+                std::fprintf(stderr, "%s\n", backend.error().message().c_str());
+                return 1;
+            }
+            using namespace luci::inkling2;
+            const CacheSettings settings(512, KvType::q8_0, Fit::to_memory);
+            std::printf("before loading: %s\n", HostMemory::peak().c_str());
+            const auto start = std::chrono::steady_clock::now();
+            auto engine = Engine::load(std::move(*backend), arguments.model_file(), settings);
+            const std::chrono::duration<double> seconds = std::chrono::steady_clock::now() - start;
+            if (!engine) {
+                std::fprintf(stderr, "%s\n", engine.error().message().c_str());
+                return 1;
+            }
+            const Inkling2Model & model = engine->model();
+            std::printf("loaded %zu tensors in %.1f s, device memory of the weights %.3f GiB\n",
+                        model.tensors().size(), seconds.count(), DeviceMemory::gib(model.memory()));
+            std::printf("max_ctx %lld, %zu states, device memory of the KV %.3f GiB\n",
+                        static_cast<long long>(engine->kv().size().max_ctx()),
+                        engine->kv().states(),
+                        DeviceMemory::gib(engine->kv().memory()));
+            std::printf("free device memory loaded: %s\n", DeviceMemory::free().c_str());
+            std::printf("after loading: %s\n", HostMemory::peak().c_str());
+            auto file = luci::WeightFile::open(arguments.model_file());
+            if (!file) {
+                return 1;
+            }
+            LoadCheck check(*file);
+            for (const luci::StoredTensor & tensor : model.tensors()) {
+                check.compare(tensor);
+            }
+            result = check.report();
         }
-        using namespace luci::inkling2;
-        const CacheSettings settings(512, KvType::q8_0, Fit::to_memory);
-        std::printf("before loading: %s\n", HostMemory::peak().c_str());
-        const auto start = std::chrono::steady_clock::now();
-        auto engine = Engine::load(std::move(*backend), argv[1], settings);
-        const std::chrono::duration<double> seconds = std::chrono::steady_clock::now() - start;
-        if (!engine) {
-            std::fprintf(stderr, "%s\n", engine.error().message().c_str());
-            return 1;
-        }
-        const Inkling2Model & model = engine->model();
-        std::printf("loaded %zu tensors in %.1f s, device memory of the weights %.3f GiB\n",
-                    model.tensors().size(), seconds.count(), DeviceMemory::gib(model.memory()));
-        std::printf("max_ctx %lld, %zu states, device memory of the KV %.3f GiB\n",
-                    static_cast<long long>(engine->kv().size().max_ctx()), engine->kv().states(),
-                    DeviceMemory::gib(engine->kv().memory()));
-        std::printf("free device memory loaded: %s\n", DeviceMemory::free().c_str());
-        std::printf("after loading: %s\n", HostMemory::peak().c_str());
-        auto file = luci::WeightFile::open(argv[1]);
-        if (!file) {
-            return 1;
-        }
-        LoadCheck check(*file);
-        for (const luci::StoredTensor & tensor : model.tensors()) {
-            check.compare(tensor);
-        }
-        result = check.report();
-    }
-    std::printf("free device memory after: %s\n", DeviceMemory::free().c_str());
-    return result;
+        std::printf("free device memory after: %s\n", DeviceMemory::free().c_str());
+        return result;
+    });
 }

@@ -2,6 +2,7 @@
 #include <luci/inkling2/linear_decoder.h>
 #include <luci/inkling2/step_values.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/inkling2_synthetic/model.h>
 
 #include <algorithm>
@@ -31,7 +32,7 @@ using luci::inkling2::StepValues;
 using luci::inkling2::StreamTokens;
 using luci::inkling2::TargetKey;
 
-enum class Device { cpu, gpu };
+using Device = luci::DeviceKind;
 
 // The vocabulary of the synthetic model.
 constexpr std::int32_t vocabulary = 1024;
@@ -313,22 +314,23 @@ private:
 
 // Arguments: a directory for the model and, for the GPU, "gpu".
 int main(int argc, char ** argv) {
-    if (argc < 2) {
-        return 2;
-    }
-    const bool gpu = argc > 2 && std::string_view(argv[2]) == "gpu";
-    if (gpu && !Backend::gpu()) {
-        return 77;
-    }
-    LinearDecoderTest test(gpu ? Device::gpu : Device::cpu, argv[1]);
-    test.refuses();
-    test.splits();
-    test.feeds_positions();
-    if (gpu) {
-        test.converses_twice();
-        test.continues();
-        test.isolates();
-        test.wraps_the_ring();
-    }
-    return test.exit_code();
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::allowed)
+        .run([](const Start & arguments) {
+        const bool gpu = arguments.device() == luci::DeviceKind::gpu;
+        if (gpu && !Backend::gpu()) {
+            return 77;
+        }
+        LinearDecoderTest test(gpu ? Device::gpu : Device::cpu, arguments.folder());
+        test.refuses();
+        test.splits();
+        test.feeds_positions();
+        if (gpu) {
+            test.converses_twice();
+            test.continues();
+            test.isolates();
+            test.wraps_the_ring();
+        }
+        return test.exit_code();
+    });
 }

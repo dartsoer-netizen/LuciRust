@@ -1,6 +1,7 @@
 #include <luci/graph/backend.h>
 #include <luci/graph/weight_file.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/gguf_writer/file_writer.h>
 
 #include <array>
@@ -144,15 +145,16 @@ private:
 
 // The argument is a directory for the written file.
 int main(int argc, char ** argv) {
-    if (argc != 2) {
-        return 1;
-    }
-    WeightFileTest test(argv[1]);
-    test.reads_typed_metadata();
-    test.loads_a_set_that_graphs_use();
-    test.refuses_a_recipe_that_is_not_filled();
-    test.refuses_sources_that_are_left_over();
-    test.refuses_to_quantize_a_source_that_is_not_f32();
-    test.refuses_a_truncated_file();
-    return test.exit_code();
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused)
+        .run([](const Start & arguments) {
+        WeightFileTest test(arguments.folder());
+        test.reads_typed_metadata();
+        test.loads_a_set_that_graphs_use();
+        test.refuses_a_recipe_that_is_not_filled();
+        test.refuses_sources_that_are_left_over();
+        test.refuses_to_quantize_a_source_that_is_not_f32();
+        test.refuses_a_truncated_file();
+        return test.exit_code();
+    });
 }

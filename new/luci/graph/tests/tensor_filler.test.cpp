@@ -2,14 +2,12 @@
 #include <luci/graph/backend.h>
 #include <luci/graph/weight_file.h>
 #include <luci/testing/check.h>
+#include <luci/testing/start.h>
 #include <tests/gguf_writer/file_writer.h>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <span>
-#include <string_view>
 
 namespace {
 
@@ -65,12 +63,12 @@ private:
 
 // The argument is a directory for the written file.
 int main(int argc, char ** argv) {
-    if (argc != 2) {
-        return 1;
-    }
-    const std::span<char *> arguments(argv, static_cast<std::size_t>(argc));
-    TensorFillerTest test(arguments[1]);
-    test.refuses_a_q8_0_target_smaller_than_a_source_row();
-    test.refuses_a_q8_0_target_with_another_row_length();
-    return test.exit_code();
+    using luci::testing::Start;
+    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused)
+        .run([](const Start & arguments) {
+        TensorFillerTest test(arguments.folder());
+        test.refuses_a_q8_0_target_smaller_than_a_source_row();
+        test.refuses_a_q8_0_target_with_another_row_length();
+        return test.exit_code();
+    });
 }
