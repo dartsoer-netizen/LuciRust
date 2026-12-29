@@ -1,4 +1,5 @@
 #include <luci/inkling2/engine.h>
+#include <luci/inkling2/step_values.h>
 #include <luci/testing/check.h>
 #include <tests/inkling2_graphs/scenario.h>
 #include <tests/inkling2_synthetic/model.h>
@@ -23,6 +24,7 @@ using luci::inkling2::Engine;
 using luci::inkling2::Fit;
 using luci::inkling2::KvType;
 using luci::inkling2::NoTaps;
+using luci::inkling2::StepValues;
 using luci::inkling2::Outputs;
 using luci::inkling2::StepGraph;
 using luci::inkling2::StreamTokens;
@@ -72,18 +74,7 @@ public:
         }
         return ids;
     }
-    std::vector<std::int32_t> positions() const {
-        std::vector<std::int32_t> positions;
-        for (std::int32_t i = 0; i < tokens_; ++i) {
-            positions.push_back(position_ + i);
-        }
-        return positions;
-    }
-    // [position, KV length, 0, KV length].
-    std::vector<std::int32_t> meta() const {
-        const auto length = position_ + static_cast<std::int32_t>(tokens_);
-        return {position_, length, 0, length};
-    }
+    std::int32_t position() const { return position_; }
     TargetKey key() const {
         return TargetKey(StreamTokens(tokens_), Outputs::last_token, TapPoints(first_tap, second_tap, third_tap));
     }
@@ -93,22 +84,6 @@ private:
     std::int64_t tokens_;
     std::int32_t position_;
     Extra extra_;
-};
-
-// The inputs of a step.
-class Inputs {
-public:
-    explicit Inputs(const Step & step)
-        : ids_(step.ids()), positions_(step.positions()), meta_(step.meta()) {}
-    std::array<luci::Feed, 3> feeds(const StepGraph & graph) const {
-        return {luci::Feed(graph.input(0), ids_), luci::Feed(graph.input(1), positions_),
-                luci::Feed(graph.input(2), meta_)};
-    }
-
-private:
-    std::vector<std::int32_t> ids_;
-    std::vector<std::int32_t> positions_;
-    std::vector<std::int32_t> meta_;
 };
 
 // The target graphs of the decode and prefill scenarios.
@@ -247,7 +222,7 @@ private:
             return;
         }
         std::cout << "compares " << name << '\n';
-        const Inputs inputs(step);
+        const StepValues inputs(step.ids(), step.position());
         const auto feeds = inputs.feeds(graph->get());
         luci::Recorder recorder;
         const auto recording = graph->get().record(feeds, recorder);
@@ -288,7 +263,7 @@ private:
     // finite results. HIP captures a graph on its second run. The hash is to
     // compare runs of the test.
     void stays(Engine & engine, StepGraph & graph, Variant variant, const Step & step) {
-        const Inputs inputs(step);
+        const StepValues inputs(step.ids(), step.position());
         const auto feeds = inputs.feeds(graph);
         std::uint64_t first = 0;
         for (int run = 0; run < 3; ++run) {

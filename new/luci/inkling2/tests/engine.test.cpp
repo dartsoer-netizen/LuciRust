@@ -28,6 +28,9 @@ using luci::inkling2::KvStorage;
 using luci::inkling2::KvType;
 using luci::inkling2::Outputs;
 using luci::inkling2::StepGraph;
+using luci::inkling2::StepInput;
+using luci::inkling2::StepResult;
+using luci::inkling2::StepResultTensors;
 using luci::inkling2::StreamTokens;
 using luci::inkling2::TargetKey;
 using luci::testing::MemoryEvent;
@@ -45,12 +48,10 @@ public:
     static Result<StepGraph> writing(Backend & backend, const KvStorage & kv) {
         luci::Graph graph(256);
         const Tensor in = graph.input(kv.state(0).conv_state().shape());
-        std::vector<Tensor> written;
-        for (std::size_t index = 0; index < kv.states(); ++index) {
-            written.push_back(in.copy_to(graph.use(kv.state(index).conv_state())));
-            graph.result(written.back());
+                for (std::size_t index = 0; index < kv.states(); ++index) {
+            graph.result(in.copy_to(graph.use(kv.state(index).conv_state())));
         }
-        return compiled(backend, std::move(graph), {in}, std::move(written));
+        return compiled(backend, std::move(graph), in, {});
     }
 
     static Result<StepGraph> reading(Backend & backend, const KvStorage & kv) {
@@ -59,17 +60,17 @@ public:
         const Tensor in = graph.input(state.shape());
         const Tensor sum = graph.use(state).tensor().add(in);
         graph.result(sum);
-        return compiled(backend, std::move(graph), {in}, {sum});
+        return compiled(backend, std::move(graph), in, {{StepResult::logits, sum}});
     }
 
 private:
     static Result<StepGraph> compiled(Backend & backend, luci::Graph graph,
-                                      std::vector<Tensor> inputs, std::vector<Tensor> results) {
+                                      const Tensor & in, StepResultTensors results) {
         auto made = backend.compile(std::move(graph));
         if (!made) {
             return made.error();
         }
-        return StepGraph(std::move(*made), std::move(inputs), std::move(results));
+        return StepGraph(std::move(*made), {{StepInput::ids, in}}, std::move(results));
     }
 };
 
@@ -327,7 +328,7 @@ private:
         const std::vector<float> ones(count, 1);
         const std::vector<float> values(count, value);
         check_.that(holds(reader->get(), ones, 1));
-        const std::array feeds{luci::Feed(writer->get().input(0), values)};
+        const std::array feeds{luci::Feed(writer->get().input(StepInput::ids), values)};
         check_.that(static_cast<bool>(writer->get().compute(feeds)));
         // Twice: HIP captures a graph on its second run.
         check_.that(holds(reader->get(), ones, value + 1));
@@ -335,7 +336,7 @@ private:
     }
 
     static bool holds(StepGraph & reader, const std::vector<float> & ones, float expected) {
-        const std::array feeds{luci::Feed(reader.input(0), ones)};
+        const std::array feeds{luci::Feed(reader.input(StepInput::ids), ones)};
         const auto values = reader.compute(feeds);
         return values && std::get<std::vector<float>>(values->front()) ==
                              std::vector<float>(ones.size(), expected);

@@ -50,10 +50,23 @@ if(LUCI_BACKEND STREQUAL "hip")
         ENVIRONMENT "GGML_CUDA_DISABLE_GRAPHS=1")
 endif()
 
+add_executable(luci_linear_decoder_test linear_decoder.test.cpp)
+target_link_libraries(luci_linear_decoder_test PRIVATE luci_inkling2 luci_synthetic)
+set(linear_decoder_test luci_linear_decoder_test "${CMAKE_CURRENT_BINARY_DIR}")
+add_test(NAME inkling2_linear_decoder COMMAND ${linear_decoder_test})
+if(LUCI_BACKEND STREQUAL "hip")
+    foreach(name IN ITEMS inkling2_linear_decoder_gpu inkling2_linear_decoder_gpu_no_graphs)
+        add_test(NAME ${name} COMMAND ${linear_decoder_test} gpu)
+        set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 RESOURCE_LOCK gpu)
+    endforeach()
+    set_tests_properties(inkling2_linear_decoder_gpu_no_graphs PROPERTIES
+        ENVIRONMENT "GGML_CUDA_DISABLE_GRAPHS=1")
+endif()
+
 # By hand only: takes the path of a real file and loads it on the GPU.
 add_executable(luci_load_check load_check.cpp)
 target_link_libraries(luci_load_check PRIVATE luci_inkling2)
 
-foreach(name IN ITEMS loop_schedule_test model_test config_test kernel_numbers_test cache_size_test engine_test load_check target_graph_test)
+foreach(name IN ITEMS loop_schedule_test model_test config_test kernel_numbers_test cache_size_test engine_test load_check target_graph_test linear_decoder_test)
     target_compile_options(luci_${name} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()

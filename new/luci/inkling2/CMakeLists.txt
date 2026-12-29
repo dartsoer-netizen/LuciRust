@@ -15,11 +15,13 @@ add_library(luci_inkling2 STATIC
     kernel_limits.cpp
     kv_storage.cpp
     layer.cpp
+    linear_decoder.cpp
     loaded_model.cpp
     loader.cpp
     loop_controllers.cpp
     loop_schedule.cpp
     model.cpp
+    prefill.cpp
     recipes.cpp
     target_graph.cpp
     target_step.cpp

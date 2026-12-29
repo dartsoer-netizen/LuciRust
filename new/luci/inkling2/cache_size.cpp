@@ -26,7 +26,8 @@ CacheSize::CacheSize(const Config & config, const LoopSchedule & schedule,
     : type_(settings.type() == KvType::f16 ? ElementType::f16 : ElementType::q8_0),
       sliding_(config.size(Size::sliding_window) +
                std::max(settings.max_chunk(), least_chunk) + verification_tokens),
-      max_ctx_(wanted(config, settings)) {
+      max_ctx_(wanted(config, settings)),
+      max_chunk_(settings.max_chunk()) {
     if (settings.fit() == Fit::to_memory) {
         max_ctx_ = fitted(max_ctx_, global_bytes(config, schedule), free_memory);
     }

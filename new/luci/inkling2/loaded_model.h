@@ -8,6 +8,7 @@
 #include <luci/inkling2/workspace.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <utility>
@@ -43,9 +44,16 @@ public:
             return TargetGraph(model_, kv, key).build(on);
         });
     }
+    // The same graph, built anew and not kept: the caller owns it, and this
+    // and `backend` must outlive it.
+    Result<StepGraph> owned_target_graph(Backend & backend, const TargetKey & key) const {
+        return TargetGraph(model_, workspace_.kv(), key).build(backend);
+    }
     std::size_t graph_builds() const { return workspace_.graph_builds(); }
     // For a new conversation. It allocates nothing.
     void reset() { workspace_.reset(); }
+    // See Workspace::conversation.
+    std::uint64_t conversation() const { return workspace_.conversation(); }
 
 private:
     LoadedModel(Inkling2Model model, Workspace workspace)

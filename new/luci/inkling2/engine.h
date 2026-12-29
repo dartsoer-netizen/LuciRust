@@ -7,6 +7,7 @@
 #include <luci/inkling2/top_candidates_graph.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <utility>
@@ -37,6 +38,10 @@ public:
     Result<std::reference_wrapper<StepGraph>> target_graph(const TargetKey & key) {
         return loaded_.target_graph(backend_, key);
     }
+    // See LoadedModel::owned_target_graph. This Engine must outlive the graph.
+    Result<StepGraph> owned_target_graph(const TargetKey & key) {
+        return loaded_.owned_target_graph(backend_, key);
+    }
     // The candidates graph of `step`, see TopCandidatesGraph. It is not kept:
     // the caller owns it, and `step` and this Engine must outlive it.
     Result<StepGraph> top_candidates_graph(const StepGraph & step, float temperature) {
@@ -45,6 +50,8 @@ public:
     std::size_t graph_builds() const { return loaded_.graph_builds(); }
     // See LoadedModel::reset.
     void reset() { loaded_.reset(); }
+    // See Workspace::conversation.
+    std::uint64_t conversation() const { return loaded_.conversation(); }
 
 private:
     Engine(Backend backend, LoadedModel loaded)

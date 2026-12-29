@@ -19,6 +19,9 @@ public:
     TargetGraph(const Inkling2Model & model, const KvStorage & kv, const TargetKey & key)
         : model_(model), kv_(kv), key_(key) {}
 
+    // The most tokens one step can take with this KV storage.
+    static std::int64_t most_tokens(const Config & config, const CacheSize & size);
+
     // The inputs of the graph are the token ids, the positions and the KV meta,
     // see TargetStep. Its results are the logits, the greedy token and, with tap
     // points, the taps [H, 4, T]. So far one stream with the logits of the last
@@ -35,7 +38,6 @@ private:
     }
 
     Result<void> accepts() const;
-    std::int64_t most_tokens() const;
     static Tensor last_row(const Tensor & rows, std::int64_t tokens);
     // Runs every visit. Returns the inputs of the tap visits.
     std::vector<Tensor> run_layers(TargetStep & step, Stream & stream) const;

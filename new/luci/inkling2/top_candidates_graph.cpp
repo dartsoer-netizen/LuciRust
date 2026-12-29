@@ -26,7 +26,7 @@ Result<StepGraph> TopCandidatesGraph::build(Backend & backend) const {
     if (!compiled) {
         return compiled.error();
     }
-    return StepGraph(std::move(*compiled), {}, {candidates});
+    return StepGraph(std::move(*compiled), {}, {{StepResult::candidates, candidates}});
 }
 
 }  // namespace luci::inkling2

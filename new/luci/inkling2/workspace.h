@@ -5,6 +5,7 @@
 #include <luci/inkling2/kv_storage.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <utility>
 
@@ -27,11 +28,17 @@ public:
     }
     std::size_t graph_builds() const { return graphs_.builds(); }
     // For a new conversation. It allocates nothing and keeps the graphs.
-    void reset() { kv_.reset(); }
+    void reset() {
+        kv_.reset();
+        ++conversation_;
+    }
+    // The number of the current conversation: it changes with every reset().
+    std::uint64_t conversation() const { return conversation_; }
 
 private:
     KvStorage kv_;
     GraphCache graphs_;  // destroyed before kv_, whose tensors its graphs use
+    std::uint64_t conversation_ = 0;
 };
 
 }  // namespace luci::inkling2

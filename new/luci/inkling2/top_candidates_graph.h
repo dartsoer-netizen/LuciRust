@@ -12,7 +12,7 @@ namespace luci::inkling2 {
 class TopCandidatesGraph {
 public:
     TopCandidatesGraph(const StepGraph & step, float temperature)
-        : logits_(step.logits()), temperature_(temperature) {}
+        : logits_(step.result(StepResult::logits)), temperature_(temperature) {}
 
     // The graph has no inputs; its result is i32 [516, rows]. It reads the
     // logits where the step left them, so the step graph must outlive it and

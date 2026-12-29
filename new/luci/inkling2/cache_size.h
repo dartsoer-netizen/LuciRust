@@ -23,6 +23,8 @@ public:
               const CacheSettings & settings, std::size_t free_memory);
 
     std::int64_t max_ctx() const { return max_ctx_; }
+    // The configured most tokens of one chunk of a prefill.
+    std::int64_t max_chunk() const { return max_chunk_; }
     // The ring of a sliding window layer.
     std::int64_t sliding() const { return sliding_; }
     ElementType type() const { return type_; }
@@ -37,6 +39,7 @@ private:
     ElementType type_;
     std::int64_t sliding_;
     std::int64_t max_ctx_;
+    std::int64_t max_chunk_;
 };
 
 }  // namespace luci::inkling2
