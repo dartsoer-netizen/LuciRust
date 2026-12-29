@@ -1,6 +1,7 @@
 #pragma once
 
 #include <luci/graph/backend.h>
+#include <luci/graph/capture_pause.h>
 #include <luci/graph/result.h>
 #include <luci/inkling2/cache_settings.h>
 #include <luci/inkling2/model.h>
@@ -67,6 +68,7 @@ public:
         if (!built) {
             return built.error();
         }
+        const CapturePause pause;  // computed once, see CapturePause
         return work(*built);
     }
     std::size_t graph_builds() const { return workspace_.graph_builds(); }

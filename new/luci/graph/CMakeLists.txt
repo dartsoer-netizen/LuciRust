@@ -3,6 +3,7 @@ add_library(luci_graph STATIC
     compiled_graph.cpp
     ggml/allocator.cpp
     ggml/buffer.cpp
+    ggml/capture_pause.cpp
     ggml/compute_graph.cpp
     ggml/context.cpp
     ggml/device.cpp
@@ -23,6 +24,10 @@ target_link_libraries(luci_graph PRIVATE ggml)
 # ComputeGraph reads the leafs of a graph, which only ggml-impl.h shows.
 target_include_directories(luci_graph PRIVATE "${PROJECT_SOURCE_DIR}/deps/llama.cpp/ggml/src")
 target_compile_options(luci_graph PRIVATE -Wall -Wextra -Wpedantic)
+# Only the hip backend of ggml has graph capture, see ggml/capture_pause.cpp.
+if(LUCI_BACKEND STREQUAL "hip")
+    target_compile_definitions(luci_graph PRIVATE LUCI_BACKEND_HIP)
+endif()
 
 if(LUCI_BUILD_TESTS)
     add_subdirectory(tests)
