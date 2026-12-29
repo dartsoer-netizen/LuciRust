@@ -88,3 +88,54 @@ fn gpu_generates_the_tokens_of_the_decoder() {
     assert!(log.contains("prompt: 1100 tokens"), "{log}");
     assert!(log.contains("decode: 6 tokens"), "{log}");
 }
+
+#[test]
+#[ignore = "needs a GPU and the synthetic model: run through ctest in a hip build"]
+fn gpu_repeats_and_further_prompts_give_the_tokens_of_separate_runs() {
+    /// Fewer than one chunk of the runs.
+    const SHORT_TOKENS: usize = 100;
+
+    let ids = std::fs::read_to_string(file("prompt.txt")).unwrap();
+    let short: Vec<&str> = ids.trim().split(',').take(SHORT_TOKENS).collect();
+    let short_file = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("short_prompt.txt");
+    std::fs::write(&short_file, short.join(",")).unwrap();
+    let short_file = short_file.to_str().unwrap();
+
+    let alone = |prompt: &str| {
+        let output = run(&file("model.gguf"), ["--tokens-file", prompt], "gpu");
+        assert!(output.status.success());
+        String::from_utf8(output.stdout).unwrap().trim().to_string()
+    };
+    let long = std::fs::read_to_string(file("expected.txt")).unwrap();
+    let long = long.trim();
+    let short = alone(short_file);
+
+    let output = luci(&[
+        "--model",
+        &file("model.gguf"),
+        "--tokens-file",
+        &file("prompt.txt"),
+        "--tokens-file",
+        short_file,
+        "--repeat",
+        "2",
+        "--n-predict",
+        "7",
+        "--max-ctx",
+        "2048",
+        "--max-chunk",
+        "512",
+        "--device",
+        "gpu",
+    ]);
+    let log = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{log}");
+    let expected = format!(
+        "prompt 1 run 1 tokens: {long}\nprompt 1 run 2 tokens: {long}\n\
+         prompt 2 run 1 tokens: {short}\nprompt 2 run 2 tokens: {short}\n"
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout), expected);
+    assert!(log.contains("prompt 2 run 2 prompt: 100 tokens"), "{log}");
+    assert!(log.contains("prompt 2 run 2 decode: 6 tokens"), "{log}");
+    assert!(log.contains("prompt 2 run 2 first decode step: "), "{log}");
+}

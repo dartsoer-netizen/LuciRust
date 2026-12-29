@@ -1,15 +1,18 @@
 //! The command line.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::error::Error;
 use crate::ffi::Device;
 
-pub const USAGE: &str = "usage: luci --model PATH (--tokens ID,ID,... | --tokens-file PATH) \
---n-predict N --max-ctx N --max-chunk N --device cpu|gpu";
+pub const USAGE: &str = "usage: luci --model PATH (--tokens ID,ID,... | --tokens-file PATH...) \
+--n-predict N --max-ctx N --max-chunk N --device cpu|gpu [--repeat N]";
 
-/// Where the prompt comes from.
+/// How often each prompt runs without --repeat.
+const DEFAULT_REPEAT: i32 = 1;
+
+/// Where the first prompt comes from.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Prompt {
     List(Vec<i32>),
@@ -21,6 +24,9 @@ pub enum Prompt {
 pub struct Args {
     model: PathBuf,
     prompt: Prompt,
+    /// The files of the prompts that run after the first, in this order.
+    further_files: Vec<PathBuf>,
+    repeat: usize,
     n_predict: usize,
     max_ctx: i32,
     max_chunk: i32,
@@ -42,12 +48,13 @@ impl DeviceNames {
     }
 }
 
-/// The options as given, each at most once.
+/// The options as given, each at most once but --tokens-file.
 #[derive(Default)]
 struct Given {
     model: Option<OsString>,
     tokens: Option<OsString>,
-    tokens_file: Option<OsString>,
+    tokens_files: Vec<OsString>,
+    repeat: Option<OsString>,
     n_predict: Option<OsString>,
     max_ctx: Option<OsString>,
     max_chunk: Option<OsString>,
@@ -60,20 +67,21 @@ impl Given {
         let mut arguments = arguments.into_iter();
         while let Some(option) = arguments.next() {
             let name = option.to_string_lossy();
+            if name == "--tokens-file" {
+                given.tokens_files.push(value(&name, arguments.next())?);
+                continue;
+            }
             let slot = match name.as_ref() {
                 "--model" => &mut given.model,
                 "--tokens" => &mut given.tokens,
-                "--tokens-file" => &mut given.tokens_file,
+                "--repeat" => &mut given.repeat,
                 "--n-predict" => &mut given.n_predict,
                 "--max-ctx" => &mut given.max_ctx,
                 "--max-chunk" => &mut given.max_chunk,
                 "--device" => &mut given.device,
                 _ => return Err(Error::new(format!("unknown argument '{name}'"))),
             };
-            let value = arguments
-                .next()
-                .ok_or_else(|| Error::new(format!("{name} needs a value")))?;
-            if slot.replace(value).is_some() {
+            if slot.replace(value(&name, arguments.next())?).is_some() {
                 return Err(Error::new(format!("{name} is given twice")));
             }
         }
@@ -85,17 +93,24 @@ impl Args {
     /// Reads the arguments after the name of the program.
     pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Self, Error> {
         let given = Given::read(arguments)?;
-        let prompt = match (given.tokens, given.tokens_file) {
+        let mut files = given.tokens_files.into_iter().map(PathBuf::from);
+        let prompt = match (given.tokens, files.next()) {
             (Some(list), None) => Prompt::List(token_ids(&text("--tokens", list)?)?),
-            (None, Some(path)) => Prompt::File(PathBuf::from(path)),
+            (None, Some(file)) => Prompt::File(file),
             _ => return Err(Error::new("give one of --tokens and --tokens-file")),
+        };
+        let further_files = files.collect();
+        let repeat = match given.repeat {
+            Some(value) => positive("--repeat", Some(value))?,
+            None => DEFAULT_REPEAT,
         };
         let n_predict = positive("--n-predict", given.n_predict)?;
         Ok(Args {
             model: PathBuf::from(required("--model", given.model)?),
             prompt,
-            n_predict: usize::try_from(n_predict)
-                .map_err(|_| Error::new("--n-predict is too large"))?,
+            further_files,
+            repeat: count("--repeat", repeat)?,
+            n_predict: count("--n-predict", n_predict)?,
             max_ctx: positive("--max-ctx", given.max_ctx)?,
             max_chunk: positive("--max-chunk", given.max_chunk)?,
             device: DeviceNames::parse(&text("--device", required("--device", given.device)?)?)?,
@@ -106,17 +121,24 @@ impl Args {
         &self.model
     }
 
-    /// The tokens of the prompt, read from the file if they are in one.
+    /// The tokens of the first prompt, read from its file if they are in one.
     pub fn prompt(&self) -> Result<Vec<i32>, Error> {
         match &self.prompt {
             Prompt::List(ids) => Ok(ids.clone()),
-            Prompt::File(path) => {
-                let content = std::fs::read_to_string(path).map_err(|error| {
-                    Error::new(format!("cannot read {}: {error}", path.display()))
-                })?;
-                token_ids(&content)
-            }
+            Prompt::File(path) => file_ids(path),
         }
+    }
+
+    /// The tokens of each prompt after the first.
+    pub fn further_prompts(&self) -> Result<Vec<Vec<i32>>, Error> {
+        self.further_files
+            .iter()
+            .map(|path| file_ids(path))
+            .collect()
+    }
+
+    pub fn repeat(&self) -> usize {
+        self.repeat
     }
 
     pub fn n_predict(&self) -> usize {
@@ -134,6 +156,21 @@ impl Args {
     pub fn device(&self) -> Device {
         self.device
     }
+}
+
+/// The argument after the option `name`.
+fn value(name: &str, value: Option<OsString>) -> Result<OsString, Error> {
+    value.ok_or_else(|| Error::new(format!("{name} needs a value")))
+}
+
+fn file_ids(path: &Path) -> Result<Vec<i32>, Error> {
+    let content = std::fs::read_to_string(path)
+        .map_err(|error| Error::new(format!("cannot read {}: {error}", path.display())))?;
+    token_ids(&content)
+}
+
+fn count(name: &str, number: i32) -> Result<usize, Error> {
+    usize::try_from(number).map_err(|_| Error::new(format!("{name} is too large")))
 }
 
 fn required(name: &str, value: Option<OsString>) -> Result<OsString, Error> {
@@ -174,3 +211,7 @@ fn token_ids(list: &str) -> Result<Vec<i32>, Error> {
 #[cfg(test)]
 #[path = "tests/args.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/args_repeat.rs"]
+mod repeat_tests;
