@@ -1,7 +1,7 @@
 #include <luci/graph/backend.h>
 #include <luci/graph/weight_file.h>
 #include <luci/testing/check.h>
-#include <tests/inkling2_synthetic/file_writer.h>
+#include <tests/gguf_writer/file_writer.h>
 
 #include <array>
 #include <cstring>

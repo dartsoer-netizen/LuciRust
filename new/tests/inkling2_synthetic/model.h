@@ -1,6 +1,6 @@
 #pragma once
 
-#include <tests/inkling2_synthetic/file_writer.h>
+#include <tests/gguf_writer/file_writer.h>
 
 #include <filesystem>
 #include <string>

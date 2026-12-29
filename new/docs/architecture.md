@@ -111,7 +111,7 @@ Destruction goes graphs, KV, weights, device. It follows from the order of the m
 | `deps/llama.cpp/` | ggml, copied as is |
 | `tests/inkling2_graphs/` | Compares our graphs with those recorded from `old` |
 
-The tests of a folder are in its subfolder `tests/`: `graph/graph.cpp`, `graph/tests/graph.test.cpp`. Code that only tests use is there too. `luci/testing/` has the small check helper of all tests. `new/tests/` holds what several folders share: the synthetic model, the comparison of graphs and its own copy of the fixtures, so `old` can be deleted one day.
+The tests of a folder are in its subfolder `tests/`: `graph/graph.cpp`, `graph/tests/graph.test.cpp`. Code that only tests use is there too. `luci/testing/` has the small check helper of all tests. `new/tests/` holds what several folders share: the writer of GGUF files (`gguf_writer/`, it knows no model, so the tests of `graph/` use only it), the synthetic model, the comparison of graphs and its own copy of the fixtures, so `old` can be deleted one day.
 
 ## Invariants
 

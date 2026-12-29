@@ -16,7 +16,7 @@ endforeach()
 
 # The test writes its file with the writer of new/tests/.
 add_executable(luci_weight_file_test weight_file.test.cpp)
-target_link_libraries(luci_weight_file_test PRIVATE luci_graph luci_synthetic)
+target_link_libraries(luci_weight_file_test PRIVATE luci_graph luci_gguf_writer)
 target_compile_options(luci_weight_file_test PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME weight_file COMMAND luci_weight_file_test "${CMAKE_CURRENT_BINARY_DIR}")
 
