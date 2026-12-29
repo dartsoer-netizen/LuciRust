@@ -19,7 +19,7 @@ public:
         : tokens_{first, static_cast<std::int64_t>(rest)...}, streams_(1 + sizeof...(Rest)) {}
 
     std::size_t streams() const { return streams_; }
-    std::int64_t tokens(std::size_t stream) const { return tokens_[stream]; }
+    std::int64_t tokens(std::size_t stream) const { return tokens_.at(stream); }
     auto operator<=>(const StreamTokens &) const = default;
 
 private:

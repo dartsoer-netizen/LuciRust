@@ -138,7 +138,7 @@ public:
         check_.that(engine->graph_builds() == 3);
         const auto graph = engine->target_graph(tapped);
         const auto too_cold =
-            engine->top_candidates_graph(graph->get(), 0.0f);
+            engine->top_candidates_graph(*graph, 0.0f);
         check_.that(!too_cold);
     }
 
@@ -155,7 +155,7 @@ public:
             const auto graph = engine->target_graph(step.key());
             check_.that(static_cast<bool>(graph));
             if (graph) {
-                stays(*engine, graph->get(), variant, step);
+                stays(*engine, *graph, variant, step);
             }
         }
     }
@@ -223,16 +223,16 @@ private:
         }
         std::cout << "compares " << name << '\n';
         const StepValues inputs(step.ids(), step.position());
-        const auto feeds = inputs.feeds(graph->get());
+        const auto feeds = inputs.feeds(*graph);
         luci::Recorder recorder;
-        const auto recording = graph->get().record(feeds, recorder);
+        const auto recording = graph->record(feeds, recorder);
         check_.that(static_cast<bool>(recording));
         if (recording) {
             report(scenario->matches_graph(0, recording->graph()));
             report(scenario->matches_uploads(0, recording->uploads()));
         }
         if (step.extra() == Extra::top_candidates) {
-            matches_candidates(engine, graph->get(), *scenario, recorder);
+            matches_candidates(engine, *graph, *scenario, recorder);
         }
     }
 

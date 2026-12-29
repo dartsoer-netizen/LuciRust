@@ -76,11 +76,14 @@ Result<TensorSet> Backend::load(WeightFile & file, std::span<const TensorRecipe>
     }
     TensorFiller filler(file, *memory);
     std::vector<StoredTensor> stored;
-    for (std::size_t i = 0; i < recipes.size(); ++i) {
-        if (const Result<void> filled = filler.fill(tensors[i], recipes[i]); !filled) {
+    // describe() gave one tensor per recipe, in their order.
+    auto tensor = tensors.begin();
+    for (const TensorRecipe & recipe : recipes) {
+        if (const Result<void> filled = filler.fill(*tensor, recipe); !filled) {
             return filled.error();
         }
-        stored.emplace_back(tensors[i]);
+        stored.emplace_back(*tensor);
+        ++tensor;
     }
     return TensorSet(std::move(context), std::move(*memory), std::move(stored));
 }

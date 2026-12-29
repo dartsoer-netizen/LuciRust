@@ -2,9 +2,8 @@
 
 #include <luci/graph/graph.h>
 
-#include <array>
-#include <cinttypes>
-#include <cstdio>
+#include <iomanip>
+#include <sstream>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -14,10 +13,18 @@ namespace {
 
 class Hex {
 public:
+    // A 32-bit word and a 64-bit hash, with leading zeros.
+    static std::string word(std::uint32_t value) { return of(value, word_digits); }
+    static std::string hash(std::uint64_t value) { return of(value, hash_digits); }
+
+private:
+    static constexpr int word_digits = 8;
+    static constexpr int hash_digits = 16;
+
     static std::string of(std::uint64_t value, int digits) {
-        std::array<char, 17> text{};
-        std::snprintf(text.data(), text.size(), "%0*" PRIx64, digits, value);
-        return text.data();
+        std::ostringstream text;
+        text << std::hex << std::setfill('0') << std::setw(digits) << value;
+        return text.str();
     }
 };
 
@@ -43,7 +50,10 @@ private:
     }
     static std::string escaped(unsigned char byte) {
         constexpr std::string_view digits = "0123456789ABCDEF";
-        return {'%', digits[byte >> 4], digits[byte & 15]};
+        constexpr unsigned digit_bits = 4U;
+        constexpr unsigned low_digit = 0xFU;
+        const unsigned value = byte;
+        return {'%', digits.at(value >> digit_bits), digits.at(value & low_digit)};
     }
 };
 
@@ -52,10 +62,10 @@ class References {
 public:
     References(const std::vector<Tensor> & leafs, const std::vector<Tensor> & nodes) {
         for (std::size_t i = 0; i < leafs.size(); ++i) {
-            add(leafs[i], "L" + std::to_string(i));
+            add(leafs.at(i), "L" + std::to_string(i));
         }
         for (std::size_t i = 0; i < nodes.size(); ++i) {
-            add(nodes[i], "N" + std::to_string(i));
+            add(nodes.at(i), "N" + std::to_string(i));
         }
     }
 
@@ -104,23 +114,22 @@ public:
 private:
     template <class Values>
     static std::string list(const Values & values) {
-        std::string text = std::to_string(values[0]);
-        for (std::size_t i = 1; i < values.size(); ++i) {
-            text += "," + std::to_string(values[i]);
+        std::string text;
+        for (const auto value : values) {
+            text += (text.empty() ? "" : ",") + std::to_string(value);
         }
         return text;
     }
 
     // op_params as 32-bit words, up to the last one that is not zero.
     std::string parameters() const {
-        const auto words = tensor_.parameters();
-        std::size_t used = words.size();
-        while (used > 0 && words[used - 1] == 0) {
-            --used;
+        std::span<const std::int32_t> words = tensor_.parameters();
+        while (!words.empty() && words.back() == 0) {
+            words = words.first(words.size() - 1);
         }
         std::string text;
-        for (std::size_t i = 0; i < used; ++i) {
-            text += (i == 0 ? "" : ".") + Hex::of(static_cast<std::uint32_t>(words[i]), 8);
+        for (const std::int32_t word : words) {
+            text += (text.empty() ? "" : ".") + Hex::word(static_cast<std::uint32_t>(word));
         }
         return text.empty() ? "-" : text;
     }
@@ -168,7 +177,7 @@ std::uint64_t Recorder::Write::hash(std::span<const std::byte> bytes) {
 std::string Recorder::Write::line(int number, const std::string & reference) const {
     return "U" + std::to_string(number) + " " + reference + " " + name_ +
            " off=" + std::to_string(offset_) + " size=" + std::to_string(size_) +
-           " fnv=" + Hex::of(hash_, 16) + "\n";
+           " fnv=" + Hex::hash(hash_) + "\n";
 }
 
 void Recorder::upload(const Tensor & tensor, std::size_t offset,
@@ -185,10 +194,10 @@ Recording Recorder::record(const Graph & graph) {
     std::string text = "graph " + index + " leafs " + std::to_string(leafs.size()) + " nodes " +
                        std::to_string(nodes.size()) + "\n";
     for (std::size_t i = 0; i < leafs.size(); ++i) {
-        text += TensorText(leafs[i]).leaf(i);
+        text += TensorText(leafs.at(i)).leaf(i);
     }
     for (std::size_t i = 0; i < nodes.size(); ++i) {
-        text += TensorText(nodes[i]).node(i, references);
+        text += TensorText(nodes.at(i)).node(i, references);
     }
 
     std::string uploads;

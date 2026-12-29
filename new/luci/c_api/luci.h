@@ -30,7 +30,8 @@ typedef struct luci_conversation luci_conversation;
 typedef struct luci_error luci_error;
 
 /* The values of the `device` argument. */
-enum { LUCI_DEVICE_CPU = 0, LUCI_DEVICE_GPU = 1 };
+static const int32_t LUCI_DEVICE_CPU = 0;
+static const int32_t LUCI_DEVICE_GPU = 1;
 
 /* The text of `error`, which lives as long as `error`. NULL for NULL. */
 LUCI_API const char *luci_error_message(const luci_error *error);

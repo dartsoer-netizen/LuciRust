@@ -10,7 +10,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <functional>
 #include <utility>
 
 namespace luci::inkling2 {
@@ -24,7 +23,10 @@ public:
     static Result<LoadedModel> load(Backend & backend, const std::filesystem::path & path,
                                     const CacheSettings & settings);
 
+    LoadedModel(const LoadedModel &) = delete;
+    LoadedModel & operator=(const LoadedModel &) = delete;
     LoadedModel(LoadedModel &&) = default;
+    ~LoadedModel() = default;
     // Assigning would destroy the weights before the graphs that use them.
     LoadedModel & operator=(LoadedModel &&) = delete;
 
@@ -33,12 +35,12 @@ public:
     // The graph of `key`, see GraphCache. `build` compiles it on `backend` over
     // the KV storage.
     template <std::invocable<Backend &, const KvStorage &> Build>
-    Result<std::reference_wrapper<StepGraph>> graph(Backend & backend, const TargetKey & key,
+    Result<StepGraph &> graph(Backend & backend, const TargetKey & key,
                                                     Build build) {
         return workspace_.graph(key, [&](const KvStorage & kv) { return build(backend, kv); });
     }
     // The graph of a step of the target model, see TargetGraph.
-    Result<std::reference_wrapper<StepGraph>> target_graph(Backend & backend,
+    Result<StepGraph &> target_graph(Backend & backend,
                                                            const TargetKey & key) {
         return graph(backend, key, [&](Backend & on, const KvStorage & kv) {
             return TargetGraph(model_, kv, key).build(on);

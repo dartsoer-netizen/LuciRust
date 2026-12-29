@@ -92,11 +92,11 @@ public:
            const LoopRange & loop)
         : sizes_(sizes), constants_(constants), windows_(std::move(windows)), loop_(loop) {}
 
-    std::int64_t size(Size size) const { return sizes_[static_cast<std::size_t>(size)]; }
+    std::int64_t size(Size size) const { return sizes_.at(static_cast<std::size_t>(size)); }
     float constant(Constant constant) const {
-        return constants_[static_cast<std::size_t>(constant)];
+        return constants_.at(static_cast<std::size_t>(constant));
     }
-    Window window(std::size_t layer) const { return windows_[layer]; }
+    Window window(std::size_t layer) const { return windows_.at(layer); }
     // None for a model without a loop.
     const std::optional<LoopRange> & loop() const { return loop_; }
 

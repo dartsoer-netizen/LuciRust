@@ -2,6 +2,7 @@
 
 // Internal to the wrappers: the one mapping of ElementType to ggml's types.
 
+#include <luci/graph/require.h>
 #include <luci/graph/element_type.h>
 
 #include <ggml.h>
@@ -20,7 +21,7 @@ public:
                 return ggml;
             }
         }
-        GGML_ABORT("unknown element type");
+        Require::fail();
     }
 
     // None for a type that has no ElementType.

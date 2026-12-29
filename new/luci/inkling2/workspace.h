@@ -6,7 +6,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <utility>
 
 namespace luci::inkling2 {
@@ -16,14 +15,17 @@ namespace luci::inkling2 {
 class Workspace {
 public:
     explicit Workspace(KvStorage kv) : kv_(std::move(kv)) {}
+    Workspace(const Workspace &) = delete;
+    Workspace & operator=(const Workspace &) = delete;
     Workspace(Workspace &&) = default;
+    ~Workspace() = default;
     // Assigning would destroy the KV storage before the graphs that use it.
     Workspace & operator=(Workspace &&) = delete;
 
     const KvStorage & kv() const { return kv_; }
     // The graph of `key`, see GraphCache. `build` gets the KV storage.
     template <std::invocable<const KvStorage &> Build>
-    Result<std::reference_wrapper<StepGraph>> graph(const TargetKey & key, Build build) {
+    Result<StepGraph &> graph(const TargetKey & key, Build build) {
         return graphs_.find_or_build(key, [&] { return build(std::as_const(kv_)); });
     }
     std::size_t graph_builds() const { return graphs_.builds(); }

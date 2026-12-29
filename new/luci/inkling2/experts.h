@@ -79,7 +79,9 @@ private:
     static Result<std::vector<TensorRecipe>> router(const WeightFile & file,
                                                     const LayerPlace & place);
     static Result<std::vector<TensorRecipe>> controller(const WeightFile & file,
-                                                        const LayerPlace & place);
+                                                        const LayerPlace & place,
+                                                        std::size_t gate_rank);
+    static StoredTensor chosen_router(const LayerPlace & place, const TensorSet & weights);
     static CoreControllers chosen_controllers(const LayerPlace & place,
                                               const TensorSet & weights);
 

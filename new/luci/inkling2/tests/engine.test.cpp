@@ -327,12 +327,12 @@ private:
             engine.kv().state(0).conv_state().shape().elements());
         const std::vector<float> ones(count, 1);
         const std::vector<float> values(count, value);
-        check_.that(holds(reader->get(), ones, 1));
-        const std::array feeds{luci::Feed(writer->get().input(StepInput::ids), values)};
-        check_.that(static_cast<bool>(writer->get().compute(feeds)));
+        check_.that(holds(*reader, ones, 1));
+        const std::array feeds{luci::Feed(writer->input(StepInput::ids), values)};
+        check_.that(static_cast<bool>(writer->compute(feeds)));
         // Twice: HIP captures a graph on its second run.
-        check_.that(holds(reader->get(), ones, value + 1));
-        check_.that(holds(reader->get(), ones, value + 1));
+        check_.that(holds(*reader, ones, value + 1));
+        check_.that(holds(*reader, ones, value + 1));
     }
 
     static bool holds(StepGraph & reader, const std::vector<float> & ones, float expected) {

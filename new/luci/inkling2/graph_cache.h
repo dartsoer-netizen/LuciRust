@@ -6,7 +6,6 @@
 
 #include <concepts>
 #include <cstddef>
-#include <functional>
 #include <map>
 #include <utility>
 
@@ -18,17 +17,17 @@ public:
     // The graph of `key`, made by `build` if there is none yet. It is borrowed
     // from the cache and lives as long as the cache.
     template <std::invocable Build>
-    Result<std::reference_wrapper<StepGraph>> find_or_build(const TargetKey & key,
+    Result<StepGraph &> find_or_build(const TargetKey & key,
                                                             Build build) {
         if (const auto found = graphs_.find(key); found != graphs_.end()) {
-            return std::ref(found->second);
+            return found->second;
         }
         Result<StepGraph> built = build();
         if (!built) {
             return built.error();
         }
         ++builds_;
-        return std::ref(graphs_.emplace(key, std::move(*built)).first->second);
+        return graphs_.emplace(key, std::move(*built)).first->second;
     }
 
     std::size_t builds() const { return builds_; }

@@ -19,7 +19,7 @@ enum class Architecture { plain, looped };
 class ArchitectureNames {
 public:
     static std::string_view text(Architecture architecture) {
-        return table[static_cast<std::size_t>(architecture)];
+        return table.at(static_cast<std::size_t>(architecture));
     }
     static std::optional<Architecture> parse(std::string_view text) {
         const auto found = std::ranges::find(table, text);
@@ -124,13 +124,13 @@ private:
 };
 
 Result<std::uint32_t> Metadata::size(Size which, const Config::Sizes & before) const {
-    const std::string_view name = SizeKeys::table[static_cast<std::size_t>(which)];
+    const std::string_view name = SizeKeys::table.at(static_cast<std::size_t>(which));
     if (!file_.has(key(name))) {
         if (which == Size::vocabulary_unpadded) {
-            return before[static_cast<std::size_t>(Size::vocabulary)];
+            return before.at(static_cast<std::size_t>(Size::vocabulary));
         }
         if (which == Size::eot_token) {
-            return before[static_cast<std::size_t>(Size::eos_token)];
+            return before.at(static_cast<std::size_t>(Size::eos_token));
         }
         if (which == Size::expert_width && file_.has(key("feed_forward_length"))) {
             return number("feed_forward_length");
@@ -148,9 +148,9 @@ Result<Config::Sizes> Metadata::sizes() const {
             return value.error();
         }
         if (*value == 0 && which < Size::eos_token) {
-            return Error("the key " + key(SizeKeys::table[i]) + " is 0");
+            return Error("the key " + key(SizeKeys::table.at(i)) + " is 0");
         }
-        sizes[i] = *value;
+        sizes.at(i) = *value;
     }
     return sizes;
 }
@@ -158,7 +158,7 @@ Result<Config::Sizes> Metadata::sizes() const {
 Result<Config::Constants> Metadata::constants() const {
     Config::Constants constants{};
     for (std::size_t i = 0; i < constants.size(); ++i) {
-        const std::string name = key(ConstantKeys::table[i]);
+        const std::string name = key(ConstantKeys::table.at(i));
         if (!file_.has(name)) {
             return Error("the key " + name + " is missing");
         }
@@ -166,7 +166,7 @@ Result<Config::Constants> Metadata::constants() const {
         if (!value) {
             return value.error();
         }
-        constants[i] = *value;
+        constants.at(i) = *value;
     }
     return constants;
 }
@@ -211,7 +211,7 @@ Result<LoopRange> Metadata::loop(std::uint32_t embedding) const {
 
 std::string Config::key(Size size) const {
     return ArchitectureNames::key(loop_ ? Architecture::looped : Architecture::plain,
-                                  SizeKeys::table[static_cast<std::size_t>(size)]);
+                                  SizeKeys::table.at(static_cast<std::size_t>(size)));
 }
 
 Result<Config> Config::read(const WeightFile & file) {
@@ -232,7 +232,7 @@ Result<Config> Config::read(const WeightFile & file) {
     if (!constants) {
         return constants.error();
     }
-    auto windows = metadata.windows((*sizes)[static_cast<std::size_t>(Size::layers)]);
+    auto windows = metadata.windows(sizes->at(static_cast<std::size_t>(Size::layers)));
     if (!windows) {
         return windows.error();
     }
@@ -240,7 +240,7 @@ Result<Config> Config::read(const WeightFile & file) {
     if (*architecture == Architecture::plain) {
         config.emplace(*sizes, *constants, std::move(*windows));
     } else {
-        const auto loop = metadata.loop((*sizes)[static_cast<std::size_t>(Size::embedding)]);
+        const auto loop = metadata.loop(sizes->at(static_cast<std::size_t>(Size::embedding)));
         if (!loop) {
             return loop.error();
         }

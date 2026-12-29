@@ -46,10 +46,18 @@ InputMix::InputMix(const LayerPlace & place, TensorSet weights)
     : weights_(std::move(weights)),
       window_(place.window()),
       attention_query_(weights_.find(place.name("attn_res_query.weight"))),
-      attention_norm_(*weights_.find(place.name(
+      attention_norm_(weights_.at(place.name(
           place.window() == Window::global ? "attn_qkv_norm" : "attn_norm.weight"))),
-      ffn_query_(*weights_.find(place.name("ffn_res_query.weight"))),
-      ffn_norm_(*weights_.find(place.name("ffn_norm.weight"))),
-      message_query_(weights_.find(place.name("loop_msg_query.weight"))) {}
+      ffn_query_(weights_.at(place.name("ffn_res_query.weight"))),
+      ffn_norm_(weights_.at(place.name("ffn_norm.weight"))),
+      message_query_(chosen_message_query(place, weights_)) {}
+
+InputMix::MessageQuery InputMix::chosen_message_query(const LayerPlace & place,
+                                                      const TensorSet & weights) {
+    if (!place.core()) {
+        return std::monostate();
+    }
+    return weights.at(place.name("loop_msg_query.weight"));
+}
 
 }  // namespace luci::inkling2

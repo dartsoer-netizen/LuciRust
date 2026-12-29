@@ -5,6 +5,7 @@
 #include <luci/graph/shape.h>
 
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -128,7 +129,7 @@ public:
     Result<std::vector<std::int32_t>> integers() const;
 
     // How ggml describes the node. The views live as long as the tensor.
-    std::uintptr_t identity() const { return reinterpret_cast<std::uintptr_t>(tensor_); }
+    std::uintptr_t identity() const { return std::bit_cast<std::uintptr_t>(tensor_); }
     std::string_view name() const;
     std::string_view type_name() const;
     std::string_view operation() const;

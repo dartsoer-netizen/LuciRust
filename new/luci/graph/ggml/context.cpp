@@ -17,9 +17,8 @@ Context::Context(std::size_t tensors, std::size_t graph_capacity)
       })) {}
 
 Tensor Context::tensor(const Shape & shape, ElementType type) const {
-    const auto sizes = shape.sizes();
-    return {context_.get(), ggml_new_tensor_4d(context_.get(), TypeMap::of(type), sizes[0],
-                                               sizes[1], sizes[2], sizes[3])};
+    const auto [x, y, z, w] = shape.sizes();
+    return {context_.get(), ggml_new_tensor_4d(context_.get(), TypeMap::of(type), x, y, z, w)};
 }
 
 ComputeGraph Context::graph(std::size_t capacity) const {

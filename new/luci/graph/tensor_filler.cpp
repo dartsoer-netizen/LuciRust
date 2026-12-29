@@ -8,7 +8,7 @@
 namespace luci {
 namespace {
 
-constexpr std::size_t chunk = 32 * 1024 * 1024;
+constexpr std::size_t chunk = std::size_t{32} * 1024 * 1024;
 
 }  // namespace
 

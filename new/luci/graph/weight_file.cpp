@@ -1,11 +1,13 @@
 #include <luci/graph/weight_file.h>
 
+#include <span>
 #include <system_error>
 
 namespace luci {
 
 std::vector<std::string> WeightFile::names() const {
     std::vector<std::string> names;
+    names.reserve(static_cast<std::size_t>(header_.tensors()));
     for (std::int64_t index = 0; index < header_.tensors(); ++index) {
         names.push_back(header_.tensor_name(index));
     }
@@ -22,14 +24,16 @@ Result<FileTensor> WeightFile::tensor(std::string_view name) const {
 
 Result<std::vector<std::byte>> WeightFile::read(const FileTensor & tensor, std::size_t offset,
                                                 std::size_t count) {
-    std::vector<std::byte> bytes(count);
+    // The stream gives chars; the copy to bytes costs little next to the disk.
+    std::vector<char> chars(count);
     stream_.clear();
     stream_.seekg(static_cast<std::streamoff>(tensor.offset() + offset));
-    stream_.read(reinterpret_cast<char *>(bytes.data()), static_cast<std::streamsize>(count));
+    stream_.read(chars.data(), static_cast<std::streamsize>(count));
     if (!stream_) {
         return Error("cannot read " + tensor.name());
     }
-    return bytes;
+    const std::span<const std::byte> bytes = std::as_bytes(std::span(chars));
+    return std::vector<std::byte>(bytes.begin(), bytes.end());
 }
 
 Result<WeightFile> WeightFile::open(const std::filesystem::path & path) {

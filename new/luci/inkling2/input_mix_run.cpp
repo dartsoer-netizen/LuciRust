@@ -52,7 +52,7 @@ Tensor InputMix::ffn_unnormed(TargetStep & step, const Stream & stream, const Te
 }
 
 Messages InputMix::messages(TargetStep & step, const Stream & stream) const {
-    return Messages(mix(step, stream.bank_output(), *message_query_, stream.bank()));
+    return Messages(mix(step, stream.bank_output(), std::get<StoredTensor>(message_query_), stream.bank()));
 }
 
 }  // namespace luci::inkling2

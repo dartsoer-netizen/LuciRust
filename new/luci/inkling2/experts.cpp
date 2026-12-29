@@ -24,8 +24,8 @@ Result<std::vector<TensorRecipe>> Experts::recipes(const WeightFile & file,
         return routing;
     }
     recipes.append(std::move(*routing));
-    if (place.core()) {
-        auto loop = controller(file, place);
+    if (const std::optional<std::size_t> rank = place.core_gate_rank()) {
+        auto loop = controller(file, place, *rank);
         if (!loop) {
             return loop;
         }
@@ -56,10 +56,11 @@ Result<std::vector<TensorRecipe>> Experts::router(const WeightFile & file,
 }
 
 Result<std::vector<TensorRecipe>> Experts::controller(const WeightFile & file,
-                                                      const LayerPlace & place) {
+                                                      const LayerPlace & place,
+                                                      std::size_t gate_rank) {
     Recipes recipes(file);
     const std::int64_t width = place.config().size(Size::embedding);
-    const auto rank = static_cast<std::int64_t>(place.config().loop()->gate_rank());
+    const auto rank = static_cast<std::int64_t>(gate_rank);
     const std::string prefix = place.name("loop_ffn_ctrl_");
     auto down = recipes.find({{prefix + "down.weight", Shape(2 * width, rank), Holds::f32}});
     if (!down) {
@@ -79,23 +80,28 @@ Result<std::vector<TensorRecipe>> Experts::controller(const WeightFile & file,
 
 Experts::Experts(const LayerPlace & place, TensorSet weights, ExpertBank bank)
     : weights_(std::move(weights)),
-      router_(weights_.find(place.name("ffn_gate_inp_q8"))
-                  ? *weights_.find(place.name("ffn_gate_inp_q8"))
-                  : *weights_.find(place.name("ffn_gate_inp.weight"))),
+      router_(chosen_router(place, weights_)),
       router_matrix_(router_.holds(ElementType::q8_0) ? RouterMatrix::fusable
                                                      : RouterMatrix::separate_only),
       router_bias_(weights_.find(place.name("exp_probs_b.bias"))),
-      post_convolution_(*weights_.find(place.name("ffn_post_conv.weight"))),
+      post_convolution_(weights_.at(place.name("ffn_post_conv.weight"))),
       controllers_(chosen_controllers(place, weights_)),
       bank_(std::move(bank)) {}
+
+StoredTensor Experts::chosen_router(const LayerPlace & place, const TensorSet & weights) {
+    if (const auto q8 = weights.find(place.name("ffn_gate_inp_q8"))) {
+        return *q8;
+    }
+    return weights.at(place.name("ffn_gate_inp.weight"));
+}
 
 CoreControllers Experts::chosen_controllers(const LayerPlace & place,
                                             const TensorSet & weights) {
     if (!place.core()) {
         return std::monostate();
     }
-    return LoopControllers(*weights.find(place.loop_name("ctrl_down_f16.ffn")),
-                           *weights.find(place.loop_name("ctrl_gf.ffn")));
+    return LoopControllers(weights.at(place.loop_name("ctrl_down_f16.ffn")),
+                           weights.at(place.loop_name("ctrl_gf.ffn")));
 }
 
 std::vector<StoredTensor> Experts::tensors() const {

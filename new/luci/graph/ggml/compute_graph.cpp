@@ -6,6 +6,7 @@
 #include <ggml.h>
 
 #include <algorithm>
+#include <span>
 
 namespace luci::ggml {
 
@@ -20,6 +21,7 @@ bool ComputeGraph::contains(const Tensor & tensor) const {
 
 std::vector<Tensor> ComputeGraph::nodes() const {
     std::vector<Tensor> tensors;
+    tensors.reserve(static_cast<std::size_t>(ggml_graph_n_nodes(graph_)));
     for (int i = 0; i < ggml_graph_n_nodes(graph_); ++i) {
         tensors.emplace_back(context_, ggml_graph_node(graph_, i));
     }
@@ -28,8 +30,11 @@ std::vector<Tensor> ComputeGraph::nodes() const {
 
 std::vector<Tensor> ComputeGraph::leafs() const {
     std::vector<Tensor> tensors;
-    for (int i = 0; i < graph_->n_leafs; ++i) {
-        tensors.emplace_back(context_, graph_->leafs[i]);
+    const std::span<ggml_tensor * const> leafs(graph_->leafs,
+                                               static_cast<std::size_t>(graph_->n_leafs));
+    tensors.reserve(leafs.size());
+    for (ggml_tensor * leaf : leafs) {
+        tensors.emplace_back(context_, leaf);
     }
     return tensors;
 }

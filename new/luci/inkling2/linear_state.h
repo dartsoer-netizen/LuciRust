@@ -18,9 +18,9 @@ public:
     static constexpr auto tensors = static_cast<std::size_t>(StatePart::count);
 
     explicit LinearState(std::span<const StateTensor, tensors> state)
-        : k_(part(state, StatePart::k)), v_(part(state, StatePart::v)),
-          conv_state_(part(state, StatePart::conv_state)),
-          conv_ring_(part(state, StatePart::conv_ring)) {}
+        : k_(part<StatePart::k>(state)), v_(part<StatePart::v>(state)),
+          conv_state_(part<StatePart::conv_state>(state)),
+          conv_ring_(part<StatePart::conv_ring>(state)) {}
 
     const StateTensor & k() const { return k_; }
     const StateTensor & v() const { return v_; }
@@ -30,9 +30,9 @@ public:
     const StateTensor & conv_ring() const { return conv_ring_; }
 
 private:
-    static const StateTensor & part(std::span<const StateTensor, tensors> state,
-                                    StatePart which) {
-        return state[static_cast<std::size_t>(which)];
+    template <StatePart which>
+    static const StateTensor & part(std::span<const StateTensor, tensors> state) {
+        return state.subspan<static_cast<std::size_t>(which), 1>().front();
     }
 
     StateTensor k_;

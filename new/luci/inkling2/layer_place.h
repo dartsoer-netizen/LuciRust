@@ -24,6 +24,14 @@ public:
         }
         return layer_ - loop->start();
     }
+    // The width of the loop controllers of a core layer, none for another.
+    std::optional<std::size_t> core_gate_rank() const {
+        const std::optional<LoopRange> & loop = config_.loop();
+        if (!loop || !core()) {
+            return std::nullopt;
+        }
+        return loop->gate_rank();
+    }
     // "blk.N." and `suffix`.
     std::string name(const std::string & suffix) const {
         return "blk." + std::to_string(layer_) + "." + suffix;

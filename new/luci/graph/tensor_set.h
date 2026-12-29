@@ -24,6 +24,9 @@ public:
 
     std::span<const StoredTensor> tensors() const { return tensors_; }
     std::optional<StoredTensor> find(std::string_view name) const;
+    // The tensor that the set was loaded with. Like at() of a container, a name
+    // that it does not have is an error in our code: std::out_of_range.
+    StoredTensor at(std::string_view name) const;
     // Bytes of device memory.
     std::size_t memory() const { return memory_.size(); }
 

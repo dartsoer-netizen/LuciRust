@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstdio>
+#include <iostream>
 #include <source_location>
 
 namespace luci::testing {
@@ -10,8 +10,7 @@ class Check {
 public:
     void that(bool holds, std::source_location where = std::source_location::current()) {
         if (!holds) {
-            std::fprintf(stderr, "%s:%u: check failed\n", where.file_name(),
-                         static_cast<unsigned>(where.line()));
+            std::cerr << where.file_name() << ':' << where.line() << ": check failed\n";
             ++failures_;
         }
     }

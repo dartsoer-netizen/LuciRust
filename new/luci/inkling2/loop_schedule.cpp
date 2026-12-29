@@ -11,6 +11,7 @@ constexpr std::size_t most_passes = 64;
 
 LoopSchedule LoopSchedule::single(std::size_t layers) {
     std::vector<Visit> visits;
+    visits.reserve(layers);
     for (std::size_t layer = 0; layer < layers; ++layer) {
         visits.emplace_back(layer, 0, layer);
     }
@@ -26,11 +27,12 @@ Result<LoopSchedule> LoopSchedule::looped(std::size_t layers, const LoopRange & 
                      std::to_string(loop.end()) + " of " + std::to_string(layers) + ", " +
                      std::to_string(loop.passes()) + " passes");
     }
+    const std::size_t core = loop.end() - loop.start();
     std::vector<Visit> visits;
+    visits.reserve(layers + (loop.passes() - 1) * core);
     for (std::size_t layer = 0; layer < loop.start(); ++layer) {
         visits.emplace_back(layer, 0, layer);
     }
-    const std::size_t core = loop.end() - loop.start();
     for (std::size_t pass = 0; pass < loop.passes(); ++pass) {
         for (std::size_t layer = loop.start(); layer < loop.end(); ++layer) {
             const std::size_t first = layer - loop.start();

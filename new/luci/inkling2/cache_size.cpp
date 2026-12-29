@@ -11,7 +11,7 @@ namespace {
 constexpr std::int64_t longest_default = 65536;
 constexpr std::int64_t without_context_length = 32768;
 // Left free for graph memory, the wavefront and the sliding windows.
-constexpr std::size_t reserve = std::size_t{9} << 29;  // 4.5 GiB
+constexpr std::size_t reserve = std::size_t{9} << 29U;  // 4.5 GiB
 constexpr std::int64_t step = 256;
 constexpr std::int64_t least_fitted = 4096;
 constexpr std::int64_t least = 2048;

@@ -14,8 +14,8 @@ namespace luci {
 template <class T>
 class [[nodiscard]] Result {
 public:
-    Result(T value) : held_(std::in_place_index<0>, std::move(value)) {}
-    Result(Error error) : held_(std::in_place_index<1>, std::move(error)) {}
+    explicit(false) Result(T value) : held_(std::in_place_index<0>, std::move(value)) {}
+    explicit(false) Result(Error error) : held_(std::in_place_index<1>, std::move(error)) {}
 
     explicit operator bool() const { return held_.index() == 0; }
     // A temporary Result gives its value and its Error by value, never a
@@ -41,12 +41,47 @@ private:
     std::variant<T, Error> held_;
 };
 
+// A borrowed object, or why there is none. It does not own the object: whoever
+// returns the Result says who does, and that owner must outlive it. Like a
+// reference, a const Result<T &> still gives a T &.
+template <class T>
+class [[nodiscard]] Result<T &> {
+public:
+    explicit(false) Result(T & object) : held_(std::in_place_index<0>, &object) {}
+    // A temporary would be gone before the Result is read.
+    Result(const T && object) = delete;
+    explicit(false) Result(Error error) : held_(std::in_place_index<1>, std::move(error)) {}
+
+    explicit operator bool() const { return held_.index() == 0; }
+    T & operator*() const { return *checked(); }
+    T * operator->() const { return checked(); }
+    const Error & error() const & {
+        const Error * failure = std::get_if<1>(&held_);
+        if (failure == nullptr) {
+            std::abort();
+        }
+        return *failure;
+    }
+    Error error() && { return error(); }
+
+private:
+    T * checked() const {
+        T * const * object = std::get_if<0>(&held_);
+        if (object == nullptr) {
+            std::abort();
+        }
+        return *object;
+    }
+
+    std::variant<T *, Error> held_;
+};
+
 // Success alone.
 template <>
 class [[nodiscard]] Result<void> {
 public:
     Result() = default;
-    Result(Error error) : error_(std::move(error)) {}
+    explicit(false) Result(Error error) : error_(std::move(error)) {}
 
     explicit operator bool() const { return !error_; }
     const Error & error() const & {

@@ -13,6 +13,7 @@
 
 #include <optional>
 #include <span>
+#include <variant>
 #include <vector>
 
 namespace luci::inkling2 {
@@ -50,13 +51,17 @@ private:
     static Tensor mix(TargetStep & step, const Tensor & current, const StoredTensor & query,
                       std::span<const Tensor> blocks, const StoredTensor & norm);
 
+    // Only a core layer has one; messages() is called for no other.
+    using MessageQuery = std::variant<std::monostate, StoredTensor>;
+    static MessageQuery chosen_message_query(const LayerPlace & place, const TensorSet & weights);
+
     TensorSet weights_;
     Window window_;
     std::optional<StoredTensor> attention_query_;  // none in layer 0
     StoredTensor attention_norm_;                  // 3 columns in a global layer
     StoredTensor ffn_query_;
     StoredTensor ffn_norm_;
-    std::optional<StoredTensor> message_query_;  // core layers
+    MessageQuery message_query_;
 };
 
 }  // namespace luci::inkling2

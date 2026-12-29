@@ -38,21 +38,21 @@ std::vector<Tensor> TargetGraph::run_layers(TargetStep & step, Stream & stream) 
     const auto & loop = model_.config().loop();
     const auto * taps = std::get_if<TapPoints>(&key_.taps());
     std::vector<Tensor> captured;
-    const auto visits = model_.schedule().visits();
-    for (std::size_t index = 0; index < visits.size(); ++index) {
-        const Visit & visit = visits[index];
+    std::size_t index = 0;
+    for (const Visit & visit : model_.schedule().visits()) {
         if (loop && visit.layer() == loop->start()) {
             visit.pass() == 0 ? stream.save_prelude() : stream.restart_pass();
         }
         if (taps && std::ranges::find(taps->visits(), index) != taps->visits().end()) {
             captured.push_back(stream.hidden());
         }
-        const Layer & layer = model_.layers()[visit.layer()];
+        const Layer & layer = model_.layer(visit.layer());
         if (visit.pass() == 0) {
             layer.run(step, stream, kv_.state(visit.state()));
         } else {
             layer.run_steered(step, stream, kv_.state(visit.state()));
         }
+        ++index;
     }
     return captured;
 }
@@ -67,7 +67,7 @@ Tensor TargetGraph::packed(const std::vector<Tensor> & taps, std::int64_t tokens
     std::vector<Tensor> pairs;
     pairs.reserve(columns.size() / 2);
     for (std::size_t left = 0; left + 1 < columns.size(); left += 2) {
-        pairs.push_back(columns[left].concat(columns[left + 1], Axis::y));
+        pairs.push_back(columns.at(left).concat(columns.at(left + 1), Axis::y));
     }
     return pairs.front().concat(pairs.back(), Axis::y);
 }

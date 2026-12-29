@@ -117,7 +117,7 @@ public:
         }
         const std::vector<std::int32_t> ids{5, 6, 7};
         const StepValues values(ids, 11);
-        const auto feeds = values.feeds(graph->get());
+        const auto feeds = values.feeds(*graph);
         check_.that(holds(feeds[0], ids));
         check_.that(holds(feeds[1], {11, 12, 13}));
         check_.that(holds(feeds[2], {11, 14, 0, 14}));

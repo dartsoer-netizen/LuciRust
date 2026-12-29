@@ -22,8 +22,8 @@ Result<std::vector<TensorRecipe>> Head::recipes(const WeightFile & file, const C
 
 Head::Head(TensorSet weights)
     : weights_(std::move(weights)),
-      query_(*weights_.find("output_res_query.weight")),
-      norm_(*weights_.find("output_norm.weight")),
-      output_(*weights_.find("output.weight")) {}
+      query_(weights_.at("output_res_query.weight")),
+      norm_(weights_.at("output_norm.weight")),
+      output_(weights_.at("output.weight")) {}
 
 }  // namespace luci::inkling2

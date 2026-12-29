@@ -9,7 +9,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <functional>
 #include <utility>
 
 namespace luci::inkling2 {
@@ -23,7 +22,10 @@ public:
     static Result<Engine> load(Backend backend, const std::filesystem::path & path,
                                const CacheSettings & settings);
 
+    Engine(const Engine &) = delete;
+    Engine & operator=(const Engine &) = delete;
     Engine(Engine &&) = default;
+    ~Engine() = default;
     // Assigning would destroy the device first.
     Engine & operator=(Engine &&) = delete;
 
@@ -31,11 +33,11 @@ public:
     const KvStorage & kv() const { return loaded_.kv(); }
     // See LoadedModel::graph.
     template <std::invocable<Backend &, const KvStorage &> Build>
-    Result<std::reference_wrapper<StepGraph>> graph(const TargetKey & key, Build build) {
+    Result<StepGraph &> graph(const TargetKey & key, Build build) {
         return loaded_.graph(backend_, key, std::move(build));
     }
     // See LoadedModel::target_graph.
-    Result<std::reference_wrapper<StepGraph>> target_graph(const TargetKey & key) {
+    Result<StepGraph &> target_graph(const TargetKey & key) {
         return loaded_.target_graph(backend_, key);
     }
     // See LoadedModel::owned_target_graph. This Engine must outlive the graph.

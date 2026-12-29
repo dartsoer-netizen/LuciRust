@@ -63,7 +63,7 @@ std::invoke_result_t<Use, StepGraph &> Prefill::with_graph(std::size_t tokens, U
         if (!kept) {
             return kept.error();
         }
-        return use(kept->get());
+        return use(*kept);
     }
     Result<StepGraph> owned = engine_.owned_target_graph(key);
     if (!owned) {
@@ -103,7 +103,7 @@ Result<std::int32_t> Prefill::run(std::span<const std::int32_t> tokens, std::int
     }
     // Every chunk but the last only fills the cache.
     for (std::size_t index = 0; index + 1 < pieces->size(); ++index) {
-        const std::span<const std::int32_t> piece = (*pieces)[index];
+        const std::span<const std::int32_t> piece = pieces->at(index);
         if (const Result<void> filled = fill(piece, position); !filled) {
             return filled.error();
         }

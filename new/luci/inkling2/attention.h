@@ -67,7 +67,8 @@ private:
                                                   const LayerPlace & place,
                                                   const FileTensor & k, const FileTensor & v);
     static Result<std::vector<TensorRecipe>> controllers(const WeightFile & file,
-                                                         const LayerPlace & place);
+                                                         const LayerPlace & place,
+                                                         std::size_t gate_rank);
     static QueryMatrices chosen_queries(const LayerPlace & place, const TensorSet & weights);
     static KeyMatrices chosen_keys(const LayerPlace & place, const TensorSet & weights);
     static CoreControllers chosen_controllers(const LayerPlace & place,

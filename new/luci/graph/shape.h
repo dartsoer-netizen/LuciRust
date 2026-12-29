@@ -4,6 +4,9 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <numeric>
+#include <span>
+#include <functional>
 
 namespace luci {
 
@@ -18,14 +21,16 @@ public:
         requires(sizeof...(Rest) < 4)
     explicit Shape(std::int64_t first, Rest... rest)
         : sizes_{first, static_cast<std::int64_t>(rest)...} {
-        for (auto i = 1 + sizeof...(Rest); i < sizes_.size(); ++i) {
-            sizes_[i] = 1;
+        for (std::int64_t & size : std::span(sizes_).subspan(1 + sizeof...(Rest))) {
+            size = 1;
         }
     }
 
     std::array<std::int64_t, 4> sizes() const { return sizes_; }
-    std::int64_t size(Axis axis) const { return sizes_[static_cast<std::size_t>(axis)]; }
-    std::int64_t elements() const { return sizes_[0] * sizes_[1] * sizes_[2] * sizes_[3]; }
+    std::int64_t size(Axis axis) const { return sizes_.at(static_cast<std::size_t>(axis)); }
+    std::int64_t elements() const {
+        return std::accumulate(sizes_.begin(), sizes_.end(), std::int64_t{1}, std::multiplies<>());
+    }
     bool operator==(const Shape &) const = default;
 
 private:

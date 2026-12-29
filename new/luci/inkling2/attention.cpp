@@ -91,8 +91,8 @@ Result<std::vector<TensorRecipe>> Attention::recipes(const WeightFile & file,
         return matrices;
     }
     recipes.append(std::move(*matrices));
-    if (place.core()) {
-        auto loop = controllers(file, place);
+    if (const std::optional<std::size_t> rank = place.core_gate_rank()) {
+        auto loop = controllers(file, place, *rank);
         if (!loop) {
             return loop;
         }
@@ -180,10 +180,11 @@ Result<std::vector<TensorRecipe>> Attention::taps(const WeightFile & file,
 
 // q8_0 copies, stacked over Q, K and V.
 Result<std::vector<TensorRecipe>> Attention::controllers(const WeightFile & file,
-                                                         const LayerPlace & place) {
+                                                         const LayerPlace & place,
+                                                         std::size_t gate_rank) {
     Recipes recipes(file);
     const std::int64_t width = place.config().size(Size::embedding);
-    const auto rank = static_cast<std::int64_t>(place.config().loop()->gate_rank());
+    const auto rank = static_cast<std::int64_t>(gate_rank);
     std::vector<Wanted> down;
     std::vector<Wanted> gate_forget;
     for (const char * input : {"q", "k", "v"}) {
@@ -224,7 +225,7 @@ Attention::Attention(const LayerPlace & place, TensorSet weights)
 
 StoredTensor Attention::loaded(const LayerPlace & place, const TensorSet & weights,
                                const std::string & suffix) {
-    return *weights.find(place.name(suffix));
+    return weights.at(place.name(suffix));
 }
 
 QueryMatrices Attention::chosen_queries(const LayerPlace & place, const TensorSet & weights) {
@@ -268,8 +269,8 @@ CoreControllers Attention::chosen_controllers(const LayerPlace & place,
     if (!place.core()) {
         return std::monostate();
     }
-    return LoopControllers(*weights.find(place.loop_name("ctrl_down_qkv")),
-                           *weights.find(place.loop_name("ctrl_gf_qkv")));
+    return LoopControllers(weights.at(place.loop_name("ctrl_down_qkv")),
+                           weights.at(place.loop_name("ctrl_gf_qkv")));
 }
 
 QueryWeights Attention::query_weights() const {

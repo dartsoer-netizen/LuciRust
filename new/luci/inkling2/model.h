@@ -34,6 +34,7 @@ public:
     const Head & head() const { return head_; }
     const Config & config() const { return config_; }
     const LoopSchedule & schedule() const { return schedule_; }
+    const Layer & layer(std::size_t index) const { return layers_.at(index); }
     std::span<const Layer> layers() const { return layers_; }
     // Every weight on the device.
     std::vector<StoredTensor> tensors() const;

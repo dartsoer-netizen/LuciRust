@@ -16,6 +16,28 @@ static_assert(std::is_same_v<decltype(*std::declval<Result<int>>()), int>);
 static_assert(std::is_same_v<decltype(std::declval<Result<int>>().error()), Error>);
 static_assert(std::is_same_v<decltype(std::declval<Result<void>>().error()), Error>);
 
+// Neither copied nor moved: a Result that borrows it can only point at it.
+class Pinned {
+public:
+    Pinned() = default;
+    Pinned(const Pinned &) = delete;
+    Pinned & operator=(const Pinned &) = delete;
+    Pinned(Pinned &&) = delete;
+    Pinned & operator=(Pinned &&) = delete;
+    ~Pinned() = default;
+
+    const std::string & text() const { return text_; }
+    void write(const std::string & text) { text_ = text; }
+
+private:
+    std::string text_;
+};
+
+static_assert(std::is_same_v<decltype(*std::declval<Result<Pinned &>>()), Pinned &>);
+static_assert(std::is_same_v<decltype(std::declval<Result<Pinned &>>().error()), Error>);
+// A temporary cannot be borrowed.
+static_assert(!std::is_constructible_v<Result<const std::string &>, std::string>);
+
 class ResultTest {
 public:
     void holds_a_value() {
@@ -44,6 +66,21 @@ public:
         check_.that(value && *value == 7);
     }
 
+    void borrows_an_object() {
+        Pinned owned;
+        const Result<Pinned &> result = owned;
+        check_.that(static_cast<bool>(result));
+        check_.that(&*result == &owned);
+        result->write("written");
+        check_.that(owned.text() == "written");
+    }
+
+    void holds_the_error_of_an_object() {
+        const Result<Pinned &> result = Error("broken");
+        check_.that(!result);
+        check_.that(result.error().message() == "broken");
+    }
+
     int exit_code() const { return check_.exit_code(); }
 
 private:
@@ -58,5 +95,7 @@ int main() {
     test.holds_an_error();
     test.reports_success_alone();
     test.moves_a_value_that_cannot_be_copied();
+    test.borrows_an_object();
+    test.holds_the_error_of_an_object();
     return test.exit_code();
 }

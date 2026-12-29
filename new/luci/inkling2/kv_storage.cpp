@@ -30,13 +30,13 @@ std::vector<TensorSpec> KvStorage::specs(const Config & config, const LoopSchedu
                                          const CacheSize & size) {
     std::vector<std::size_t> layers(schedule.visits().size());
     for (const Visit & visit : schedule.visits()) {
-        layers[visit.state()] = visit.layer();
+        layers.at(visit.state()) = visit.layer();
     }
     std::vector<TensorSpec> specs;
     for (std::size_t state = 0; state < layers.size(); ++state) {
         for (std::size_t part = 0; part < LinearState::tensors; ++part) {
             const auto which = static_cast<StatePart>(part);
-            specs.push_back(spec(which, config, size, layers[state], state));
+            specs.push_back(spec(which, config, size, layers.at(state), state));
         }
     }
     return specs;

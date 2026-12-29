@@ -27,8 +27,8 @@ Result<std::vector<TensorRecipe>> ExpertBank::recipes(const WeightFile & file,
 
 ExpertBank::ExpertBank(const LayerPlace & place, TensorSet weights)
     : weights_(std::move(weights)),
-      gate_up_(*weights_.find(place.name("ffn_gate_up_exps.weight"))),
-      down_(*weights_.find(place.name("ffn_down_exps.weight"))) {}
+      gate_up_(weights_.at(place.name("ffn_gate_up_exps.weight"))),
+      down_(weights_.at(place.name("ffn_down_exps.weight"))) {}
 
 Tensor ExpertBank::run(TargetStep & step, const Tensor & x, const Tensor & ids) const {
     const Config & config = step.config();

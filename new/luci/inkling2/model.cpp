@@ -30,8 +30,8 @@ Inkling2Model::Inkling2Model(Config config, LoopSchedule schedule, TensorSet emb
     : config_(std::move(config)),
       schedule_(std::move(schedule)),
       embedding_(std::move(embedding)),
-      token_embedding_(*embedding_.find("token_embd.weight")),
-      token_norm_(*embedding_.find("token_embd_norm.weight")),
+      token_embedding_(embedding_.at("token_embd.weight")),
+      token_norm_(embedding_.at("token_embd_norm.weight")),
       layers_(std::move(layers)),
       head_(std::move(head)) {}
 
