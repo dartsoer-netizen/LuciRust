@@ -16,4 +16,6 @@ target_include_directories(luci_inkling2 PUBLIC "${PROJECT_SOURCE_DIR}")
 target_link_libraries(luci_inkling2 PUBLIC luci_graph)
 target_compile_options(luci_inkling2 PRIVATE -Wall -Wextra -Wpedantic)
 
-add_subdirectory(tests)
+if(LUCI_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

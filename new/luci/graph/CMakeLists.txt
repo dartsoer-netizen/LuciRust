@@ -23,4 +23,6 @@ target_link_libraries(luci_graph PRIVATE ggml)
 target_include_directories(luci_graph PRIVATE "${PROJECT_SOURCE_DIR}/deps/llama.cpp/ggml/src")
 target_compile_options(luci_graph PRIVATE -Wall -Wextra -Wpedantic)
 
-add_subdirectory(tests)
+if(LUCI_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()
