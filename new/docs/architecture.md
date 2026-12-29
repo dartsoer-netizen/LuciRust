@@ -87,7 +87,7 @@ Unit tests sit next to the code: `tensor.cpp`, `tensor.test.cpp`. `new/tests/` h
 
 - Fields are private. If you need another object's field, the method belongs to that object.
 - An object is ready after its constructor. No `init()`, no "loaded" flags.
-- What can fail returns `std::optional`. The reason is an `Error` held by the object that did the work, so a factory is a method of such an object.
+- What can fail returns `Result<T>`: the value or an `Error`, as in Rust. No object stores its last error. A factory is a static method of the class it makes. `std::optional` is only for a value that may normally be missing.
 - Choose variants in the constructor, not with an `if` on every call. `enum class` instead of `bool` parameters.
 - Resources are freed by destructors only. No raw pointers outside `graph/` and `ops/`.
 - An interface appears with its second implementation, not before. One level of inheritance.

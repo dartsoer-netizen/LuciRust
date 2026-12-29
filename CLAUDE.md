@@ -50,7 +50,7 @@ Apply to all of new/ and new or restructured code in server/. Preserve the style
 - **Encapsulation.** Keep all fields private, including parameter and result bundles. Never access another class's fields or expose mutable internal references or pointers. Read ggml fields only inside wrappers.
 - **Functions.** Put each operation on the class owning its state. Only main, C ABI functions and ggml callback thunks may be free functions. Keep functions short and focused. Group long argument lists into objects. No out-parameters.
 - **Types.** Use namespace-scope enum class instead of boolean parameters, boolean fields or string identifiers. Parse external text at the boundary with one mapping-table class per enum.
-- **Errors.** Fallible methods and factories return `std::optional<T>` or bool for success alone. The responsible object stores an Error exposed through error(). No exceptions for control flow.
+- **Errors.** In new/, fallible methods and factories return `Result<T>`, which holds either the value or an Error, and `Result<void>` for success alone. Objects do not store their last Error. Factories are static methods of the class they make. Use `std::optional` only where a missing value is normal, never as a parameter. In restructured server/ code, return `std::optional<T>` or bool and expose the Error through error(). No exceptions for control flow.
 - **Interfaces.** Introduce an interface with its second implementation. Allow one inheritance level for substitution only. Build ggml C callback tables from methods via template thunks.
 
 Keep ggml changes out of refactors. For separate kernel or op tasks, follow server/deps/llama.cpp/VENDOR.md. Put public declarations in ggml/include, append new ops and keep model policy out of generic kernels.
