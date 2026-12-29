@@ -21,7 +21,7 @@ What to run, when and how, for `new/`.
 
 1. The first test that does not pass, and the first warning, stop the work. Fix it before anything else.
 2. Never repeat a failed test to make it pass. A test that fails sometimes is a failed test.
-3. Did not pass also means skipped, disabled, ignored, not run, or fewer tests than before. Two cases are expected, because the same tests run elsewhere: `app_gpu` is disabled in the CPU build and runs in the HIP build, and four Rust tests are ignored by `cargo test` and run through CTest.
+3. Did not pass also means skipped, disabled, ignored, not run, or fewer tests than before. Two cases are expected, because the same tests run elsewhere: `app_gpu` is disabled in the CPU build and runs in the HIP build, and four Rust tests are ignored by `cargo test` and run through CTest. The proof is in the log of the CTest step: under `app_gpu` and `app_gpu_no_graphs` the tests of `cli.rs` end with 6 passed and 0 ignored.
 4. One user of the GPU at a time: no two GPU runs together, no measurement beside a test, no running `llama-server`.
 5. A real model is loaded once for each measurement. Count the loads before you start.
 6. A result counts for the code it ran on. After a change of the code it is out of date.
@@ -110,7 +110,13 @@ The measurements are in [speed.md](speed.md).
 
 ## Python
 
+Everything runs from `.venv` in the project, with the versions of `uv.lock`:
+
 ```bash
-make lint
+uv sync --extra dev --locked                                # once, and after a change of uv.lock
+uv run ruff check .                                         # what CI runs
 uv run pytest -q -m "not server and not model and not slow"
 ```
+
+- If a program of `.venv` does not start because its first line names a folder that is gone, the environment was copied. Install its package again: `uv sync --extra dev --locked --reinstall-package <name>`.
+- `make lint` also checks the format and fails on 15 older test files. CI does not check it. Do not reformat them in passing.
