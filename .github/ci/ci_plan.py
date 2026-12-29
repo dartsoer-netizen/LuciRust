@@ -2,7 +2,7 @@
 """Pick which CI jobs run for a pull request, from the files it changes.
 
 Prints `<job>=true|false` lines for $GITHUB_OUTPUT covering Python checks,
-hosted C++/megakernel/Windows builds, and the GPU lanes (dgx, gpu, qwen38, ds41),
+hosted C++/megakernel/Windows builds, the build of new/, and the GPU lanes (dgx, gpu, qwen38, ds41),
 which no job in this fork reads.
 Each changed path takes the first rule in RULES that matches it, and the pull
 request runs every job any of its paths needs. A C, C++ or CUDA source, header
@@ -27,6 +27,7 @@ JOBS = {
     "cpp": "Build Linux (cmake + C++ CPU unit tests)",
     "megakernel": "Build megakernel (CUDAExtension sm_75 + sm_86)",
     "windows": "Build Windows (MSVC+CUDA and ROCm HIP)",
+    "new": "Build new/ (CPU build + unit tests)",
     "dgx": "GPU tests (DGX GB10, sm_121)",
     "gpu": "GPU tests (R9700 and Strix Halo)",
     "qwen38": "Serve Qwen 3.8 27B",
@@ -36,6 +37,7 @@ ALL = frozenset(JOBS)
 NONE: frozenset[str] = frozenset()
 PY = frozenset({"python"})
 CPP = frozenset({"cpp"})
+NEW = frozenset({"new"})
 PY_CPP = frozenset({"python", "cpp"})
 PY_MK = frozenset({"python", "megakernel"})
 CPP_ALL = frozenset({"cpp", "windows", "dgx", "gpu", "qwen38", "ds41"})
@@ -58,6 +60,7 @@ RULES = [
     (".github/workflows/commit-style.yml", NONE, "unrelated workflow (commit style)"),
     (".github/workflows/model-isolation.yml", NONE, "unrelated workflow (model isolation ratchet)"),
     (".github/workflows/arch-names.yml", NONE, "unrelated workflow (architecture names ratchet)"),
+    (".github/workflows/new-boundary.yml", NONE, "unrelated workflow (new/ include boundary)"),
     (".github/", ALL, "other GitHub configuration"),
     # Each model's own code. qwen35 and deepseek4 include none of each other's
     # headers, and at link level (nm over a luce_server build, 2026-10-29) DeepSeek
@@ -76,11 +79,14 @@ RULES = [
     ("share/model_cards/qwen3.8-27b.json", CARD_QWEN38, "Qwen 3.8 27B's model card"),
     ("share/model_cards/deepseek-v4.1-flash.json", CARD_DS41, "DeepSeek V4.1 Flash's model card"),
     ("share/model_cards/", CARD_OTHER, "cards of models the serve jobs don't run"),
+    ("new/docs/", NONE, "documentation"),
     # Markdown runs the Python lane so test_docs_paths.py can check that the
     # quick-start commands still resolve against this tree. It precedes
     # server/test/ so a test README does not start the C++ builds.
     ("*.md", PY, "documentation, whose quick-start paths the Python lane checks"),
     ("server/test/python/", PY, "Python server tests"),
+    # new/ and server/ share no code, so a change there needs only its own build.
+    ("new/", NEW, "the new engine"),
     # The Windows job builds and runs test_platform_compat (a CppUnit binary);
     # it builds no other test.
     ("server/test/unit/test_platform_compat.cpp", CPP_GPU, "the Windows platform smoke test"),
