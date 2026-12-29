@@ -2,6 +2,7 @@
 
 #include <luci/graph/backend.h>
 #include <luci/graph/result.h>
+#include <luci/inkling2/target_graph.h>
 #include <luci/inkling2/cache_settings.h>
 #include <luci/inkling2/model.h>
 #include <luci/inkling2/workspace.h>
@@ -37,6 +38,12 @@ public:
     template <std::invocable<Backend &, const KvStorage &> Build>
     Result<std::reference_wrapper<StepGraph>> graph(const TargetKey & key, Build build) {
         return workspace_.graph(key, [&](const KvStorage & kv) { return build(backend_, kv); });
+    }
+    // The graph of a step of the target model, see TargetGraph.
+    Result<std::reference_wrapper<StepGraph>> target_graph(const TargetKey & key) {
+        return graph(key, [&](Backend & backend, const KvStorage & kv) {
+            return TargetGraph(model_, kv, key).build(backend);
+        });
     }
     std::size_t graph_builds() const { return workspace_.graph_builds(); }
     // For a new conversation. It allocates nothing.

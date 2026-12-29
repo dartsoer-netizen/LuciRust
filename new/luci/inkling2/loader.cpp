@@ -64,7 +64,9 @@ Result<Layer> Loader::layer(const LayerPlace & place) {
     if (!bank) {
         return bank.error();
     }
-    return Layer(InputMix(place, std::move(*mix)), Attention(place, std::move(*attention)),
+    const bool starts =
+        place.layer() % static_cast<std::size_t>(config_.size(Size::block_size)) == 0;
+    return Layer(starts ? BlockRole::starts : BlockRole::continues, InputMix(place, std::move(*mix)), Attention(place, std::move(*attention)),
                  Experts(place, std::move(*experts), ExpertBank(place, std::move(*bank))));
 }
 

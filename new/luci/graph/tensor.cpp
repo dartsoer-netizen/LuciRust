@@ -1,5 +1,8 @@
 #include <luci/graph/tensor.h>
 
+#include <luci/graph/ggml/buffer.h>
+#include <luci/graph/operation.h>
+
 #include <luci/graph/ggml/type_map.h>
 
 #include <ggml-backend.h>
@@ -70,6 +73,38 @@ Tensor Tensor::set_rows(const Tensor & values, const Tensor & rows) const {
     return wrap(ggml_set_rows(context_, tensor_, values.tensor_, rows.tensor_));
 }
 
+Tensor Tensor::mul_mat_id(const Tensor & right, const Tensor & ids) const {
+    return wrap(ggml_mul_mat_id(context_, tensor_, right.tensor_, ids.tensor_));
+}
+
+Tensor Tensor::view(const Shape & shape, std::size_t row, std::size_t offset) const {
+    const auto sizes = shape.sizes();
+    return wrap(ggml_view_2d(context_, tensor_, sizes[0], sizes[1], row, offset));
+}
+
+Tensor Tensor::view(const Shape & shape, std::size_t row, std::size_t plane,
+                    std::size_t offset) const {
+    const auto sizes = shape.sizes();
+    return wrap(
+        ggml_view_3d(context_, tensor_, sizes[0], sizes[1], sizes[2], row, plane, offset));
+}
+
+Tensor Tensor::concat(const Tensor & right, Axis axis) const {
+    return wrap(ggml_concat(context_, tensor_, right.tensor_, static_cast<int>(axis)));
+}
+
+Tensor Tensor::argmax() const {
+    return wrap(ggml_argmax(context_, tensor_));
+}
+
+Tensor Tensor::apply(const Operation & operation, std::span<const Tensor> others) const {
+    std::vector<ggml_tensor *> sources{tensor_};
+    for (const Tensor & other : others) {
+        sources.push_back(other.tensor_);
+    }
+    return wrap(operation.node(context_, sources));
+}
+
 Tensor Tensor::named(std::string_view name) const {
     ggml_set_name(tensor_, std::string(name).c_str());
     return *this;
@@ -104,12 +139,20 @@ void Tensor::keep() const {
     }
 }
 
-void Tensor::zero() const {
+void Tensor::zero(ggml::Buffer & owner) const {
+    GGML_ASSERT(owner.holds(tensor_->buffer));
     ggml_backend_tensor_memset(tensor_, 0, 0, ggml_nbytes(tensor_));
 }
 
-void Tensor::write(std::span<const std::byte> bytes, std::size_t offset) const {
+void Tensor::write(ggml::Buffer & owner, std::span<const std::byte> bytes,
+                   std::size_t offset) const {
+    GGML_ASSERT(owner.holds(tensor_->buffer));
     ggml_backend_tensor_set(tensor_, bytes.data(), offset, bytes.size());
+}
+
+// The allocator does not tell which tensors it placed.
+void Tensor::write(ggml::Allocator &, std::span<const std::byte> bytes) const {
+    ggml_backend_tensor_set(tensor_, bytes.data(), 0, bytes.size());
 }
 
 std::vector<std::byte> Tensor::read(std::size_t offset, std::size_t count) const {

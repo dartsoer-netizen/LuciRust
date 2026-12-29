@@ -25,6 +25,8 @@ public:
     std::span<const StoredTensor> tensors() const { return tensors_; }
     std::optional<StoredTensor> find(std::string_view name) const;
     // Bytes of device memory.
+    // Sets the values of tensors()[index] to zero.
+    void zero(std::size_t index) { tensors_.at(index).in(context_).zero(memory_); }
     std::size_t memory() const { return memory_.size(); }
 
 private:

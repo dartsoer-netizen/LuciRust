@@ -30,6 +30,14 @@ public:
         return 0;
     }
 
+    // Bytes of one block, which starts with its f16 scale if it is quantized.
+    static std::uint64_t block(FileType type) {
+        return type == FileType::f16 ? 2 : bytes(type, 32);
+    }
+
+    // Byte `place` of the f16 scale 2^-8.
+    static char scale(std::uint64_t place) { return place == 0 ? '\x00' : '\x1c'; }
+
     static std::uint64_t aligned(std::uint64_t size) {
         return (size + alignment - 1) / alignment * alignment;
     }
@@ -108,7 +116,9 @@ void GgufFile::fill(FileType type, std::uint64_t bytes) {
         }
     } else {
         for (std::uint64_t i = 0; i < bytes; ++i) {
-            data_.push_back(static_cast<char>((i * 7 + count_ * 13) % 251));
+            const std::uint64_t place = i % Blocks::block(type);
+            const auto value = static_cast<char>((i * 7 + count_ * 13) % 251);
+            data_.push_back(fill_ == FileData::finite && place < 2 ? Blocks::scale(place) : value);
         }
     }
     data_.resize(data_size_, '\0');

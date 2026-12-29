@@ -65,7 +65,7 @@ void KvStorage::add_state(std::vector<TensorSpec> & specs, const Config & config
 
 void KvStorage::reset() {
     for (std::size_t index = 0; index < states(); ++index) {
-        state(index).conv_state().zero();
+        memory_.zero(index * LinearState::tensors + LinearState::conv_state_index);
     }
 }
 

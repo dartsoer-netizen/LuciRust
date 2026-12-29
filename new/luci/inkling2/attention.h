@@ -1,5 +1,7 @@
 #pragma once
 
+#include <luci/inkling2/linear_state.h>
+#include <luci/inkling2/ops/convolution.h>
 #include <luci/graph/file_tensor.h>
 #include <luci/graph/result.h>
 #include <luci/graph/stored_tensor.h>
@@ -41,6 +43,21 @@ public:
                                                      const LayerPlace & place);
     Attention(const LayerPlace & place, TensorSet weights);
 
+    // Whether the kernels built so far take these weights: a step of one token
+    // of the joined matrices.
+    bool decodes() const;
+    // The input of a pass with loop messages: `x` [H, T] or [H, T, 3] after the
+    // controllers of Q, K and V, with the input norm `norm`.
+    AttentionInput steer(TargetStep & step, const Tensor & x, const Tensor & messages,
+                         const StoredTensor & norm) const;
+    // The attention up to the output projection. It writes K and V.
+    Tensor run(TargetStep & step, const AttentionInput & input, const LinearState & state) const;
+    // The post convolution of a layer that starts a block.
+    Tensor restart(TargetStep & step, const Tensor & out, const LinearState & state) const;
+    // The same of any other layer, which adds the residual.
+    Tensor add(TargetStep & step, const Tensor & out, const Tensor & residual,
+               const LinearState & state) const;
+
     QueryWeights query_weights() const;
     TapWeights tap_weights() const;
     std::span<const StoredTensor> tensors() const { return weights_.tensors(); }
@@ -64,7 +81,21 @@ private:
     static StoredTensor loaded(const LayerPlace & place, const TensorSet & weights,
                                const std::string & suffix);
 
+    AttentionProjection project(TargetStep & step, const AttentionInput & input) const;
+    // Clips Q and makes the relative table: one vector, see relative_part().
+    Tensor clipped(TargetStep & step, const QueryProjection & queries) const;
+    Tensor attend(TargetStep & step, const QueryProjection & queries,
+                  const PlainKeys & keys, const LinearState & state) const;
+    Tensor attend(TargetStep & step, const QueryProjection & queries,
+                  const TappedKeys & keys, const LinearState & state) const;
+    // The attention node after the writes of K and V.
+    Tensor read(TargetStep & step, const QueryProjection & queries, const LinearState & state,
+                const Tensor & k_write, const Tensor & v_write) const;
+    ops::KvWrite kv_write(const Config & config) const;
+    int window_size(const Config & config) const;
+
     TensorSet weights_;
+    Window window_;
     QueryMatrices queries_;
     KeyMatrices keys_;
     StoredTensor output_;

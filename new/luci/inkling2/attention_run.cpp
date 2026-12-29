@@ -1,0 +1,179 @@
+#include <luci/inkling2/attention.h>
+
+#include <luci/inkling2/ops/attention.h>
+
+#include <array>
+
+namespace luci::inkling2 {
+namespace {
+
+// The conv state holds K, V, the attention post-conv and the FFN post-conv.
+class ConvChannels {
+public:
+    explicit ConvChannels(const Config & config)
+        : keys_(static_cast<int>(config.size(Size::key_value_heads) *
+                                 config.size(Size::head_width))) {}
+    ops::Channels k() const { return channels(0); }
+    ops::Channels v() const { return channels(keys_); }
+    ops::Channels post() const { return channels(2 * keys_); }
+
+private:
+    static ops::Channels channels(int offset) {
+        return ops::Channels(offset, ops::StateWrite::in_place);
+    }
+    int keys_;
+};
+
+}  // namespace
+
+bool Attention::decodes() const {
+    if (const auto * core = std::get_if<LoopControllers>(&controllers_); core && !core->fused()) {
+        return false;
+    }
+    if (std::holds_alternative<AllJoined>(queries_)) {
+        return true;
+    }
+    if (std::holds_alternative<AllJoinedInCore>(queries_)) {
+        return std::holds_alternative<SlidingKeys>(keys_);
+    }
+    return std::holds_alternative<QueriesJoined>(queries_) &&
+           std::holds_alternative<JoinedTaps>(keys_);
+}
+
+AttentionInput Attention::steer(TargetStep & step, const Tensor & x, const Tensor & messages,
+                                const StoredTensor & norm) const {
+    const Tensor steered =
+        std::get<LoopControllers>(controllers_).steer(step, x, messages, norm);
+    const auto strides = steered.strides();
+    return AttentionInput::columns(steered, step.tokens(), strides[1], strides[2]);
+}
+
+// Only what decodes() accepts comes here.
+AttentionProjection Attention::project(TargetStep & step, const AttentionInput & input) const {
+    if (const auto * all = std::get_if<AllJoined>(&queries_)) {
+        return all->project(step, input.q());
+    }
+    if (const auto * core = std::get_if<AllJoinedInCore>(&queries_)) {
+        if (input.source() == InputSource::shared) {
+            return core->project(step, input.q());
+        }
+        const QueryProjection queries =
+            QueriesJoined(core->queries()).project(step, input.q());
+        return AttentionProjection(queries,
+                                   std::get<SlidingKeys>(keys_).project(step, input));
+    }
+    const QueryProjection queries = std::get<QueriesJoined>(queries_).project(step, input.q());
+    return AttentionProjection(queries, std::get<JoinedTaps>(keys_).project(step, input));
+}
+
+Tensor Attention::run(TargetStep & step, const AttentionInput & input,
+                      const LinearState & state) const {
+    const AttentionProjection projection = project(step, input);
+    const Tensor attended = std::visit(
+        [&](const auto & keys) { return attend(step, projection.queries(), keys, state); },
+        projection.keys());
+    return step.use(output_).mul_mat(attended);
+}
+
+int Attention::window_size(const Config & config) const {
+    return window_ == Window::sliding ? static_cast<int>(config.size(Size::sliding_window)) : 0;
+}
+
+ops::KvWrite Attention::kv_write(const Config & config) const {
+    return ops::KvWrite(static_cast<int>(config.size(Size::head_width)),
+                        static_cast<int>(config.size(Size::key_value_heads)),
+                        window_size(config), config.constant(Constant::qk_clip),
+                        config.constant(Constant::rms_epsilon));
+}
+
+Tensor Attention::clipped(TargetStep & step, const QueryProjection & queries) const {
+    const Config & config = step.config();
+    const ops::ClipAndRelativeTable::Sizes sizes(config.size(Size::head_width),
+                                                 config.size(Size::relative_width),
+                                                 config.size(Size::heads));
+    const ops::ClipAndRelativeTable::Clips clips(config.constant(Constant::qk_clip),
+                                                 config.constant(Constant::relative_clip),
+                                                 config.constant(Constant::rms_epsilon));
+    // Only global layers scale the clip norms with the position.
+    const auto scaling =
+        window_ == Window::global
+            ? ops::ClipAndRelativeTable::Scaling::logarithmic(
+                  config.size(Size::log_scale_floor), config.constant(Constant::log_scale_alpha))
+            : ops::ClipAndRelativeTable::Scaling::none();
+    std::vector<Tensor> others{step.use(q_clip_), queries.relative(), step.use(relative_clip_)};
+    if (scaling.reads_positions()) {
+        others.push_back(step.positions());
+    }
+    others.push_back(step.use(relative_bias_));
+    others.push_back(queries.sink());
+    return ops::ClipAndRelativeTable(sizes, clips, scaling).over(queries.q(), others);
+}
+
+Tensor Attention::read(TargetStep & step, const QueryProjection & queries,
+                       const LinearState & state, const Tensor & k_write,
+                       const Tensor & v_write) const {
+    const Config & config = step.config();
+    const std::int64_t width = config.size(Size::head_width);
+    const std::int64_t heads = config.size(Size::heads);
+    // The relative distances and one entry for the keys beyond them.
+    const std::int64_t distances = relative_bias_.shape().sizes()[1] + 1;
+    const Tensor both = clipped(step, queries);
+    const std::size_t element = both.strides()[0];
+    const auto bytes = [element](std::int64_t count) {
+        return static_cast<std::size_t>(count) * element;
+    };
+    const Tensor q = both.view(Shape(width, heads, step.tokens()), bytes(width),
+                               bytes(width * heads), 0);
+    const Tensor table =
+        both.view(Shape(distances, heads, step.tokens()), bytes(distances),
+                  bytes(distances * heads), bytes(width * heads * step.tokens()));
+    const std::array others{step.use(state.k()), step.use(state.v()), table,
+                            step.meta(),         k_write,             v_write,
+                            queries.gate()};
+    const ops::Attend operation(window_size(config),
+                                static_cast<int>(config.size(Size::relative_extent)));
+    return operation.over(q, others);
+}
+
+Tensor Attention::attend(TargetStep & step, const QueryProjection & queries,
+                         const PlainKeys & keys, const LinearState & state) const {
+    const std::array others{keys.v(),
+                            step.use(k_convolution_),
+                            step.use(v_convolution_),
+                            step.use(state.conv_state()),
+                            step.use(state.k()),
+                            step.use(state.v()),
+                            step.positions()};
+    const ops::ConvolutionKvWriteBoth operation(kv_write(step.config()),
+                                                ops::StateWrite::in_place);
+    const Tensor written = operation.over(keys.k(), others);
+    return read(step, queries, state, written, written);
+}
+
+Tensor Attention::attend(TargetStep & step, const QueryProjection & queries,
+                         const TappedKeys & keys, const LinearState & state) const {
+    const ConvChannels channels(step.config());
+    const ops::KvWrite write = kv_write(step.config());
+    const Tensor conv_state = step.use(state.conv_state());
+    const std::array k{step.use(k_convolution_), conv_state, step.use(state.k()),
+                       step.positions(), keys.k_taps()};
+    const std::array v{step.use(v_convolution_), conv_state, step.use(state.v()),
+                       step.positions(), keys.v_taps()};
+    const Tensor k_write = ops::ConvolutionKvWrite(channels.k(), write, ops::CacheSide::k).over(keys.k(), k);
+    const Tensor v_write = ops::ConvolutionKvWrite(channels.v(), write, ops::CacheSide::v).over(keys.v(), v);
+    return read(step, queries, state, k_write, v_write);
+}
+
+Tensor Attention::restart(TargetStep & step, const Tensor & out,
+                          const LinearState & state) const {
+    const std::array others{step.use(post_convolution_), step.use(state.conv_state())};
+    return ops::Convolution(ConvChannels(step.config()).post()).over(out, others);
+}
+
+Tensor Attention::add(TargetStep & step, const Tensor & out, const Tensor & residual,
+                      const LinearState & state) const {
+    const std::array others{step.use(post_convolution_), step.use(state.conv_state()), residual};
+    return ops::ConvolutionAdd(ConvChannels(step.config()).post()).over(out, others);
+}
+
+}  // namespace luci::inkling2

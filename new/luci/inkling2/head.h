@@ -1,5 +1,7 @@
 #pragma once
 
+#include <luci/inkling2/stream.h>
+#include <luci/inkling2/target_step.h>
 #include <luci/graph/result.h>
 #include <luci/graph/stored_tensor.h>
 #include <luci/graph/tensor_recipe.h>
@@ -19,6 +21,10 @@ public:
                                                      const Config & config);
     explicit Head(TensorSet weights);
 
+    // The last AttnRes mix with its norm, [H, T].
+    Tensor norm(TargetStep & step, const Stream & stream) const;
+    // The soft capped logits of `hidden` [H, T].
+    Tensor logits(TargetStep & step, const Tensor & hidden) const;
     std::span<const StoredTensor> tensors() const { return weights_.tensors(); }
     std::size_t memory() const { return weights_.memory(); }
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <luci/inkling2/target_step.h>
 #include <luci/graph/stored_tensor.h>
 
 #include <variant>
@@ -12,8 +13,15 @@ public:
     LoopControllers(const StoredTensor & down, const StoredTensor & gate_forget)
         : down_(down), gate_forget_(gate_forget) {}
 
-    const StoredTensor & down() const { return down_; }
-    const StoredTensor & gate_forget() const { return gate_forget_; }
+    // Whether the fused kernels for one token take these weights.
+    bool fused() const {
+        return down_.type_name() == "q8_0" && gate_forget_.type_name() == "q8_0" &&
+               gate_forget_.shape().sizes()[0] == 64;
+    }
+    // Blends `message` into `x` and applies the RMS norm with `norm`. The result
+    // is three dimensional.
+    Tensor steer(TargetStep & step, const Tensor & x, const Tensor & message,
+                 const StoredTensor & norm) const;
 
 private:
     StoredTensor down_;

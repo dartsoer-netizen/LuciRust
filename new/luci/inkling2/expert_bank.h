@@ -1,5 +1,6 @@
 #pragma once
 
+#include <luci/inkling2/target_step.h>
 #include <luci/graph/result.h>
 #include <luci/graph/stored_tensor.h>
 #include <luci/graph/tensor_recipe.h>
@@ -19,6 +20,8 @@ public:
                                                      const LayerPlace & place);
     ExpertBank(const LayerPlace & place, TensorSet weights);
 
+    // The outputs [H, used, T] of the experts that `ids` names, for `x` [H, 1, T].
+    Tensor run(TargetStep & step, const Tensor & x, const Tensor & ids) const;
     std::span<const StoredTensor> tensors() const { return weights_.tensors(); }
     std::size_t memory() const { return weights_.memory(); }
 

@@ -44,6 +44,7 @@ Result<std::vector<TensorRecipe>> InputMix::recipes(const WeightFile & file,
 
 InputMix::InputMix(const LayerPlace & place, TensorSet weights)
     : weights_(std::move(weights)),
+      window_(place.window()),
       attention_query_(weights_.find(place.name("attn_res_query.weight"))),
       attention_norm_(*weights_.find(place.name(
           place.window() == Window::global ? "attn_qkv_norm" : "attn_norm.weight"))),

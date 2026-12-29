@@ -71,6 +71,9 @@ public:
     // graph that runs.
     Result<RecordedRun> compute(std::span<const Feed> feeds, std::span<const Tensor> results,
                                 Recorder & recorder);
+    // Takes the feeds and writes to `recorder` what a run would, but computes
+    // nothing: for graphs that the device of the Backend cannot compute.
+    Result<Recording> record(std::span<const Feed> feeds, Recorder & recorder);
     // Bytes of the memory of the graph, without the persistent tensors.
     std::size_t memory() const { return memory_.size(); }
 

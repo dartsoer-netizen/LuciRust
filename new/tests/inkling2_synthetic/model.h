@@ -25,6 +25,17 @@ enum class Defect {
     empty_core,
     // Not wrong: an inkling2 file, which has one pass.
     no_loop,
+    // Not wrong: no metadata key that has a default. Its tensors do not fit the
+    // defaults, so it is only for reading the metadata.
+    no_optional_keys,
+};
+
+// The attention heads of the model.
+enum class Heads {
+    // Those behind the recorded graphs.
+    recorded,
+    // 6 query and 2 KV heads of 128: what the attention kernels can compute.
+    computable,
 };
 
 // The tiny Inkling2 Mini target model behind the recorded graphs: the topology
@@ -33,12 +44,14 @@ enum class Defect {
 class Model {
 public:
     explicit Model(Variant variant, FileData data = FileData::zeros,
-                   Defect defect = Defect::none);
+                   Defect defect = Defect::none,
+                   Heads heads = Heads::recorded);
 
     Result<void> write(const std::filesystem::path & path) { return file_.write(path); }
 
 private:
     void add_metadata();
+    void add_window_pattern();
     void add_tensors();
     void add_layer(int layer);
     void add_attention(const std::string & prefix, int layer);
@@ -46,6 +59,9 @@ private:
     void add_loop_controllers(const std::string & prefix);
 
     Variant variant_;
+    int heads_;
+    int kv_heads_;
+    int head_width_;
     Defect defect_;
     GgufFile file_;
 };

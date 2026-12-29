@@ -2,7 +2,7 @@
 
 What exists in `new/` today. [`architecture.md`](architecture.md) shows the target shape. Update this page in the commit that changes a row.
 
-State on 2026-12-29: documentation, the vendored ggml, `graph/` on the CPU and on the GPU, the weights of the Inkling2 model and its KV storage and graph cache.
+State on 2026-12-29: documentation, the vendored ggml, `graph/` on the CPU and on the GPU, the weights of the Inkling2 model, its KV storage and graph cache, and the target graph of one token (`decode_t1`, `fused`).
 
 `old` in the architecture means today's `server/`. There is no `old/` folder.
 
@@ -14,12 +14,12 @@ Everything in `new/` is written from scratch. No code is moved or copied from `s
 |---|---|---|
 | `new/deps/llama.cpp/` | vendored ggml, copied as is | built by `new/CMakeLists.txt` for the CPU, or with `-DLUCI_BACKEND=hip` for HIP |
 | `new/hip_compat/` | two small headers the copied ggml needs for HIP | used by the HIP build |
-| `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error`, `Result`, `Recorder`, `WeightFile`, `TensorSet`, `TensorSpec`, `PersistentTensor`, and in `ggml/` the wrappers of ggml objects | all of them, on the CPU and the GPU |
-| `new/luci/inkling2/ops/` | fused GPU operations | not started |
-| `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | weights and what is chosen at load, one GPU. No compute methods yet. A real file loads on the GPU; `luci_load_check` repeats it by hand |
-| `new/luci/inkling2/`, state | `Engine`, `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | `Engine`, `Workspace`, `KvStorage` (plain sequence, one GPU, no drafter), `GraphCache` (key of a target step) and `LinearState` exist. No `Stream`; `LayerState` becomes an interface with `TreeState` |
+| `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error`, `Result`, `Recorder`, `WeightFile`, `TensorSet`, `TensorSpec`, `PersistentTensor`, `Operation`, and in `ggml/` the wrappers of ggml objects | all of them, on the CPU and the GPU |
+| `new/luci/inkling2/ops/` | fused GPU operations | the 14 nodes of the one token target graph. They still include ggml through `Operation` and `HandMadeNode`; invariant 2 of the architecture asks for one wrapper in `graph/` instead |
+| `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | weights and what is chosen at load, one GPU. `TargetGraph` builds the target graph for one stream and one token with logits of the last token, over the joined (`fused`) weights; other token counts, verification and the separate weight types are refused. It runs on the GPU with a synthetic model; tokens of a real model are not checked (task 10). A real file loads on the GPU; `luci_load_check` repeats it by hand |
+| `new/luci/inkling2/`, state | `Engine`, `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | `Engine`, `Workspace`, `KvStorage` (plain sequence, one GPU, no drafter), `GraphCache` (key of a target step), `Stream` (one, without its own state) and `LinearState` exist. `LayerState` becomes an interface with `TreeState` |
 | `new/luci/inkling2/`, generation | `Decoder`, `LinearDecoder`, `TreeDecoder`, `Prefill`, `Draft`, `TwoDsdDraft` | not started |
-| `new/tests/` | fixture copies, `inkling2_graphs/`, `inkling2_synthetic/` | the 32 scenarios are copied to `fixtures/`; graph by graph comparison; writer of the synthetic target model (no drafter files). No scenario is compared yet, only the shape of one graph |
+| `new/tests/` | fixture copies, `inkling2_graphs/`, `inkling2_synthetic/` | the 32 scenarios are copied to `fixtures/`; graph by graph comparison; writer of the synthetic target model (no drafter files). The target graph of `fused/decode_t1` is compared byte for byte, uploads included; no other graph |
 | `new/docs/spec/inkling2.md` | what the model must compute, deliberate graph differences | written (with `inkling2-2dsd.md`); open: its "Not verified" list, mainly no GPU check of kernel formulas or fused rounding |
 | `.github/ci/test_new_boundary.py` | include rules between `new/` and `server/`, and who may include ggml | written; the rules are in `check_new_boundary.py` |
 | Build | CMake files for `new/` | CPU build and tests; CI job `build-new`. HIP build and GPU tests by hand only |

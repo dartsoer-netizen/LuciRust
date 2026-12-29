@@ -19,6 +19,14 @@ public:
 
     // An input to make a Feed for. It is valid as long as this graph.
     Tensor input(std::size_t index) const { return inputs_[index]; }
+    // Takes the feeds and records the graph without computing it.
+    Result<Recording> record(std::span<const Feed> feeds, Recorder & recorder) {
+        return graph_.record(feeds, recorder);
+    }
+    // The same as compute() below, and records.
+    Result<RecordedRun> compute(std::span<const Feed> feeds, Recorder & recorder) {
+        return graph_.compute(feeds, results_, recorder);
+    }
     // Returns the values of the results, in their order.
     Result<std::vector<Values>> compute(std::span<const Feed> feeds) {
         return graph_.compute(feeds, results_);

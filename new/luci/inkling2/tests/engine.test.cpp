@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -28,7 +29,6 @@ using luci::inkling2::KvType;
 using luci::inkling2::Outputs;
 using luci::inkling2::StepGraph;
 using luci::inkling2::StreamTokens;
-using luci::inkling2::Taps;
 using luci::inkling2::TargetKey;
 using luci::testing::MemoryEvent;
 using luci::testing::MemoryLog;
@@ -41,16 +41,18 @@ enum class Device { cpu, gpu };
 class Graphs {
 public:
     // Writes its input into the conv state of state 0 and returns it.
+    // Writes its input into the conv state of every state.
     static Result<StepGraph> writing(Backend & backend, const KvStorage & kv) {
-        const StoredTensor state = kv.state(0).conv_state();
-        luci::Graph graph(16);
-        const Tensor in = graph.input(state.shape());
-        const Tensor written = in.copy_to(graph.use(state));
-        graph.result(written);
-        return compiled(backend, std::move(graph), {in}, {written});
+        luci::Graph graph(256);
+        const Tensor in = graph.input(kv.state(0).conv_state().shape());
+        std::vector<Tensor> written;
+        for (std::size_t index = 0; index < kv.states(); ++index) {
+            written.push_back(in.copy_to(graph.use(kv.state(index).conv_state())));
+            graph.result(written.back());
+        }
+        return compiled(backend, std::move(graph), {in}, std::move(written));
     }
 
-    // The conv state of state 0 plus its input.
     static Result<StepGraph> reading(Backend & backend, const KvStorage & kv) {
         const StoredTensor state = kv.state(0).conv_state();
         luci::Graph graph(16);
@@ -103,16 +105,16 @@ public:
         if (!engine) {
             return;
         }
-        const TargetKey key(StreamTokens(4), Outputs::last_token, Taps::none);
+        const TargetKey key(StreamTokens(4), Outputs::last_token, luci::inkling2::NoTaps());
         check_.that(build(*engine, key) && build(*engine, key));
         check_.that(engine->graph_builds() == 1);
         const std::array others{
-            TargetKey(StreamTokens(5), Outputs::last_token, Taps::none),
-            TargetKey(StreamTokens(4, 4), Outputs::last_token, Taps::none),
-            TargetKey(StreamTokens(4), Outputs::every_token, Taps::none),
-            TargetKey(StreamTokens(4), Outputs::last_token, Taps::captured),
+            TargetKey(StreamTokens(5), Outputs::last_token, luci::inkling2::NoTaps()),
+            TargetKey(StreamTokens(4, 4), Outputs::last_token, luci::inkling2::NoTaps()),
+            TargetKey(StreamTokens(4), Outputs::every_token, luci::inkling2::NoTaps()),
+            TargetKey(StreamTokens(4), Outputs::last_token, luci::inkling2::TapPoints(5, 23, 41)),
             // As many streams and tokens in all, shared out in another way.
-            TargetKey(StreamTokens(5, 3), Outputs::last_token, Taps::none),
+            TargetKey(StreamTokens(5, 3), Outputs::last_token, luci::inkling2::NoTaps()),
         };
         std::size_t builds = 1;
         for (const TargetKey & other : others) {
@@ -128,10 +130,13 @@ public:
             return;
         }
         converse(*engine, 2);
+        check_.that(engine->kv().states() == 48 && conv_states_are(engine->kv(), 2));
         const std::size_t records = MemoryLog::records().size();
         const std::size_t builds = engine->graph_builds();
         engine->reset();
+        check_.that(conv_states_are(engine->kv(), 0));
         converse(*engine, 5);
+        check_.that(conv_states_are(engine->kv(), 5));
         check_.that(MemoryLog::records().size() == records);
         check_.that(engine->graph_builds() == builds && builds == 2);
     }
@@ -168,7 +173,14 @@ public:
         auto backend = opened();
         const auto path = written(luci::fixtures::Variant::fused, "too_large");
         const CacheSettings huge(512, KvType::q8_0, Fit::off, std::int64_t{1} << 40);
-        check_.that(backend && !Engine::load(std::move(*backend), path, huge));
+        check_.that(static_cast<bool>(backend));
+        if (!backend) {
+            return;
+        }
+        const auto engine = Engine::load(std::move(*backend), path, huge);
+        check_.that(!engine &&
+                    engine.error().message().starts_with("the KV storage for max_ctx ") &&
+                    engine.error().message().find(" bytes, free are ") != std::string::npos);
     }
 
     int exit_code() const { return check_.exit_code(); }
@@ -244,7 +256,7 @@ private:
 
     void failed_build_is_not_kept(Engine & engine) {
         const std::size_t builds = engine.graph_builds();
-        const TargetKey key(StreamTokens(9), Outputs::last_token, Taps::none);
+        const TargetKey key(StreamTokens(9), Outputs::last_token, luci::inkling2::NoTaps());
         const auto failing = [](Backend &, const KvStorage &) -> Result<StepGraph> {
             return Error("no graph");
         };
@@ -252,11 +264,24 @@ private:
         check_.that(build(engine, key) && engine.graph_builds() == builds + 1);
     }
 
+    static bool conv_states_are(const KvStorage & kv, float expected) {
+        for (std::size_t index = 0; index < kv.states(); ++index) {
+            const StoredTensor state = kv.state(index).conv_state();
+            const std::vector<std::byte> bytes = state.read(0, state.bytes());
+            std::vector<float> values(bytes.size() / sizeof(float));
+            std::memcpy(values.data(), bytes.data(), bytes.size());
+            if (values != std::vector<float>(values.size(), expected)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // Reads the conv state, which must be zero, writes `value` into it with one
     // graph and reads it back with the other.
     void converse(Engine & engine, float value) {
-        const TargetKey write(StreamTokens(1), Outputs::every_token, Taps::none);
-        const TargetKey read(StreamTokens(1), Outputs::last_token, Taps::none);
+        const TargetKey write(StreamTokens(1), Outputs::every_token, luci::inkling2::NoTaps());
+        const TargetKey read(StreamTokens(1), Outputs::last_token, luci::inkling2::NoTaps());
         auto writer = engine.graph(write, Graphs::writing);
         auto reader = engine.graph(read, Graphs::reading);
         check_.that(writer && reader);

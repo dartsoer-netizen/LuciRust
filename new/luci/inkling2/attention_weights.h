@@ -1,6 +1,9 @@
 #pragma once
 
 #include <luci/graph/stored_tensor.h>
+#include <luci/inkling2/attention_input.h>
+#include <luci/inkling2/projections.h>
+#include <luci/inkling2/target_step.h>
 
 #include <variant>
 
@@ -15,7 +18,7 @@ class AllJoined {
 public:
     explicit AllJoined(const StoredTensor & all) : all_(all) {}
 
-    const StoredTensor & all() const { return all_; }
+    AttentionProjection project(TargetStep & step, const Tensor & x) const;
 
 private:
     StoredTensor all_;  // wqkvgrs
@@ -28,7 +31,11 @@ public:
     AllJoinedInCore(const StoredTensor & all, const StoredTensor & queries)
         : all_(all), queries_(queries) {}
 
-    const StoredTensor & all() const { return all_; }
+    // For an input that Q, K and V share.
+    AttentionProjection project(TargetStep & step, const Tensor & x) const {
+        return AllJoined(all_).project(step, x);
+    }
+    // Where K and V have their own input: the other matrices.
     const StoredTensor & queries() const { return queries_; }
 
 private:
@@ -41,7 +48,7 @@ class QueriesJoined {
 public:
     explicit QueriesJoined(const StoredTensor & queries) : queries_(queries) {}
 
-    const StoredTensor & queries() const { return queries_; }
+    QueryProjection project(TargetStep & step, const Tensor & x) const;
 
 private:
     StoredTensor queries_;  // wqgrs
@@ -79,8 +86,7 @@ class SlidingKeys {
 public:
     SlidingKeys(const StoredTensor & k, const StoredTensor & v) : k_(k), v_(v) {}
 
-    const StoredTensor & k() const { return k_; }
-    const StoredTensor & v() const { return v_; }
+    PlainKeys project(TargetStep & step, const AttentionInput & input) const;
 
 private:
     StoredTensor k_;
@@ -91,9 +97,7 @@ private:
 class JoinedTaps {
 public:
     JoinedTaps(const StoredTensor & k, const StoredTensor & v) : k_(k), v_(v) {}
-
-    const StoredTensor & k() const { return k_; }
-    const StoredTensor & v() const { return v_; }
+    TappedKeys project(TargetStep & step, const AttentionInput & input) const;
 
 private:
     StoredTensor k_;  // wk_dyn

@@ -16,9 +16,6 @@ constexpr int block_size = 6;
 
 // Narrower than the real model.
 constexpr int width = 128;
-constexpr int heads = 4;
-constexpr int kv_heads = 2;
-constexpr int head_width = 32;
 constexpr int expert_width = 64;
 constexpr int experts = 8;
 constexpr int experts_used = 2;
@@ -40,8 +37,13 @@ public:
 
 }  // namespace
 
-Model::Model(Variant variant, FileData data, Defect defect)
-    : variant_(variant), defect_(defect), file_(data) {
+Model::Model(Variant variant, FileData data, Defect defect, Heads heads)
+    : variant_(variant),
+      heads_(heads == Heads::computable ? 6 : 4),
+      kv_heads_(2),
+      head_width_(heads == Heads::computable ? 128 : 32),
+      defect_(defect),
+      file_(data) {
     add_metadata();
     add_tensors();
 }
@@ -52,12 +54,16 @@ void Model::add_metadata() {
                                        : defect_ == Defect::no_loop ? "inkling2"
                                                                     : "llama");
     file_.text("general.name", "inkling2-synthetic");
+    if (defect_ == Defect::no_optional_keys) {
+        add_window_pattern();
+        return;
+    }
     file_.number(Rules::key("block_count", defect_), layers);
     file_.number(Rules::key("context_length", defect_), 262144);
     file_.number(Rules::key("embedding_length", defect_), width);
-    file_.number(Rules::key("attention.head_count", defect_), heads);
-    file_.number(Rules::key("attention.head_count_kv", defect_), kv_heads);
-    file_.number(Rules::key("attention.key_length", defect_), head_width);
+    file_.number(Rules::key("attention.head_count", defect_), heads_);
+    file_.number(Rules::key("attention.head_count_kv", defect_), kv_heads_);
+    file_.number(Rules::key("attention.key_length", defect_), head_width_);
     file_.number(Rules::key("expert_feed_forward_length", defect_), expert_width);
     file_.number(Rules::key("expert_count", defect_), experts);
     file_.number(Rules::key("expert_used_count", defect_), experts_used);
@@ -85,6 +91,10 @@ void Model::add_metadata() {
     file_.number("tokenizer.ggml.eos_token_id", vocabulary - 2);
     file_.number("tokenizer.ggml.eot_token_id", vocabulary - 2);
 
+    add_window_pattern();
+}
+
+void Model::add_window_pattern() {
     std::vector<bool> windowed;
     for (int layer = 0; layer < layers; ++layer) {
         windowed.push_back(!Rules::is_global(layer));
@@ -130,21 +140,21 @@ void Model::add_attention(const std::string & prefix, int layer) {
     const bool mixed = variant_ == Variant::mixed;
     const FileType q8 = FileType::q8_0;
     const FileType f32 = FileType::f32;
-    const Shape queries(width, heads * head_width);
-    const Shape keys(width, kv_heads * head_width);
-    const Shape key_convolution(convolution, kv_heads * head_width);
+    const Shape queries(width, heads_ * head_width_);
+    const Shape keys(width, kv_heads_ * head_width_);
+    const Shape key_convolution(convolution, kv_heads_ * head_width_);
 
     file_.tensor(prefix + "attn_q.weight", q8, queries);
     file_.tensor(prefix + "attn_k.weight", q8, keys);
     file_.tensor(prefix + "attn_v.weight", q8, keys);
-    file_.tensor(prefix + "attn_output.weight", q8, Shape(heads * head_width, width));
+    file_.tensor(prefix + "attn_output.weight", q8, Shape(heads_ * head_width_, width));
     file_.tensor(prefix + "attn_gate.weight", mixed ? FileType::q4_0 : q8, queries);
-    file_.tensor(prefix + "attn_q_clip.weight", f32, Shape(head_width, heads));
-    file_.tensor(prefix + "attn_sink_proj.weight", mixed ? f32 : q8, Shape(width, heads));
+    file_.tensor(prefix + "attn_q_clip.weight", f32, Shape(head_width_, heads_));
+    file_.tensor(prefix + "attn_sink_proj.weight", mixed ? f32 : q8, Shape(width, heads_));
     file_.tensor(prefix + "attn_rel.weight", mixed ? FileType::f16 : q8,
-                 Shape(width, relative_width * heads));
+                 Shape(width, relative_width * heads_));
     file_.tensor(prefix + "attn_rel_bias.weight", f32, Shape(relative_width, relative_extent));
-    file_.tensor(prefix + "attn_rel_clip.weight", f32, Shape(relative_width, heads));
+    file_.tensor(prefix + "attn_rel_clip.weight", f32, Shape(relative_width, heads_));
     file_.tensor(prefix + "attn_k_conv.weight", f32, key_convolution);
     file_.tensor(prefix + "attn_v_conv.weight", f32, key_convolution);
     file_.tensor(prefix + "attn_post_conv.weight", f32, Shape(convolution, width));
@@ -156,7 +166,7 @@ void Model::add_attention(const std::string & prefix, int layer) {
     file_.tensor(prefix + "attn_q_inp_norm.weight", f32, Shape(width));
     file_.tensor(prefix + "attn_k_inp_norm.weight", f32, Shape(width));
     file_.tensor(prefix + "attn_v_inp_norm.weight", f32, Shape(width));
-    const Shape projection(width, convolution * kv_heads);
+    const Shape projection(width, convolution * kv_heads_);
     file_.tensor(prefix + "attn_k_conv_proj.weight", mixed ? FileType::f16 : q8, projection);
     file_.tensor(prefix + "attn_v_conv_proj.weight", mixed ? FileType::f16 : q8, projection);
 }

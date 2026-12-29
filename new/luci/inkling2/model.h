@@ -4,6 +4,7 @@
 #include <luci/graph/result.h>
 #include <luci/graph/stored_tensor.h>
 #include <luci/graph/tensor_set.h>
+#include <luci/inkling2/target_step.h>
 #include <luci/inkling2/config.h>
 #include <luci/inkling2/head.h>
 #include <luci/inkling2/layer.h>
@@ -28,6 +29,9 @@ public:
     Inkling2Model(Config config, LoopSchedule schedule, TensorSet embedding,
                   std::vector<Layer> layers, Head head);
 
+    // The stream of `step.ids()`: their embeddings with the input norm, [H, T].
+    Tensor embed(TargetStep & step) const;
+    const Head & head() const { return head_; }
     const Config & config() const { return config_; }
     const LoopSchedule & schedule() const { return schedule_; }
     std::span<const Layer> layers() const { return layers_; }

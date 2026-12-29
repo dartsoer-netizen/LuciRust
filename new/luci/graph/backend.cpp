@@ -56,7 +56,7 @@ Result<TensorSet> Backend::load(WeightFile & file, std::span<const TensorRecipe>
     if (!memory) {
         return Error("cannot allocate the memory of the weights");
     }
-    TensorFiller filler(file);
+    TensorFiller filler(file, *memory);
     std::vector<StoredTensor> stored;
     for (std::size_t i = 0; i < recipes.size(); ++i) {
         if (const Result<void> filled = filler.fill(tensors[i], recipes[i]); !filled) {

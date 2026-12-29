@@ -42,26 +42,37 @@ Result<std::vector<Values>> CompiledGraph::compute(std::span<const Feed> feeds,
         return accepted.error();
     }
     for (const Feed & feed : feeds) {
-        feed.input().write(feed.bytes());
+        feed.input().write(memory_, feed.bytes());
     }
     return run(results);
 }
 
 Result<RecordedRun> CompiledGraph::compute(std::span<const Feed> feeds,
-                                           std::span<const Tensor> results, Recorder & recorder) {
+                                           std::span<const Tensor> results,
+                                           Recorder & recorder) {
     if (const Result<void> accepted = accepts(feeds, results); !accepted) {
         return accepted.error();
     }
-    for (const Feed & feed : feeds) {
-        feed.input().write(feed.bytes());
-        recorder.upload(feed.input(), 0, feed.bytes());
+    Result<Recording> recording = record(feeds, recorder);
+    if (!recording) {
+        return recording.error();
     }
-    Recording recording = recorder.record(graph_);
     Result<std::vector<Values>> values = run(results);
     if (!values) {
         return values.error();
     }
-    return RecordedRun(std::move(*values), std::move(recording));
+    return RecordedRun(std::move(*values), std::move(*recording));
+}
+
+Result<Recording> CompiledGraph::record(std::span<const Feed> feeds, Recorder & recorder) {
+    if (const Result<void> accepted = accepts_feeds(feeds); !accepted) {
+        return accepted.error();
+    }
+    for (const Feed & feed : feeds) {
+        feed.input().write(memory_, feed.bytes());
+        recorder.upload(feed.input(), 0, feed.bytes());
+    }
+    return recorder.record(graph_);
 }
 
 Result<std::vector<Values>> CompiledGraph::run(std::span<const Tensor> results) const {

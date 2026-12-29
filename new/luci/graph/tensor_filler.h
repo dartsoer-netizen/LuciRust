@@ -1,5 +1,6 @@
 #pragma once
 
+#include <luci/graph/ggml/buffer.h>
 #include <luci/graph/file_tensor.h>
 #include <luci/graph/result.h>
 #include <luci/graph/tensor.h>
@@ -14,7 +15,8 @@ namespace luci {
 // one chunk of the file in host memory.
 class TensorFiller {
 public:
-    explicit TensorFiller(WeightFile & file) : file_(file) {}
+    // `memory` holds the targets.
+    TensorFiller(WeightFile & file, ggml::Buffer & memory) : file_(file), memory_(memory) {}
 
     Result<void> fill(const Tensor & target, const TensorRecipe & recipe);
 
@@ -24,7 +26,8 @@ private:
     std::size_t encoded(const Tensor & target, const TensorRecipe & recipe,
                         const FileTensor & source) const;
 
-    WeightFile & file_;  // borrowed from the caller
+    WeightFile & file_;
+    ggml::Buffer & memory_;  // borrowed for the time of loading  // borrowed from the caller
 };
 
 }  // namespace luci

@@ -50,7 +50,7 @@ Result<void> TensorFiller::copy(const Tensor & target, const FileTensor & source
         if (!bytes) {
             return bytes.error();
         }
-        target.write(*bytes, at + done);
+        target.write(memory_, *bytes, at + done);
     }
     return {};
 }
@@ -68,7 +68,7 @@ Result<void> TensorFiller::quantize(const Tensor & target, const FileTensor & so
         std::vector<float> values(bytes->size() / sizeof(float));
         std::memcpy(values.data(), bytes->data(), bytes->size());
         const std::vector<std::byte> blocks = ggml::Quantizer::q8_0(values, row);
-        target.write(blocks, at);
+        target.write(memory_, blocks, at);
         at += blocks.size();
     }
     return {};

@@ -14,6 +14,8 @@ public:
 
     // Fills the whole buffer with zeros.
     void clear();
+    // Whether `buffer` is the one this owns.
+    bool holds(const ggml_backend_buffer * buffer) const { return buffer == buffer_.get(); }
     std::size_t size() const;
 
 private:

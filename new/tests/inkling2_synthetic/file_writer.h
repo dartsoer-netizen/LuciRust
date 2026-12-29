@@ -23,6 +23,9 @@ enum class FileData {
     zeros,
     // Different in every tensor and finite if the tensor is f32.
     pattern,
+    // The pattern with a small finite scale in every block, so that the values
+    // of quantized tensors are finite too: for graphs that are computed.
+    finite,
 };
 
 // Writes a GGUF file (version 3, alignment 32).

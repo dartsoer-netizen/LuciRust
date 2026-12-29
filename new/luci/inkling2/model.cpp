@@ -46,4 +46,8 @@ std::size_t Inkling2Model::memory() const {
     return bytes;
 }
 
+Tensor Inkling2Model::embed(TargetStep & step) const {
+    return step.rms_norm(step.use(token_embedding_).rows(step.ids()), token_norm_);
+}
+
 }  // namespace luci::inkling2

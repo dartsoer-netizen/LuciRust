@@ -171,6 +171,7 @@ Result<std::vector<TensorRecipe>> Attention::controllers(const WeightFile & file
 
 Attention::Attention(const LayerPlace & place, TensorSet weights)
     : weights_(std::move(weights)),
+      window_(place.window()),
       queries_(chosen_queries(place, weights_)),
       keys_(chosen_keys(place, weights_)),
       output_(loaded(place, weights_, "attn_output.weight")),

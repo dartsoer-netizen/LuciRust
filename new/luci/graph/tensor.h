@@ -18,6 +18,12 @@ struct ggml_tensor;
 
 namespace luci {
 
+namespace ggml {
+class Allocator;
+class Buffer;
+}  // namespace ggml
+class Operation;
+
 // Wraps a ggml_tensor: a value of a graph. It is a small handle: copying it
 // copies no data. It is valid as long as the Graph or PersistentTensor that made
 // it, or the CompiledGraph made from that Graph, and must not outlive it.
@@ -63,6 +69,20 @@ public:
     Tensor rope_neox(const Tensor & positions, int dimensions, float base) const;
     // This tensor with row rows[i] replaced by row i of `values`.
     Tensor set_rows(const Tensor & values, const Tensor & rows) const;
+    // The product of ggml_mul_mat_id: for this [k, m, n], the matrices that
+    // `ids` (i32) names for each row of `right`.
+    Tensor mul_mat_id(const Tensor & right, const Tensor & ids) const;
+    // A view [x, y] from byte `offset`, its rows `row` bytes apart.
+    Tensor view(const Shape & shape, std::size_t row, std::size_t offset) const;
+    // A view [x, y, z], its planes `plane` bytes apart.
+    Tensor view(const Shape & shape, std::size_t row, std::size_t plane,
+                std::size_t offset) const;
+    // This tensor followed by `right` along `axis`.
+    Tensor concat(const Tensor & right, Axis axis) const;
+    // The index of the largest element of each row, as i32.
+    Tensor argmax() const;
+    // The node of `operation` over this tensor and `others`, in this order.
+    Tensor apply(const Operation & operation, std::span<const Tensor> others) const;
     // Names the tensor itself, not a copy of it, and returns it. ggml keeps 63
     // bytes. An unnamed tensor gets a name from its position in Graph::expand.
     Tensor named(std::string_view name) const;
@@ -74,14 +94,19 @@ public:
     std::size_t bytes() const;
     // Where the values are, 0 before the graph is compiled. Only to compare.
     std::uintptr_t address() const;
-    // Sets every byte of its values to zero. It needs memory.
-    void zero() const;
     // Marks a result: its memory is not reused within a run.
     void keep() const;
 
-    // These need memory: that of a compiled graph or of a TensorSet. floats() is for f32,
-    // integers() for i32.
-    void write(std::span<const std::byte> bytes, std::size_t offset = 0) const;
+    // Changing values needs the owner of the memory, not const: the buffer of a
+    // TensorSet or the allocator of a compiled graph.
+    void write(ggml::Buffer & owner, std::span<const std::byte> bytes,
+               std::size_t offset = 0) const;
+    void write(ggml::Allocator & owner, std::span<const std::byte> bytes) const;
+    // Sets every byte of its values to zero.
+    void zero(ggml::Buffer & owner) const;
+
+    // These need memory: that of a compiled graph or of a TensorSet. floats()
+    // is for f32, integers() for i32.
     std::vector<std::byte> read(std::size_t offset, std::size_t count) const;
     std::vector<float> floats() const;
     std::vector<std::int32_t> integers() const;
