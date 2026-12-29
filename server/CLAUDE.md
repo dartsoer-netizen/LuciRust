@@ -1,6 +1,6 @@
 # The existing engine
 
-These rules add to the [CLAUDE.md of the repository](../CLAUDE.md). Change server/ only when explicitly requested.
+These rules add to those of the repository. Change server/ only when explicitly requested.
 
 Read [docs/ENGINE_COMPONENTS.md](docs/ENGINE_COMPONENTS.md) before serving changes. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [DEVELOPER.md](DEVELOPER.md) and [the old Inkling2 plan](docs/refactor/inkling2_target_design.md) are historical; section 9 of the plan holds facts about the old Inkling2 code.
 

@@ -5,9 +5,10 @@ LuciRust forks Luce-Org/lucebox at 8dacf50. Keep upstream names for binaries, fl
 | Read | For |
 |---|---|
 | [new/docs/architecture.md](new/docs/architecture.md) | invariants and code rules of new/. Read it before any work there. It takes precedence over this file; report conflicts. In it, `old` means today's server/ |
-| [new/docs/status.md](new/docs/status.md) | what exists, the plan, the open decisions |
+| [new/docs/status.md](new/docs/status.md) | what comes next, the open decisions, what exists |
+| [complete.md](new/docs/complete.md), [decisions.md](new/docs/decisions.md), [speed.md](new/docs/speed.md) | what is done; why something was decided; measurements. Read them only when needed |
+| [new/docs/testing.md](new/docs/testing.md) | which tests to run, when and how |
 | [new/docs/spec/inkling2.md](new/docs/spec/inkling2.md) | what the old Inkling2 code does |
-| [server/CLAUDE.md](server/CLAUDE.md) | all rules for server/ |
 | [README.md](README.md) | supported models and hardware, launch commands, benchmarks |
 
 ## Scope
@@ -18,15 +19,10 @@ LuciRust forks Luce-Org/lucebox at 8dacf50. Keep upstream names for binaries, fl
 - If the task is impossible as written, requires breaking a limit or contradicts observed results, stop and report the problem and options.
 - Verify runtime claims with tests, logs or a debugger. Source searches alone cannot establish which path ran.
 
-## How a part of the plan is done
+## Main session and agents
 
-1. One session for one part. Read status.md, architecture.md and the section of the spec that the part needs.
-2. Write a short plan. Start with the code when the user has agreed.
-3. The main session writes the code, builds and tests it.
-4. Run `new/scripts/check.sh`, then `/code-review`. Fix what they find and run the check again.
-5. Update status.md, commit, report. The next part gets a new session.
-
-Agents are the exception. Use `reader` for a wide search or long reading, `coder` for a separate task that can be described completely, `tester` when somebody else should judge the result. `coder` runs on Sonnet, the others on Haiku. Run few at a time. Check numbers and lists from their reports against the source. When told to wait, stop them and start no new ones. Agents do not commit, push, call gh or start other agents.
+- **Main session:** before any work on `new/`, read [new/docs/workflow.md](new/docs/workflow.md) and follow its cycle. You write no code: `coder` does. You edit documents and rules yourself.
+- **Agents** (`coder`, `reader`, `tester`): your skill holds your part of the work. Do not read workflow.md. Do not commit, push, call gh or start other agents.
 
 ## Build and check new/
 
@@ -40,9 +36,10 @@ new/scripts/check.sh --cpu     # without the GPU steps
 ```
 
 - check.sh builds, runs CTest on the CPU and on the GPU with graph capture on and off, clang-tidy, the CI checks, cargo and the check of the exported symbols. Its last line names what it does not check. Report that too, and `GGML_HIP_GRAPHS` for every GPU check.
-- `new/scripts/real_model.py` runs a real model; the commands are in status.md. Load the model once for each measurement: count the loads before you start.
+- While code is written, only the tests of the changed folder run; `check.sh` runs after every `coder`. The table is in testing.md, with the commands for one folder, a real model and Python.
+- Load a real model once for each measurement: count the loads before you start.
 - CUDA is built only in CI.
-- Python: `make lint`, and `uv run pytest -q -m "not server and not model and not slow"`. Limit Ruff formatting to scripts/, conftest.py, server/test/python/ and .github/ci/.
+- Limit Ruff formatting to scripts/, conftest.py, server/test/python/ and .github/ci/.
 
 ## Tests
 
