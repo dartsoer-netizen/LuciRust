@@ -46,10 +46,18 @@ public:
     std::invoke_result_t<Work, StepGraph &> with_target_graph(const TargetKey & key, Work work) {
         return loaded_.with_target_graph(backend_, key, std::move(work));
     }
-    // The candidates graph of `step`, see TopCandidatesGraph. It is not kept:
-    // the caller owns it, and `step` and this Engine must outlive it.
-    Result<StepGraph> top_candidates_graph(const StepGraph & step, float temperature) {
-        return TopCandidatesGraph(step, temperature).build(backend_);
+    // Calls `work` with the candidates graph of `step`, see TopCandidatesGraph,
+    // and returns what `work` returns, or why the graph was not built. The graph
+    // is not kept: it is freed when `work` returns.
+    template <std::invocable<StepGraph &> Work>
+    std::invoke_result_t<Work, StepGraph &> with_top_candidates_graph(const StepGraph & step,
+                                                                     float temperature,
+                                                                     Work work) {
+        Result<StepGraph> built = TopCandidatesGraph(step, temperature).build(backend_);
+        if (!built) {
+            return built.error();
+        }
+        return work(*built);
     }
     std::size_t graph_builds() const { return loaded_.graph_builds(); }
     // See LoadedModel::reset.

@@ -138,7 +138,8 @@ public:
         check_.that(engine->graph_builds() == 3);
         const Result<void> refused =
             engine->with_target_graph(tapped, [&](StepGraph & graph) -> Result<void> {
-                check_.that(!engine->top_candidates_graph(graph, 0.0f));
+                check_.that(!engine->with_top_candidates_graph(
+                    graph, 0.0f, [](StepGraph &) -> Result<void> { return {}; }));
                 return {};
             });
         check_.that(static_cast<bool>(refused));
@@ -249,17 +250,15 @@ private:
     void matches_candidates(Engine & engine, const StepGraph & step,
                             const luci::fixtures::Scenario & scenario,
                             luci::Recorder & recorder) {
-        auto graph = engine.top_candidates_graph(step, temperature);
-        check_.that(static_cast<bool>(graph));
-        if (!graph) {
-            std::cerr << graph.error().message() << '\n';
-            return;
-        }
-        const auto recording = graph->record({}, recorder);
-        check_.that(static_cast<bool>(recording));
-        if (recording) {
-            report(scenario.matches_graph(1, recording->graph()));
-        }
+        report(engine.with_top_candidates_graph(
+            step, temperature, [&](StepGraph & graph) -> Result<void> {
+                const auto recording = graph.record({}, recorder);
+                if (!recording) {
+                    return recording.error();
+                }
+                report(scenario.matches_graph(1, recording->graph()));
+                return {};
+            }));
     }
 
     // Builds the graph of `key`, or finds it, and does nothing with it.
@@ -303,12 +302,8 @@ private:
 
     // The candidates of the logits that the step left.
     void picks_candidates(Engine & engine, const StepGraph & step) {
-        auto graph = engine.top_candidates_graph(step, temperature);
-        check_.that(static_cast<bool>(graph));
-        if (!graph) {
-            return;
-        }
-        const auto values = graph->compute({});
+        const auto values = engine.with_top_candidates_graph(
+            step, temperature, [](StepGraph & graph) { return graph.compute({}); });
         check_.that(static_cast<bool>(values));
         if (!values) {
             std::cerr << values.error().message() << '\n';
