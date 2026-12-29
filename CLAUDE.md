@@ -24,7 +24,7 @@ Read [new/docs/status.md](new/docs/status.md) for what exists today and which de
 Facts about the old Inkling2 code are in section 9 of [the old plan](server/docs/refactor/inkling2_target_design.md).
 
 - Write all code in new/ from scratch. Never move or copy code from server/, including kernels, helpers and tests. Read the old code only to learn what it does. Only two things are copied: ggml, as is, in new/deps/llama.cpp/, and the recorded graph fixtures.
-- Dependencies flow from inkling2 → ops → graph → ggml. Use root-relative includes such as `<luci/graph/tensor.h>`. Keep unit tests beside their source as `*.test.cpp`.
+- Dependencies flow from inkling2 → ops → graph → ggml. Use root-relative includes such as `<luci/graph/tensor.h>`. Keep tests and their helpers in the `tests/` subfolder of the folder they test, as `*.test.cpp`.
 - Only new/luci/graph/ and new/luci/inkling2/ops/ may access ggml. Keep graph/ model-independent. Elsewhere use Tensor, Graph, CompiledGraph and Backend. Defer a shared model core until all models are converted.
 - Keep loaded models and drafters immutable. Design ownership to map directly to Rust types.
 - A Workspace lives as long as the loaded model. It owns KV storage and compiled graphs. Destroy graphs before their KV storage.
