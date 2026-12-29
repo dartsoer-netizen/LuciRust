@@ -3,7 +3,7 @@
 # bugprone-easily-swappable-parameters is off because the user has not decided
 # about it yet.
 # cppcoreguidelines-avoid-const-or-ref-data-members is off: borrowed objects are
-# held as references (Borrowing in CLAUDE.md).
+# held as references.
 Checks: >
   -*,
   cppcoreguidelines-*,

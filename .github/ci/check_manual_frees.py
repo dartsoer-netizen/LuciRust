@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Ratchet on explicit ggml releases outside destructors.
 
-Rule (CLAUDE.md, "C++ style for new and refactored code"): the release calls in
-RELEASE_CALLS appear only in destructors of our RAII classes; everywhere else
-ggml resources are held in ggml-cpp.h smart pointers owned by our classes.
+Rule: the release calls in RELEASE_CALLS appear only in destructors of our
+RAII classes; everywhere else ggml resources are held in ggml-cpp.h smart
+pointers owned by our classes.
 
 For every C/C++/CUDA/HIP file under SCOPES this counts the release calls that
 are not inside a destructor body, and compares the counts with BASELINE_PATH:

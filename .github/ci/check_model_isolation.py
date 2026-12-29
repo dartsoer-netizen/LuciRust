@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Ratchet on the model directories each file under server/src reaches by #include.
 
-Rule (CLAUDE.md, "Rules for the refactor", Dependencies): entry points ->
-builder/ -> models -> common/. Outside builder/, a file reaches no model
-other than its own, whether it includes the model's header directly or
-through other non-model files.
+Rule: entry points -> builder/ -> models -> common/. Outside builder/, a file
+reaches no model other than its own, whether it includes the model's header
+directly or through other non-model files.
 
 For every C/C++/CUDA/HIP file under server/src this counts the model
 directories it reaches and compares the counts with BASELINE_PATH:

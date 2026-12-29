@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Ratchet on architecture names in code that must not know about models.
 
-Rule (CLAUDE.md, "Rules for the refactor", Dependencies): common/, pflash/
-and placement/ name no architecture. builder/ is the only place outside model
-directories that does.
+Rule: common/, pflash/ and placement/ name no architecture. builder/ is the
+only place outside model directories that does.
 
 For every C/C++/CUDA/HIP file under SCOPES this counts the identifiers and
 string literals that contain an architecture name, and compares the counts

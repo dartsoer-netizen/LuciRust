@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Ratchet on encapsulation and ownership violations, read from the clang AST.
 
-Rules (CLAUDE.md, "Rules for the refactor"): all data members are private
-(Encapsulation); no cleanup functions or lambdas and no readiness flags
-(Ownership).
+Rules: all data members are private (Encapsulation); no cleanup functions or
+lambdas and no readiness flags (Ownership).
 
 Every C++ translation unit in compile_commands.json whose file is under
 server/src is parsed with libclang. Declarations and calls whose location is
