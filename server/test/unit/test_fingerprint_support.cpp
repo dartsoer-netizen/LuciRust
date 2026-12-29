@@ -3,12 +3,15 @@
 // Unit test of the shared graph-fingerprint support library (test/support):
 // - the recording backend records graph_compute calls in order, honours
 //   pause / resume, and reads back zeros;
+// - it records set_tensor uploads (tensor, byte range, content hash) in blocks
+//   that end at the next recorded graph or at pause / stop;
 // - the fingerprint format round-trips through serialize_graph and
 //   parse_fingerprint, and compare_strict reports a changed op param;
 // - the GGUF writer's output loads with gguf_init_from_file, the safetensors
 //   header matches its data, and the .pt file is a stored ZIP;
 // - the harness writes fixtures with --update, then passes on them, fails on
-//   a changed fixture or a failing scenario, and parses its options.
+//   a changed fixture or a failing scenario, and parses its options; with
+//   record_uploads it does the same for the values fixture.
 
 #include "fingerprint_harness.h"
 #include "graph_fingerprint.h"
@@ -55,13 +58,14 @@ struct TinyGraph {
     ggml_gallocr_ptr alloc;
     ggml_cgraph *    graph = nullptr; // owned by ctx
     ggml_tensor *    a     = nullptr; // owned by ctx
+    ggml_tensor *    b     = nullptr; // owned by ctx
     ggml_tensor *    out   = nullptr; // owned by ctx
 
     explicit TinyGraph(ggml_backend_t be) {
         ggml_init_params p = { 16 * ggml_tensor_overhead() + ggml_graph_overhead(), nullptr, true };
         ctx.reset(ggml_init(p));
         a = ggml_new_tensor_1d(ctx.get(), GGML_TYPE_F32, 8);
-        ggml_tensor * b = ggml_new_tensor_1d(ctx.get(), GGML_TYPE_F32, 8);
+        b = ggml_new_tensor_1d(ctx.get(), GGML_TYPE_F32, 8);
         ggml_set_name(a, "a");
         ggml_set_name(b, "b");
         ggml_set_input(a);
@@ -130,6 +134,55 @@ struct FormatGraph {
         ggml_build_forward_expand(graph, odd);
     }
 };
+
+std::string fnv_hex(const void * data, size_t size) {
+    uint64_t h = 1469598103934665603ULL;
+    for (size_t i = 0; i < size; ++i) h = (h ^ static_cast<const unsigned char *>(data)[i]) * 1099511628211ULL;
+    char out[17];
+    std::snprintf(out, sizeof(out), "%016llx", (unsigned long long) h);
+    return out;
+}
+
+void uploads(ggml_backend_t be) {
+    TinyGraph g(be);
+    const std::vector<float> va = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    const std::vector<float> vb = { 9, 10 };
+
+    ggml_backend_tensor_set(g.a, va.data(), 0, ggml_nbytes(g.a)); // before recording: not kept
+    recording_start(be);
+    ggml_backend_tensor_set(g.a, va.data(), 0, ggml_nbytes(g.a));
+    ggml_backend_tensor_set(g.b, vb.data(), 4 * sizeof(float), vb.size() * sizeof(float));
+    ggml_backend_graph_compute(be, g.graph);
+    ggml_backend_graph_compute(be, g.graph); // no upload: no block
+    ggml_backend_tensor_set(g.a, vb.data(), 0, vb.size() * sizeof(float));
+    recording_pause(be);
+    ggml_backend_tensor_set(g.a, va.data(), 0, ggml_nbytes(g.a)); // paused: not kept
+    ggml_backend_graph_compute(be, g.graph);
+    recording_resume(be);
+    ggml_backend_tensor_set(g.b, va.data(), 0, ggml_nbytes(g.b));
+    recording_stop(be);
+    const std::string text = recording_uploads(be);
+
+    const std::string expected =
+        "uploads 2 graph 0\n"
+        "U0 L0 a off=0 size=32 fnv=" + fnv_hex(va.data(), 32) + "\n"
+        "U1 L1 b off=16 size=8 fnv=" + fnv_hex(vb.data(), 8) + "\n"
+        "uploads 1 graph -\n"
+        "U2 - a off=0 size=8 fnv=" + fnv_hex(vb.data(), 8) + "\n"
+        "uploads 1 graph -\n"
+        "U3 - b off=0 size=32 fnv=" + fnv_hex(va.data(), 32) + "\n";
+    check(text == expected, "uploads are recorded per block with ref, name, range and hash");
+    if (text != expected) std::printf("  got:\n%s  expected:\n%s", text.c_str(), expected.c_str());
+    check(fnv_hex(va.data(), 32) != fnv_hex(vb.data(), 8), "different bytes hash differently");
+
+    recording_start(be);
+    ggml_backend_tensor_set(g.a, va.data(), 0, ggml_nbytes(g.a));
+    recording_start(be);
+    recording_stop(be);
+    check(recording_uploads(be).empty(), "recording_start clears earlier uploads");
+    ggml_backend_tensor_set(g.a, va.data(), 0, ggml_nbytes(g.a));
+    check(recording_uploads(be).empty(), "uploads after stop are not kept");
+}
 
 void format() {
     FormatGraph g;
@@ -269,6 +322,42 @@ FingerprintScenario tiny_scenario(const std::string & id, int n_graphs, bool pre
     } };
 }
 
+// A scenario that uploads `value` into a TinyGraph's input, then computes it.
+FingerprintScenario upload_scenario(const std::string & id, float value) {
+    return { id, [=](ggml_backend_t be, std::string &) -> ScenarioBody {
+        auto g = std::make_shared<TinyGraph>(be);
+        return [=](std::string &) {
+            const std::vector<float> v(8, value);
+            ggml_backend_tensor_set(g->a, v.data(), 0, ggml_nbytes(g->a));
+            return ggml_backend_graph_compute(be, g->graph) == GGML_STATUS_SUCCESS;
+        };
+    } };
+}
+
+void harness_uploads(const std::string & dir) {
+    FingerprintSuite suite;
+    suite.header = "test fingerprint v1";
+    suite.record_uploads = true;
+    suite.scenarios = { upload_scenario("u/one", 1.0f) };
+
+    FingerprintOptions opt;
+    opt.fixture_dir = dir + "/fixtures-uploads";
+    opt.update = true;
+    check(run_fingerprint_suite(suite, opt) == 0, "--update writes the graph and values fixtures");
+    std::string values;
+    check(read_file(opt.fixture_dir + "/u/one.values.txt", values) &&
+          values.rfind("# test fingerprint v1 uploads: u/one\nuploads 1 graph 0\nU0 L0 a off=0 size=32 fnv=", 0) == 0,
+          "the values fixture holds the header line and the uploads");
+    check(std::filesystem::exists(opt.fixture_dir + "/u/one.txt"), "the graph fixture is written too");
+
+    opt.update = false;
+    check(run_fingerprint_suite(suite, opt) == 0, "the suite passes on the values fixture it wrote");
+    suite.scenarios = { upload_scenario("u/one", 2.0f) };
+    check(run_fingerprint_suite(suite, opt) == 1, "a changed uploaded value fails");
+    std::filesystem::remove(opt.fixture_dir + "/u/one.values.txt");
+    check(run_fingerprint_suite(suite, opt) == 1, "a missing values fixture fails");
+}
+
 void harness(const std::string & dir) {
     const TempDir tmp("luce-fp-harness");
     check(!tmp.path().empty() && std::filesystem::is_directory(tmp.path()), "TempDir creates a directory");
@@ -330,6 +419,7 @@ void harness(const std::string & dir) {
 int main() {
     const BackendPtr backend = recording_backend_new();
     recording(backend.get());
+    uploads(backend.get());
     format();
 
     const TempDir dir("luce-fp-support");
@@ -337,6 +427,7 @@ int main() {
     safetensors_writer(dir.path());
     torch_writer(dir.path());
     harness(dir.path());
+    harness_uploads(dir.path());
     if (g_failures) return 1;
     std::printf("fingerprint support: all checks passed\n");
     return 0;

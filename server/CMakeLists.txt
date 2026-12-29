@@ -743,9 +743,9 @@ add_library(luce_common STATIC
     src/common/backend_precision.cpp
     src/common/daemon_loop.cpp
     src/common/gguf_inspect.cpp
-    src/common/backend_plan.cpp
-    src/common/backend_factory.cpp
-    src/common/feature_gate.cpp
+    src/builder/backend_plan.cpp
+    src/builder/backend_factory.cpp
+    src/builder/feature_gate.cpp
     src/placement/placement_config.cpp
     src/placement/device_select.cpp
     # Expert-parallel cluster runtime. GPU-free parts are always compiled;
@@ -3133,8 +3133,8 @@ if(LUCE_TESTS)
             test/unit/test_backend_plan.cpp
             test/unit/test_launch_policy.cpp
             test/unit/test_kfd_topology.cpp
-            src/common/backend_plan.cpp
-            src/common/feature_gate.cpp
+            src/builder/backend_plan.cpp
+            src/builder/feature_gate.cpp
             src/kv_quant.cpp
             src/placement/placement_config.cpp)
         target_include_directories(test_feature_gate PRIVATE

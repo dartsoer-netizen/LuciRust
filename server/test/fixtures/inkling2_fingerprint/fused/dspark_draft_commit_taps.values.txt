@@ -1,0 +1,8 @@
+# inkling2 graph fingerprint v1 uploads: fused/dspark_draft_commit_taps
+uploads 2 graph 0
+U0 L2 leaf_2 off=0 size=4 fnv=f089cfdd529c2eb9
+U1 L9 leaf_9 off=0 size=32 fnv=e71d9111d296b94b
+uploads 3 graph 1
+U2 - cache.last_taps off=0 size=2048 fnv=19dbc3365ea56383
+U3 L1 leaf_1 off=0 size=6144 fnv=e2380c1c884495ee
+U4 L5 leaf_5 off=0 size=12 fnv=61a27aaa622f7972

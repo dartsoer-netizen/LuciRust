@@ -1,0 +1,38 @@
+# inkling2 graph fingerprint v1 uploads: mixed/2dsd_advance_nodes
+uploads 6 graph 0
+U0 L39 leaf_39 off=0 size=228 fnv=f0f4547b2d20536b
+U1 L40 leaf_40 off=0 size=4 fnv=2fff48b614115573
+U2 L156 leaf_156 off=0 size=12 fnv=406df7d597c02da1
+U3 L53 leaf_53 off=0 size=12 fnv=c327e8bf29be1593
+U4 L3 leaf_3 off=0 size=12 fnv=6fdedb25bbb27e53
+U5 L1 leaf_1 off=0 size=12 fnv=2b3db54a87525d3a
+uploads 7 graph 1
+U6 L47 leaf_47 off=0 size=304 fnv=9bd99d8767b10b85
+U7 L48 leaf_48 off=0 size=4 fnv=2fff48b614115573
+U8 L188 leaf_188 off=0 size=16 fnv=3e27d80de21cfc11
+U9 L37 leaf_37 off=0 size=16 fnv=5420115802dc1402
+U10 L1 leaf_1 off=0 size=16 fnv=4fd51986a7e59503
+U11 L2 leaf_2 off=0 size=16 fnv=2c5dcee513755482
+U12 L31 leaf_31 off=0 size=16 fnv=4fd51986a7e59503
+uploads 6 graph 2
+U13 L37 leaf_37 off=0 size=304 fnv=afc836aa289709f4
+U14 L38 leaf_38 off=0 size=4 fnv=2fff48b614115573
+U15 L164 leaf_164 off=0 size=16 fnv=3e27d80de21cfc11
+U16 L51 leaf_51 off=0 size=16 fnv=a31e272015f12c43
+U17 L1 leaf_1 off=0 size=16 fnv=4fd51986a7e59503
+U18 L3 leaf_3 off=0 size=16 fnv=2c5dcee513755482
+uploads 7 graph 3
+U19 L47 leaf_47 off=0 size=304 fnv=97c1b48733cfb696
+U20 L48 leaf_48 off=0 size=4 fnv=2fff48b614115573
+U21 L188 leaf_188 off=0 size=16 fnv=3e27d80de21cfc11
+U22 L37 leaf_37 off=0 size=16 fnv=ca6379f7a8f0bf23
+U23 L1 leaf_1 off=0 size=16 fnv=4fd51986a7e59503
+U24 L2 leaf_2 off=0 size=16 fnv=f78aafa3964e1ac3
+U25 L31 leaf_31 off=0 size=16 fnv=2c5dcee513755482
+uploads 6 graph 4
+U26 L37 leaf_37 off=0 size=304 fnv=cf8e81f4fdae1a16
+U27 L38 leaf_38 off=0 size=4 fnv=2fff48b614115573
+U28 L164 leaf_164 off=0 size=16 fnv=3e27d80de21cfc11
+U29 L51 leaf_51 off=0 size=16 fnv=a31e272015f12c43
+U30 L1 leaf_1 off=0 size=16 fnv=4fd51986a7e59503
+U31 L3 leaf_3 off=0 size=16 fnv=f78aafa3964e1ac3

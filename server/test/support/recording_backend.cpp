@@ -5,15 +5,86 @@
 #include "graph_fingerprint.h"
 
 #include "ggml-backend-impl.h"
+#include "ggml-impl.h"
 
+#include <cinttypes>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace luce_test {
 namespace {
+
+// ── Uploads ─────────────────────────────────────────────────────────────────
+// set_tensor reaches the buffer, not the backend, and every recording backend
+// shares one buffer type: the pending uploads live here, and the recording
+// backend turns them on and off (see recording_backend.h).
+
+uint64_t fnv1a64(const void * data, size_t size) {
+    uint64_t h = 1469598103934665603ULL;
+    const auto * p = static_cast<const unsigned char *>(data);
+    for (size_t i = 0; i < size; ++i) h = (h ^ p[i]) * 1099511628211ULL;
+    return h;
+}
+
+struct Upload {
+    const ggml_tensor * tensor; // borrowed; only compared with the next graph's tensors
+    std::string         name;   // encoded at upload time
+    size_t              offset;
+    size_t              size;
+    uint64_t            hash;
+};
+
+class UploadLog {
+public:
+    void set_on(bool on) { on_ = on; }
+
+    void add(const ggml_tensor * tensor, const void * data, size_t offset, size_t size) {
+        if (!on_) return;
+        pending_.push_back({ tensor, encode_tensor_name(tensor->name), offset, size, fnv1a64(data, size) });
+    }
+
+    // Writes the pending uploads as one block ending at `graph` (null: no
+    // graph), numbering them from `next_index`, and clears them.
+    std::string flush(const ggml_cgraph * graph, int graph_index, int & next_index) {
+        std::string out;
+        if (pending_.empty()) return out;
+        const auto refs = graph ? refs_of(graph) : std::unordered_map<const ggml_tensor *, std::string>{};
+        out = "uploads " + std::to_string(pending_.size()) + " graph " +
+              (graph ? std::to_string(graph_index) : std::string("-")) + "\n";
+        for (const Upload & u : pending_) {
+            // A name check too: a tensor freed after its upload could share its
+            // address with one of the graph's.
+            auto it = refs.find(u.tensor);
+            if (it != refs.end() && encode_tensor_name(it->first->name) != u.name) it = refs.end();
+            char hash[17];
+            std::snprintf(hash, sizeof(hash), "%016" PRIx64, u.hash);
+            out += "U" + std::to_string(next_index++) + " " + (it != refs.end() ? it->second : "-") + " " + u.name +
+                   " off=" + std::to_string(u.offset) + " size=" + std::to_string(u.size) + " fnv=" + hash + "\n";
+        }
+        pending_.clear();
+        return out;
+    }
+
+private:
+    // A tensor's L<i> / N<i> in `graph` (graph_fingerprint.h).
+    static std::unordered_map<const ggml_tensor *, std::string> refs_of(const ggml_cgraph * graph) {
+        std::unordered_map<const ggml_tensor *, std::string> refs;
+        for (int i = 0; i < graph->n_leafs; ++i) refs.emplace(graph->leafs[i], "L" + std::to_string(i));
+        for (int i = 0; i < graph->n_nodes; ++i) refs.emplace(graph->nodes[i], "N" + std::to_string(i));
+        return refs;
+    }
+
+    bool                on_ = false;
+    std::vector<Upload> pending_;
+};
+
+UploadLog g_uploads;
 
 // ── Buffer: plain host memory ───────────────────────────────────────────────
 // calloc keeps untouched pages unmapped: graph buffers are allocated for every
@@ -45,6 +116,7 @@ void buffer_memset_tensor(ggml_backend_buffer_t, ggml_tensor * tensor, uint8_t v
 
 void buffer_set_tensor(ggml_backend_buffer_t, ggml_tensor * tensor, const void * data, size_t offset, size_t size) {
     std::memcpy((char *) tensor->data + offset, data, size);
+    g_uploads.add(tensor, data, offset, size);
 }
 
 // Read-backs see zeros, whatever was uploaded: the graphs that depend on
@@ -154,7 +226,15 @@ ggml_backend_device g_device = {
 struct Recorder {
     bool        recording = false;
     int         n_graphs  = 0;
+    int         n_uploads = 0;
     std::string text;
+    std::string uploads;
+
+    void set_recording(bool on) {
+        if (!on) uploads += g_uploads.flush(nullptr, -1, n_uploads);
+        recording = on;
+        g_uploads.set_on(on);
+    }
 };
 
 ggml_guid g_guid = { 0x6c, 0x75, 0x63, 0x69, 0x2d, 0x66, 0x70, 0x2d,
@@ -173,6 +253,7 @@ ggml_status backend_graph_compute(ggml_backend_t backend, ggml_cgraph * cgraph) 
     auto * rec = static_cast<Recorder *>(backend->context);
     if (rec->recording) {
         rec->text += serialize_graph(cgraph, rec->n_graphs);
+        rec->uploads += g_uploads.flush(cgraph, rec->n_graphs, rec->n_uploads);
         ++rec->n_graphs;
     }
     return GGML_STATUS_SUCCESS;
@@ -220,19 +301,29 @@ bool recording_backend_is(ggml_backend_t backend) {
 
 void recording_start(ggml_backend_t backend) {
     Recorder & rec = recorder_of(backend);
-    rec.recording = true;
-    rec.n_graphs = 0;
+    rec.set_recording(false); // drops nothing: uploads are only pending while recording
+    rec.n_graphs  = 0;
+    rec.n_uploads = 0;
     rec.text.clear();
+    rec.uploads.clear();
+    rec.set_recording(true);
 }
 
 std::string recording_stop(ggml_backend_t backend) {
     Recorder & rec = recorder_of(backend);
-    rec.recording = false;
+    rec.set_recording(false);
     return std::move(rec.text);
 }
 
-void recording_pause(ggml_backend_t backend) { recorder_of(backend).recording = false; }
+std::string recording_uploads(ggml_backend_t backend) {
+    Recorder & rec = recorder_of(backend);
+    std::string out = std::move(rec.uploads);
+    rec.uploads.clear();
+    return out;
+}
 
-void recording_resume(ggml_backend_t backend) { recorder_of(backend).recording = true; }
+void recording_pause(ggml_backend_t backend) { recorder_of(backend).set_recording(false); }
+
+void recording_resume(ggml_backend_t backend) { recorder_of(backend).set_recording(true); }
 
 } // namespace luce_test

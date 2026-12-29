@@ -1,0 +1,278 @@
+# inkling2 graph fingerprint v1: fused/2dsd_commit_nodes
+graph 0 leafs 146 nodes 24
+L0 tree.prefix_k.0 q8_0 32,2568,2,1
+L1 tree.prefix_v.0 q8_0 32,2568,2,1
+L2 tree.tree_k.0 q8_0 32,129,2,1
+L3 tree.tree_v.0 q8_0 32,129,2,1
+L4 tree.prefix_conv.0 f32 3,384,1,1
+L5 tree.tree_conv.0 f32 384,129,1,1
+L6 leaf_6 i32 16,1,1,1
+L7 leaf_7 i32 2,1,1,1
+L8 tree.prefix_k.1 q8_0 32,2568,2,1
+L9 tree.prefix_v.1 q8_0 32,2568,2,1
+L10 tree.tree_k.1 q8_0 32,129,2,1
+L11 tree.tree_v.1 q8_0 32,129,2,1
+L12 tree.prefix_conv.1 f32 3,384,1,1
+L13 tree.tree_conv.1 f32 384,129,1,1
+L14 tree.prefix_k.2 q8_0 32,2568,2,1
+L15 tree.prefix_v.2 q8_0 32,2568,2,1
+L16 tree.tree_k.2 q8_0 32,129,2,1
+L17 tree.tree_v.2 q8_0 32,129,2,1
+L18 tree.prefix_conv.2 f32 3,384,1,1
+L19 tree.tree_conv.2 f32 384,129,1,1
+L20 tree.prefix_k.3 q8_0 32,2568,2,1
+L21 tree.prefix_v.3 q8_0 32,2568,2,1
+L22 tree.tree_k.3 q8_0 32,129,2,1
+L23 tree.tree_v.3 q8_0 32,129,2,1
+L24 tree.prefix_conv.3 f32 3,384,1,1
+L25 tree.tree_conv.3 f32 384,129,1,1
+L26 tree.prefix_k.4 q8_0 32,2568,2,1
+L27 tree.prefix_v.4 q8_0 32,2568,2,1
+L28 tree.tree_k.4 q8_0 32,129,2,1
+L29 tree.tree_v.4 q8_0 32,129,2,1
+L30 tree.prefix_conv.4 f32 3,384,1,1
+L31 tree.tree_conv.4 f32 384,129,1,1
+L32 tree.prefix_k.5 q8_0 32,2048,2,1
+L33 tree.prefix_v.5 q8_0 32,2048,2,1
+L34 tree.tree_k.5 q8_0 32,129,2,1
+L35 tree.tree_v.5 q8_0 32,129,2,1
+L36 tree.prefix_conv.5 f32 3,384,1,1
+L37 tree.tree_conv.5 f32 384,129,1,1
+L38 tree.prefix_k.6 q8_0 32,2568,2,3
+L39 tree.prefix_v.6 q8_0 32,2568,2,3
+L40 tree.tree_k.6 q8_0 32,129,2,3
+L41 tree.tree_v.6 q8_0 32,129,2,3
+L42 tree.prefix_conv.6 f32 3,384,3,1
+L43 tree.tree_conv.6 f32 384,129,3,1
+L44 tree.prefix_k.7 q8_0 32,2568,2,3
+L45 tree.prefix_v.7 q8_0 32,2568,2,3
+L46 tree.tree_k.7 q8_0 32,129,2,3
+L47 tree.tree_v.7 q8_0 32,129,2,3
+L48 tree.prefix_conv.7 f32 3,384,3,1
+L49 tree.tree_conv.7 f32 384,129,3,1
+L50 tree.prefix_k.8 q8_0 32,2568,2,3
+L51 tree.prefix_v.8 q8_0 32,2568,2,3
+L52 tree.tree_k.8 q8_0 32,129,2,3
+L53 tree.tree_v.8 q8_0 32,129,2,3
+L54 tree.prefix_conv.8 f32 3,384,3,1
+L55 tree.tree_conv.8 f32 384,129,3,1
+L56 tree.prefix_k.9 q8_0 32,2568,2,3
+L57 tree.prefix_v.9 q8_0 32,2568,2,3
+L58 tree.tree_k.9 q8_0 32,129,2,3
+L59 tree.tree_v.9 q8_0 32,129,2,3
+L60 tree.prefix_conv.9 f32 3,384,3,1
+L61 tree.tree_conv.9 f32 384,129,3,1
+L62 tree.prefix_k.10 q8_0 32,2568,2,3
+L63 tree.prefix_v.10 q8_0 32,2568,2,3
+L64 tree.tree_k.10 q8_0 32,129,2,3
+L65 tree.tree_v.10 q8_0 32,129,2,3
+L66 tree.prefix_conv.10 f32 3,384,3,1
+L67 tree.tree_conv.10 f32 384,129,3,1
+L68 tree.prefix_k.11 q8_0 32,2048,2,3
+L69 tree.prefix_v.11 q8_0 32,2048,2,3
+L70 tree.tree_k.11 q8_0 32,129,2,3
+L71 tree.tree_v.11 q8_0 32,129,2,3
+L72 tree.prefix_conv.11 f32 3,384,3,1
+L73 tree.tree_conv.11 f32 384,129,3,1
+L74 tree.prefix_k.12 q8_0 32,2568,2,3
+L75 tree.prefix_v.12 q8_0 32,2568,2,3
+L76 tree.tree_k.12 q8_0 32,129,2,3
+L77 tree.tree_v.12 q8_0 32,129,2,3
+L78 tree.prefix_conv.12 f32 3,384,3,1
+L79 tree.tree_conv.12 f32 384,129,3,1
+L80 tree.prefix_k.13 q8_0 32,2568,2,3
+L81 tree.prefix_v.13 q8_0 32,2568,2,3
+L82 tree.tree_k.13 q8_0 32,129,2,3
+L83 tree.tree_v.13 q8_0 32,129,2,3
+L84 tree.prefix_conv.13 f32 3,384,3,1
+L85 tree.tree_conv.13 f32 384,129,3,1
+L86 tree.prefix_k.14 q8_0 32,2568,2,3
+L87 tree.prefix_v.14 q8_0 32,2568,2,3
+L88 tree.tree_k.14 q8_0 32,129,2,3
+L89 tree.tree_v.14 q8_0 32,129,2,3
+L90 tree.prefix_conv.14 f32 3,384,3,1
+L91 tree.tree_conv.14 f32 384,129,3,1
+L92 tree.prefix_k.15 q8_0 32,2568,2,3
+L93 tree.prefix_v.15 q8_0 32,2568,2,3
+L94 tree.tree_k.15 q8_0 32,129,2,3
+L95 tree.tree_v.15 q8_0 32,129,2,3
+L96 tree.prefix_conv.15 f32 3,384,3,1
+L97 tree.tree_conv.15 f32 384,129,3,1
+L98 tree.prefix_k.16 q8_0 32,2568,2,3
+L99 tree.prefix_v.16 q8_0 32,2568,2,3
+L100 tree.tree_k.16 q8_0 32,129,2,3
+L101 tree.tree_v.16 q8_0 32,129,2,3
+L102 tree.prefix_conv.16 f32 3,384,3,1
+L103 tree.tree_conv.16 f32 384,129,3,1
+L104 tree.prefix_k.17 q8_0 32,2048,2,3
+L105 tree.prefix_v.17 q8_0 32,2048,2,3
+L106 tree.tree_k.17 q8_0 32,129,2,3
+L107 tree.tree_v.17 q8_0 32,129,2,3
+L108 tree.prefix_conv.17 f32 3,384,3,1
+L109 tree.tree_conv.17 f32 384,129,3,1
+L110 tree.prefix_k.18 q8_0 32,2568,2,3
+L111 tree.prefix_v.18 q8_0 32,2568,2,3
+L112 tree.tree_k.18 q8_0 32,129,2,3
+L113 tree.tree_v.18 q8_0 32,129,2,3
+L114 tree.prefix_conv.18 f32 3,384,3,1
+L115 tree.tree_conv.18 f32 384,129,3,1
+L116 tree.prefix_k.19 q8_0 32,2568,2,3
+L117 tree.prefix_v.19 q8_0 32,2568,2,3
+L118 tree.tree_k.19 q8_0 32,129,2,3
+L119 tree.tree_v.19 q8_0 32,129,2,3
+L120 tree.prefix_conv.19 f32 3,384,3,1
+L121 tree.tree_conv.19 f32 384,129,3,1
+L122 tree.prefix_k.20 q8_0 32,2568,2,3
+L123 tree.prefix_v.20 q8_0 32,2568,2,3
+L124 tree.tree_k.20 q8_0 32,129,2,3
+L125 tree.tree_v.20 q8_0 32,129,2,3
+L126 tree.prefix_conv.20 f32 3,384,3,1
+L127 tree.tree_conv.20 f32 384,129,3,1
+L128 tree.prefix_k.21 q8_0 32,2568,2,3
+L129 tree.prefix_v.21 q8_0 32,2568,2,3
+L130 tree.tree_k.21 q8_0 32,129,2,3
+L131 tree.tree_v.21 q8_0 32,129,2,3
+L132 tree.prefix_conv.21 f32 3,384,3,1
+L133 tree.tree_conv.21 f32 384,129,3,1
+L134 tree.prefix_k.22 q8_0 32,2568,2,3
+L135 tree.prefix_v.22 q8_0 32,2568,2,3
+L136 tree.tree_k.22 q8_0 32,129,2,3
+L137 tree.tree_v.22 q8_0 32,129,2,3
+L138 tree.prefix_conv.22 f32 3,384,3,1
+L139 tree.tree_conv.22 f32 384,129,3,1
+L140 tree.prefix_k.23 q8_0 32,2048,2,3
+L141 tree.prefix_v.23 q8_0 32,2048,2,3
+L142 tree.tree_k.23 q8_0 32,129,2,3
+L143 tree.tree_v.23 q8_0 32,129,2,3
+L144 tree.prefix_conv.23 f32 3,384,3,1
+L145 tree.tree_conv.23 f32 384,129,3,1
+N0 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L0,L1,L2,L3,L4,L5,L6,L7
+N1 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L8,L9,L10,L11,L12,L13,L6,L7
+N2 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L14,L15,L16,L17,L18,L19,L6,L7
+N3 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L20,L21,L22,L23,L24,L25,L6,L7
+N4 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L26,L27,L28,L29,L30,L31,L6,L7
+N5 INKLING2_OP p=00000024 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L32,L33,L34,L35,L36,L37,L6,L7
+N6 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L38,L39,L40,L41,L42,L43,L6,L7
+N7 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L44,L45,L46,L47,L48,L49,L6,L7
+N8 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L50,L51,L52,L53,L54,L55,L6,L7
+N9 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L56,L57,L58,L59,L60,L61,L6,L7
+N10 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L62,L63,L64,L65,L66,L67,L6,L7
+N11 INKLING2_OP p=00000024 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L68,L69,L70,L71,L72,L73,L6,L7
+N12 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L74,L75,L76,L77,L78,L79,L6,L7
+N13 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L80,L81,L82,L83,L84,L85,L6,L7
+N14 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L86,L87,L88,L89,L90,L91,L6,L7
+N15 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L92,L93,L94,L95,L96,L97,L6,L7
+N16 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L98,L99,L100,L101,L102,L103,L6,L7
+N17 INKLING2_OP p=00000024 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L104,L105,L106,L107,L108,L109,L6,L7
+N18 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L110,L111,L112,L113,L114,L115,L6,L7
+N19 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L116,L117,L118,L119,L120,L121,L6,L7
+N20 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L122,L123,L124,L125,L126,L127,L6,L7
+N21 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L128,L129,L130,L131,L132,L133,L6,L7
+N22 INKLING2_OP p=00000024.00000400 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L134,L135,L136,L137,L138,L139,L6,L7
+N23 INKLING2_OP p=00000024 i32 ne=1,1,1,1 nb=4,4,4,4 offs=0 vs=- src=L140,L141,L142,L143,L144,L145,L6,L7
+graph 1 leafs 26 nodes 79
+L0 2dsd.blk.0.wqkv q8_0 128,256,1,1
+L1 2dsd.fc q8_0 640,128,1,1
+L2 tree.node_features f16 640,387,1,1
+L3 leaf_3 i32 2,1,1,1
+L4 2dsd.hidden_norm f32 128,1,1,1
+L5 2dsd.blk.0.k_norm f32 32,1,1,1
+L6 leaf_6 i32 2,1,1,1
+L7 leaf_7 i32 2,1,1,1
+L8 tree.draft_k.0 f16 32,2304,2,1
+L9 tree.draft_v.0 f16 32,2304,2,1
+L10 2dsd.blk.1.wqkv q8_0 128,256,1,1
+L11 2dsd.blk.1.k_norm f32 32,1,1,1
+L12 tree.draft_k.1 f16 32,2304,2,1
+L13 tree.draft_v.1 f16 32,2304,2,1
+L14 2dsd.blk.2.wqkv q8_0 128,256,1,1
+L15 2dsd.blk.2.k_norm f32 32,1,1,1
+L16 tree.draft_k.2 f16 32,2304,2,1
+L17 tree.draft_v.2 f16 32,2304,2,1
+L18 2dsd.blk.3.wqkv q8_0 128,256,1,1
+L19 2dsd.blk.3.k_norm f32 32,1,1,1
+L20 tree.draft_k.3 f16 32,2304,2,1
+L21 tree.draft_v.3 f16 32,2304,2,1
+L22 2dsd.blk.4.wqkv q8_0 128,256,1,1
+L23 2dsd.blk.4.k_norm f32 32,1,1,1
+L24 tree.draft_k.4 f16 32,2304,2,1
+L25 tree.draft_v.4 f16 32,2304,2,1
+N0 VIEW p=00004400 q8_0 ne=128,128,1,1 nb=34,136,17408,17408 offs=17408 vs=L0 src=L0
+N1 GET_ROWS p=- f32 ne=640,2,1,1 nb=4,2560,5120,5120 offs=0 vs=- src=L2,L3
+N2 MUL_MAT p=- f32 ne=128,2,1,1 nb=4,512,1024,1024 offs=0 vs=- src=L1,N1
+N3 INKLING2_OP p=00000022.358637bd f32 ne=128,2,1,1 nb=4,512,1024,1024 offs=0 vs=- src=N2,L4
+N4 RESHAPE p=- f32 ne=128,2,1,1 nb=4,512,1024,1024 offs=0 vs=N3 src=N3
+N5 MUL_MAT p=- f32 ne=128,2,1,1 nb=4,512,1024,1024 offs=0 vs=- src=N0,N4
+N6 VIEW p=- f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=0 vs=N5 src=N5
+N7 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N6
+N8 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N7 src=N7
+N9 RMS_NORM p=358637bd f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N8
+N10 MUL p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N9,L5
+N11 ROPE p=00000000.00000020.00000002.00000000.00000000.49742400.3f800000.00000000.3f800000 f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N10,L6
+N12 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N11 src=N11
+N13 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L8 src=N12,L7,L8
+N14 VIEW p=00000100 f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=256 vs=N5 src=N5
+N15 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N14
+N16 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N15 src=N15
+N17 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N15 src=N16
+N18 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L9 src=N17,L7,L9
+N19 VIEW p=00004400 q8_0 ne=128,128,1,1 nb=34,136,17408,17408 offs=17408 vs=L10 src=L10
+N20 MUL_MAT p=- f32 ne=128,2,1,1 nb=4,512,1024,1024 offs=0 vs=- src=N19,N4
+N21 VIEW p=- f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=0 vs=N20 src=N20
+N22 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N21
+N23 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N22 src=N22
+N24 RMS_NORM p=358637bd f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N23
+N25 MUL p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N24,L11
+N26 ROPE p=00000000.00000020.00000002.00000000.00000000.49742400.3f800000.00000000.3f800000 f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N25,L6
+N27 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N26 src=N26
+N28 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L12 src=N27,L7,L12
+N29 VIEW p=00000100 f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=256 vs=N20 src=N20
+N30 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N29
+N31 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N30 src=N30
+N32 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N30 src=N31
+N33 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L13 src=N32,L7,L13
+N34 VIEW p=00004400 q8_0 ne=128,128,1,1 nb=34,136,17408,17408 offs=17408 vs=L14 src=L14
+N35 MUL_MAT p=- f32 ne=128,2,1,1 nb=4,512,1024,1024 offs=0 vs=- src=N34,N4
+N36 VIEW p=- f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=0 vs=N35 src=N35
+N37 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N36
+N38 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N37 src=N37
+N39 RMS_NORM p=358637bd f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N38
+N40 MUL p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N39,L15
+N41 ROPE p=00000000.00000020.00000002.00000000.00000000.49742400.3f800000.00000000.3f800000 f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N40,L6
+N42 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N41 src=N41
+N43 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L16 src=N42,L7,L16
+N44 VIEW p=00000100 f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=256 vs=N35 src=N35
+N45 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N44
+N46 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N45 src=N45
+N47 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N45 src=N46
+N48 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L17 src=N47,L7,L17
+N49 VIEW p=00004400 q8_0 ne=128,128,1,1 nb=34,136,17408,17408 offs=17408 vs=L18 src=L18
+N50 MUL_MAT p=- f32 ne=128,2,1,1 nb=4,512,1024,1024 offs=0 vs=- src=N49,N4
+N51 VIEW p=- f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=0 vs=N50 src=N50
+N52 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N51
+N53 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N52 src=N52
+N54 RMS_NORM p=358637bd f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N53
+N55 MUL p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N54,L19
+N56 ROPE p=00000000.00000020.00000002.00000000.00000000.49742400.3f800000.00000000.3f800000 f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N55,L6
+N57 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N56 src=N56
+N58 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L20 src=N57,L7,L20
+N59 VIEW p=00000100 f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=256 vs=N50 src=N50
+N60 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N59
+N61 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N60 src=N60
+N62 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N60 src=N61
+N63 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L21 src=N62,L7,L21
+N64 VIEW p=00004400 q8_0 ne=128,128,1,1 nb=34,136,17408,17408 offs=17408 vs=L22 src=L22
+N65 MUL_MAT p=- f32 ne=128,2,1,1 nb=4,512,1024,1024 offs=0 vs=- src=N64,N4
+N66 VIEW p=- f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=0 vs=N65 src=N65
+N67 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N66
+N68 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N67 src=N67
+N69 RMS_NORM p=358637bd f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N68
+N70 MUL p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N69,L23
+N71 ROPE p=00000000.00000020.00000002.00000000.00000000.49742400.3f800000.00000000.3f800000 f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=- src=N70,L6
+N72 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N71 src=N71
+N73 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L24 src=N72,L7,L24
+N74 VIEW p=00000100 f32 ne=64,2,1,1 nb=4,512,1024,1024 offs=256 vs=N65 src=N65
+N75 CONT p=- f32 ne=64,2,1,1 nb=4,256,512,512 offs=0 vs=- src=N74
+N76 RESHAPE p=- f32 ne=32,2,2,1 nb=4,128,256,512 offs=0 vs=N75 src=N75
+N77 PERMUTE p=00000000.00000002.00000001.00000003 f32 ne=32,2,2,1 nb=4,256,128,512 offs=0 vs=N75 src=N76
+N78 SET_ROWS p=- f16 ne=32,2304,2,1 nb=2,64,147456,294912 offs=0 vs=L25 src=N77,L7,L25

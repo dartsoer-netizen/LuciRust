@@ -1,0 +1,7 @@
+# inkling2 graph fingerprint v1 uploads: mixed/verify_t4
+uploads 3 graph 0
+U0 L21 leaf_21 off=0 size=16 fnv=d4732f4c1da8fd37
+U1 L38 leaf_38 off=0 size=16 fnv=ee79a2c48aa7c7ab
+U2 L31 leaf_31 off=0 size=16 fnv=ebec2bea4f3b8e79
+uploads 1 graph 1
+U3 L2 leaf_2 off=0 size=4 fnv=91599a98306c74a2

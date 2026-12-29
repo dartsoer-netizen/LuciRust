@@ -1,0 +1,18 @@
+# The checks of new/. Any warning is a failure. Files *.probe.cpp are not
+# checked: they must not compile.
+# bugprone-easily-swappable-parameters is off because the user has not decided
+# about it yet.
+# cppcoreguidelines-avoid-const-or-ref-data-members is off: borrowed objects are
+# held as references (Borrowing in CLAUDE.md).
+Checks: >
+  -*,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-const-or-ref-data-members,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  clang-analyzer-*,
+  performance-*,
+  -performance-enum-size
+WarningsAsErrors: '*'
+# Headers of new/luci and new/tests; nothing of deps/.
+HeaderFilterRegex: '.*/new/(luci|tests)/.*'

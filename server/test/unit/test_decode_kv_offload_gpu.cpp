@@ -3,7 +3,7 @@
 // cannot establish recurrent/compressor/draft isolation on the real graphs.
 #include "CppUnitTestFramework.hpp"
 #include "model_test_paths.h"
-#include "common/backend_factory.h"
+#include "builder/backend_factory.h"
 #include "common/model_backend.h"
 #include "common/batching/batch_engine.h"
 #include "server/tokenizer.h"

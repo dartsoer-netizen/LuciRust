@@ -1,0 +1,36 @@
+#include <luci/graph/ggml/context.h>
+#include <luci/graph/ggml/type_map.h>
+
+#include <ggml-alloc.h>
+#include <ggml-backend.h>
+#include <ggml.h>
+
+namespace luci::ggml {
+
+Context::Context(std::size_t tensors, std::size_t graph_capacity)
+    : context_(ggml_init({
+          .mem_size = ggml_tensor_overhead() * tensors +
+                      (graph_capacity == 0 ? 0
+                                           : ggml_graph_overhead_custom(graph_capacity, false)),
+          .mem_buffer = nullptr,
+          .no_alloc = true,
+      })) {}
+
+Tensor Context::tensor(const Shape & shape, ElementType type) const {
+    const auto [x, y, z, w] = shape.sizes();
+    return {context_.get(), ggml_new_tensor_4d(context_.get(), TypeMap::of(type), x, y, z, w)};
+}
+
+ComputeGraph Context::graph(std::size_t capacity) const {
+    return {context_.get(), ggml_new_graph_custom(context_.get(), capacity, false)};
+}
+
+Result<Buffer> Context::allocate_on(ggml_backend * backend) const {
+    return Buffer::allocate(context_.get(), backend);
+}
+
+void Context::Deleter::operator()(ggml_context * context) const {
+    ggml_free(context);
+}
+
+}  // namespace luci::ggml

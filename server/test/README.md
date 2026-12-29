@@ -130,7 +130,10 @@ no model names and includes no model headers; its own CPU test is
 - `recording_backend.*`: a ggml backend with one host buffer type whose
   `graph_compute` serializes the graph instead of computing; read-backs
   return zeros, so graphs that depend on read-back data take the same branch
-  on every run. `recording_start` / `pause` / `resume` / `stop`.
+  on every run. `recording_start` / `pause` / `resume` / `stop`. While
+  recording it also logs every `set_tensor` upload (the tensor's place in the
+  next graph, the byte range and an FNV-1a hash of the bytes), returned by
+  `recording_uploads`; the format is documented in the header.
 - `graph_fingerprint.*`: the text format (documented in the header),
   `serialize_graph`, the parser and the strict comparison: line by line. Two
   uses of one tensor point to the same `L<i>`, so a graph that reads the
@@ -142,7 +145,8 @@ no model names and includes no model headers; its own CPU test is
 - `fingerprint_harness.*`: `TempDir`, `read_file` / `write_file`,
   `clear_luce_env`, the command-line options and `run_fingerprint_suite`,
   which runs each scenario, records it and compares it with its fixture or
-  rewrites the fixture with `--update`.
+  rewrites the fixture with `--update`. A suite with `record_uploads` also
+  compares the uploads with `<scenario>.values.txt` next to the graph fixture.
 
 Every fingerprint test takes the same options:
 
@@ -181,7 +185,10 @@ chunked prefill, decode (also with top-candidate sampling), verify + rollback,
 prefill chunks at T=4, 12 and 24, wavefront with 2, 3 and 6 chunks in both
 variants (6 replays all cached stage graphs), DSpark, and 2DSD. The test also checks that the
 prefill-chunk graphs at T=4, 12 and 24 use different kernels, where the
-builder's T <= 8 and T <= 16 thresholds switch.
+builder's T <= 8 and T <= 16 thresholds switch. The values each scenario
+uploads are compared with `<variant>/<scenario>.values.txt`, so a refactor
+that keeps the graphs but uploads different positions, masks or indices fails
+too.
 
 The ctest `inkling2_graph_fingerprint` (label `cpu`) runs all scenarios.
 

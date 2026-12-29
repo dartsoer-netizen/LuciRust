@@ -19,6 +19,7 @@ from ci_plan import (
     CPP_TESTS,
     DS41_PROFILE,
     JOBS,
+    NEW,
     NONE,
     PY,
     PY_CPP,
@@ -68,6 +69,16 @@ REPO = Path(__file__).resolve().parents[2]
         # The megakernel lane compiles optimizations/megakernel's own CUDA sources.
         (["optimizations/megakernel/kernel.cu"], PY_MK),
         (["uv.lock"], PY_MK),
+        # new/ runs its own build and none of the server jobs.
+        (["new/luci/graph/tensor.cpp", "new/luci/graph/tensor.h"], NEW),
+        (["new/CMakeLists.txt", "new/deps/llama.cpp/ggml/src/ggml.c"], NEW),
+        (["new/tests/fixtures/decode_t1.txt"], NEW),
+        # Its documentation starts no build; markdown keeps the quick-start check.
+        (["new/docs/architecture.md", "new/docs/spec/inkling2.md"], PY),
+        (["new/docs/spec/figure.png"], NONE),
+        ([".github/workflows/new-boundary.yml"], NONE),
+        # A change to both trees runs the jobs of both.
+        (["new/luci/graph/graph.cpp", "server/src/deepseek4/b.cpp"], CPP_DS41 | NEW),
         # Both models run all C++/GPU/serve jobs.
         (["server/src/qwen35/a.cpp", "server/src/deepseek4/b.cpp"], CPP_ALL),
         (["server/src/qwen35/gguf_target_loader.cpp"], CPP_ALL),

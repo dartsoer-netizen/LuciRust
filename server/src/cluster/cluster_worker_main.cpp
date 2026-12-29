@@ -9,7 +9,7 @@
 #include "cluster/cluster_head_backend.h"   // backend_placement_hash
 #include "cluster/cluster_identity.h"
 #include "cluster/cluster_protocol.h"
-#include "common/backend_factory.h"
+#include "builder/backend_factory.h"
 #include "common/cluster_participant.h"
 #include "common/model_backend.h"
 

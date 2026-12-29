@@ -78,6 +78,11 @@ struct FingerprintSuite {
     // Every fingerprint starts with the line "# <header>: <id>".
     std::string                      header;
     std::vector<FingerprintScenario> scenarios;
+    // When set, each scenario also records its set_tensor uploads
+    // (recording_uploads, recording_backend.h) and compares them with
+    // <fixture_dir>/<id>.values.txt, which starts with the line
+    // "# <header> uploads: <id>". --update rewrites both fixtures.
+    bool record_uploads = false;
     // Optional. Runs after every scenario on the recordings that passed, by id;
     // returning false counts as one failure.
     std::function<bool(const std::map<std::string, std::string> & recorded)> check_recorded;

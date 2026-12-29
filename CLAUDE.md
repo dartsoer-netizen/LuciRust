@@ -1,123 +1,130 @@
-# CLAUDE.md
+# LuciRust
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+LuciRust forks Luce-Org/lucebox at 8dacf50. Keep upstream names for binaries, flags, paths, models, repositories and images. Use luci in new/.
+Read [README.md](README.md) for supported models and hardware, launch commands, benchmark figures and the documentation index.
 
-## Project
+## Scope
 
-LuciRust is a fork of [Luce-Org/lucebox](https://github.com/Luce-Org/lucebox) at `8dacf50`: a C++/HIP/CUDA LLM inference engine (`luce_server`) for the AMD R9700 (`gfx1201`) and Ryzen AI MAX+ iGPU (`gfx1151`), alone or together, with a CUDA build for NVIDIA. It serves the OpenAI Chat Completions / Responses and Anthropic Messages APIs on port 8080.
+- Change only what the task requests. Put separately requested extras in their own commits.
+- Change server/ only when explicitly requested. Never include code across the server/ and new/ boundary in either direction. Write new implementations without moving code out of server/.
+- If the task is impossible as written, requires breaking a limit or contradicts observed results, stop and report the problem and options.
+- Verify runtime claims with tests, logs or a debugger. Source searches alone cannot establish which path ran.
 
-Nearly all code is in `server/`. The root is a thin uv workspace + Docker + CI hub; `optimizations/` holds research prototypes. Only the project name changed in the fork: keep upstream's code-level names (`luce_server`, `LUCE_*`, CMake options, paths, model names, Hugging Face repos, Docker image names).
+## Agents
 
-## Build
+- The main session orchestrates. It assigns tasks from new/docs/status.md, reviews and verifies every result, and is the only one that commits and pushes.
+- Coding sessions run on Sonnet. All other agents, such as reading, documentation, checks and measurement runs, run on Haiku.
+- Every coding session is followed by a tester agent on Haiku. It runs the full tests on CPU and GPU, clang-tidy against the base commit and the CI checks, and changes nothing. The coding agent fixes what it finds, then the tester runs again. The main session reviews the diff and the tester's logs before it commits.
+- Save tokens. Run few agents at a time, keep their prompts short and start none that the current step does not need. When told to wait, stop running agents and start no new ones.
+- Agents do not commit, push, call gh or start other agents.
+
+## New engine (`new/`)
+
+Read new/docs/architecture.md before Inkling2 work. It takes precedence over this file. Report conflicts. In it, `old` means today's server/.
+Read [new/docs/status.md](new/docs/status.md) for what exists today and which decisions are open. Do not settle an open decision without asking. Update it when a part changes state.
+Facts about the old Inkling2 code are in section 9 of [the old plan](server/docs/refactor/inkling2_target_design.md).
+
+- Write all code in new/ from scratch. Never move or copy code from server/, including kernels, helpers and tests. Read the old code only to learn what it does. Only two things are copied: ggml, as is, in new/deps/llama.cpp/, and the recorded graph fixtures.
+- Dependencies flow from app → c_api → inkling2 → ops → graph → ggml. Use root-relative includes such as `<luci/graph/tensor.h>`. Keep tests and their helpers in the `tests/` subfolder of the folder they test, as `*.test.cpp`.
+- Use ggml only through our wrapper: only new/luci/graph/ may access it, model ops/ may not. Keep graph/ model-independent. Elsewhere use Tensor, Graph, CompiledGraph and Backend. Defer a shared model core until all models are converted.
+- Keep loaded models and drafters immutable. Design ownership to map directly to Rust types.
+- A Workspace lives as long as the loaded model. It owns KV storage and compiled graphs. Destroy graphs before their KV storage.
+- One Decoder borrows the engine for one conversation at a time. Switching decoders never allocates or copies KV. LayerState views KvStorage.
+- Test two conversations and assert one graph build per kept key. Graphs of partial prompt chunks are not kept. Fused operations may span classes.
+
+## Existing engine (`server/`)
+
+Read server/docs/ENGINE_COMPONENTS.md before serving changes. Treat server/docs/ARCHITECTURE.md, server/DEVELOPER.md and the old Inkling2 refactor plan as historical references.
+
+- Dependencies flow from entry points through builder/ to models and then common/. Only builder/ may name architectures outside model directories. Models never include each other.
+- Keep common/, pflash/ and placement/ free of model headers, types and architecture dispatch. Shared modules accept ggml tensors and plain parameters and need CPU unit tests. Shared test helpers belong in server/test/support/.
+- Inkling2 work must leave server/src/common/ unchanged. Apply upstream Inkling2 fixes only after encountering the bug locally.
+- CLI flags and set environment variables override launch profile defaults.
+
+## C++ rules
+
+Apply to all of new/ and new or restructured code in server/. Preserve the style of incidental edits. Use C++20 for LuciRust and C++17 for vendored ggml. Keep ranges out of CUDA/HIP kernel files.
+
+- **Ownership.** Use RAII and ggml-cpp.h smart pointers. Release resources only in destructors, including graph arenas. No manual allocation with new, cleanup helpers, cleanup lambdas or error-path frees.
+- **Borrowing.** Use values or references for project objects, std::span for array arguments and containers for retained elements. Raw pointers are allowed only for borrowed ggml handles inside wrappers at the ggml boundary, in new/ only in graph/, and for handles and arrays in the C interface luci/c_api/. Document the lifetime owner of each borrowed member and return value.
+- **Construction.** Build fully usable objects. Select weights, kernels and behavioral variants in constructors. Do not select variants per call. No init(), readiness flags or required call sequences.
+- **Encapsulation.** Keep all fields private, including parameter and result bundles. Never access another class's fields or expose mutable internal references or pointers. Read ggml fields only inside wrappers.
+- **Functions.** Put each operation on the class owning its state. Only main, C ABI functions and ggml callback thunks may be free functions. Keep functions short and focused. Group long argument lists into objects. No out-parameters.
+- **Types.** Use namespace-scope enum class instead of boolean parameters, boolean fields or string identifiers. Parse external text at the boundary with one mapping-table class per enum.
+- **Constants.** In new/, read the sizes and constants of a model from its GGUF file, never write them in code. A missing key is an Error. Numbers that the kernels or the algorithm fix stay in the model's folder, each written once with a name and its reason. Check kernel limits while loading and return an Error. graph/ holds no numbers of a model.
+- **Magic numbers.** In new/, tests too, handle a bare number by the first case that fits:
+  1. It follows from other values: write the calculation from their names, such as `heads * head_width`.
+  2. It selects a variant, state or position: use an enum class.
+  3. Otherwise name it: `constexpr` with an explicit type. The name says what the number means, with its unit if it has one, never its value (`graph_capacity`, not `eight`). Add a comment if the name does not explain why this value.
+  - Declare it in the narrowest scope that covers its uses. Share it through one header once a second file needs the same meaning. Equal numbers with different meanings get separate names.
+  - In tests, name the inputs, and name an expected result after what it is (`fitted_ctx`). Write it as a literal with its calculation in a comment, or, if it varies between runs, calculate it from the named inputs. Never compute it with the code under test. Put lists of arbitrary data in one named `constexpr std::array`.
+  - Do not hide a number behind a cast, NOLINT or a change of .clang-tidy.
+- **Indexes.** Do not select elements of different meaning by a literal index. Use named members, or an enum class as in Config. Select a tensor dimension by Axis. Give kernel inputs and parameters names in the class that builds the node. Where ggml fixes the numbers, keep them in one named enum next to that kernel.
+- **Errors.** In new/, fallible methods and factories return `Result<T>`, which holds either the value or an Error, and `Result<void>` for success alone. Objects do not store their last Error. Factories are static methods of the class they make. Use `std::optional` only where a missing value is normal, never as a parameter. In restructured server/ code, return `std::optional<T>` or bool and expose the Error through error(). No exceptions for control flow.
+- **Warnings.** In new/, any warning in our code is a failure: from the compiler, clang-tidy, cargo or clippy, in tests too. Fix the code. Do not silence a warning or call it accepted. The copied ggml is not our code.
+- **Tests.** In new/, tests fail first: the first failed expectation ends the program with exit code 1 and nothing after it runs. Expect the exact error text, never just any error. A new test must be seen to fail without the code it checks. Run CTest with `--stop-on-failure`.
+- **Keep every test.** A check worth running once is worth keeping: put it into the project in the same change and register it, so that CTest, cargo, pytest or `new/scripts/check.sh` runs it. This also covers proofs that a test turns red, fault injection and checks of scripts. Throwaway tests in a scratchpad or inside a command do not count as proof. Before you write a test, search `tests/`, `new/tests/` and `luci/testing/` and extend or reuse what is there: cases, helpers, synthetic models, fixtures. What a second test needs moves to the shared helper. What cannot be automated, such as a run with a real model, is a script in the project with its command in the documentation. Remove a test only together with the behavior it checks, and say so.
+- **Interfaces.** Introduce an interface with its second implementation. Allow one inheritance level for substitution only. Build ggml C callback tables from methods via template thunks.
+
+Keep ggml changes out of refactors. For separate kernel or op tasks, follow server/deps/llama.cpp/VENDOR.md. Put public declarations in ggml/include, append new ops and keep model policy out of generic kernels.
+
+## Rust rules
+
+Apply to new/app/.
+
+- Keep all `unsafe` and the C declarations in one module. Give every `unsafe` block a `// SAFETY:` comment. Free handles only in `Drop`.
+- Express ownership with borrows and lifetimes, not with comments or run-time checks where the compiler can refuse.
+- Return `Result` for everything fallible. No `unwrap`, `expect` or `panic!` outside tests.
+- Add no external crate without asking. The rules on constants, indexes, encapsulation and short functions apply here too.
+- Keep `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` clean.
+
+## Build and test
 
 ```bash
 git submodule update --init --recursive
 
-# AMD, both chips (add -DGGML_HIP_GRAPHS=ON for Flash-Next, LuceLoop, LuceQwen4)
+# AMD
 cmake -S server -B server/build-hip -DCMAKE_BUILD_TYPE=Release \
   -DLUCE_GPU_BACKEND=hip -DLUCE_HIP_ARCHITECTURES="gfx1201;gfx1151"
 cmake --build server/build-hip --target luce_server -j"$(nproc)"
 
-# NVIDIA, fast dev build
-cmake -B server/build -S server -DCMAKE_BUILD_TYPE=Release \
+# NVIDIA development build
+cmake -S server -B server/build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CUDA_ARCHITECTURES=86 -DLUCE_ENABLE_BSA=OFF -DLUCE_FA_ALL_QUANTS=OFF
 cmake --build server/build --target luce_server -j
-```
 
-Main CMake options: `LUCE_GPU_BACKEND` (`cuda`|`hip`), `LUCE_ENABLE_MIXED_CUDA_HIP`, `LUCE_CLUSTER`, `LUCE_FA_ALL_QUANTS` (3× compile time), `LUCE_ENABLE_BSA`, `LUCE_TESTS`, `LUCE_SERVER`. `luce_server --list-devices` shows GPU order; profiles expect R9700 = `hip:0`, iGPU = `hip:1`.
-
-## Lint and tests
-
-```bash
-make sync                 # uv sync --extra dev
-make lint                 # ruff check + format check; `make fix` to apply
-make install-hooks        # pre-push: commit style, ruff, workflow YAML
+make sync
+make lint
+# Optional local setup: make install-hooks
 bash scripts/check_uv_workspace.sh
-
-uv run pytest -q -m "not server and not model and not slow"   # what CI runs
-uv run pytest server/test/python/test_run_cli.py::<test_name> -v
+uv run pytest -q -m "not server and not model and not slow"
+# Integration test against a running server
 uv run pytest server/test/python/test_server_integration.py --base-url http://localhost:8080
-uv run pytest server/test/python/test_server_integration.py --launch <model.gguf>
+# Alternatively, use --launch path/to/model.gguf instead of --base-url
 
-cmake --build server/build --target check-cpu                        # CPU C++ tests, what CI runs
-ctest --test-dir server/build -R <test> --output-on-failure          # one C++ test (77 = skip)
+# Use server/build instead of server/build-hip for a CUDA build
+cmake --build server/build-hip --target check-cpu
+ctest --test-dir server/build-hip -R inkling2_graph_fingerprint --output-on-failure
 ```
 
-- Ruff covers only `scripts/`, `conftest.py`, `server/test/python/`, `.github/ci/`. Don't reformat other Python.
-- Pytest markers: `server` (needs a running `luce_server`), `model` (needs GGUF files), `slow`.
-- A new CPU-safe C++ test goes in `_luce_cpu_ctest_names` or `_luce_cpu_cppunit_targets` in `server/CMakeLists.txt`. Some ctest names differ from target names (`test_paged_kv_pool` → `paged_kv_pool`).
-- CI runs only on GitHub-hosted runners, so GPU and model tests are run by hand.
+- Use the configured build directory. Enable -DGGML_HIP_GRAPHS=ON for Flash-Next, LuceLoop and LuceQwen4. Verify device order with luce_server --list-devices. Profiles expect R9700 at hip:0 and iGPU at hip:1. For local builds lacking iGPU kernels, use HIP_VISIBLE_DEVICES=0 after confirming the order.
+- Run GPU and model tests manually. Report GGML_HIP_GRAPHS for every GPU check. Test new/ with a graphs-enabled build twice, normally and with GGML_CUDA_DISABLE_GRAPHS=1. Test graph caching, workspace and capture changes with graphs on and off.
+- Limit Ruff formatting to scripts/, conftest.py, server/test/python/ and .github/ci/.
+- Register CPU-safe C++ tests in _luce_cpu_ctest_names or _luce_cpu_cppunit_targets in server/CMakeLists.txt. CTest names may differ from targets. Exit 77 means skipped. Compare local failures against main with server/test/scripts/compare_check_cpu.sh before assigning blame.
 
-## Architecture (server/src)
+## Regression checks
 
-Read `server/docs/ENGINE_COMPONENTS.md` before touching serving. `ARCHITECTURE.md` and `DEVELOPER.md` describe an older design and are partly stale.
+- Preserve graph fingerprints and uploaded-value hashes byte for byte unless the task explicitly changes the graph. Keep independent fixtures in new/tests/ matching server/test/fixtures/inkling2_fingerprint/ by default. Document deliberate differences and reasons in new/docs/spec/inkling2.md.
+- On unexpected fixture differences, stop and report the scenario and node. Use --update only for requested graph changes. Commit fixtures with the code and explain each change. Never weaken or remove checks to pass tests.
+- In server/, track model isolation, architecture names, encapsulation and manual frees with the checks in .github/ci/. Lower per-file JSON baselines in the same commit as improvements. Move entries with moved code only if the corresponding directory total under server/src/ does not increase. Never use moves to introduce violations.
 
-- **Startup**: `server/server_main.cpp` parses flags, applies a launch profile, builds a `BackendPlan` (`common/backend_plan.cpp`); `common/backend_factory.cpp` picks the backend from the GGUF arch.
-- **`ModelBackend`** (`common/model_backend.h`): one per model family (`qwen35`, `qwen35moe`, `qwen4exp`, `deepseek4`, `inkling2`, `gemma4`, `laguna`, `qwen3`, `bailingmoe3`, `moss_image`), owning weights, KV caches, snapshots and generation.
-- **`LuceEngine`** (`engine/`): owns the backend and serving thread; runs the serial loop, or the batched `HttpServer::scheduler_loop` when the backend exposes a `BatchEngine` (`common/batching/`).
-- **`HttpServer`** (`server/`): sockets, SSE, API adapters, chat templates, tool parsing, tokenizer, prefix cache, scheduler.
-- **Speculative decoding**: `common/dflash/` (`DFlashTarget`), `common/ddtree.*`, MTP and DSpark heads in `common/`.
-- **Placement**: `placement/`, `common/layer_split_*`, `common/moe_hybrid_*` (hot experts on the R9700, the rest on the iGPU or SSD), `common/backend_ipc.*` + `ipc/`, `cluster/`.
-- **Long context**: PFlash (`pflash/`, `server/pflash_unified.*`) and KVFlash (`common/kvflash_*`).
-- **Launch profiles**: model cards in `share/model_cards/`, read by `server/launch_profiles.h`. Profile values are defaults; CLI flags and set env vars win.
-- **ggml**: `server/deps/llama.cpp/` is vendored with local kernel patches. Follow `VENDOR.md`: public declarations in `ggml/include`, no model-specific policy in generic kernels, new ops appended at the end.
+## Commits and pull requests
 
-## Workflow rules
-
-- **Signed commits**: `main` requires verified signatures, pull requests, and code-owner review. Make commits with a signing key registered on GitHub, or through GitHub's GraphQL `createCommitOnBranch`, which GitHub signs.
-- **`gh`**: always pass `-R dartsoer-netizen/LuciRust`. The `upstream` remote points at the upstream repo, and a bare `gh` command can resolve there.
-- **Commit messages**: `type(scope): summary` with a lowercase scope; types `feat fix refactor perf docs test bench build chore ci revert`. Checked by `.github/ci/check_commit_messages.py`.
-- **Env vars**: new features are CLI flags or defaults. A new `LUCE_*` / `GGML_*` env var must be documented in `server/docs/ENVIRONMENT.md`; `KILL SWITCH` / `BURN-IN` entries need `remove-by: YYYY-MM-DD` (`.github/ci/check_env_flags.py`).
-- **CI plan**: when removing a workflow or moving a path, update `RULES` in `.github/ci/ci_plan.py`; a test checks every rule names an existing path.
-- **Performance PRs**: before/after benchmarks on the same hardware plus an output-parity check. Keep kernel changes bit-identical to the path they replace, or say they are not.
-- One concern per PR; kernels, docs and build config in separate commits.
-
-## C++ style for new and refactored code
-
-Existing code is mostly C with classes. Do not imitate it. Code you write or restructure follows these rules; code you only touch in passing keeps its style.
-
-- **RAII.** A resource belongs to an object and is released in its destructor. No manual `free` / `delete` / `ggml_*_free` in new code. Hold ggml resources in the `ggml-cpp.h` wrappers (`ggml_context_ptr`, `ggml_gallocr_ptr`, `ggml_backend_buffer_ptr`, …). Early returns must be safe without cleanup code.
-- **Release only in destructors.** Explicit calls to `ggml_free`, `ggml_gallocr_free`, `ggml_backend_buffer_free`, `ggml_backend_sched_free`, `ggml_backend_free`, `ggml_backend_event_free` and `retire_cuda_graph_arena` appear only in destructors of our RAII classes. Otherwise resources are held in `ggml-cpp.h` smart pointers (`ggml_context_ptr`, `ggml_gallocr_ptr`, `ggml_backend_buffer_ptr`, `ggml_backend_sched_ptr`, `ggml_backend_ptr`, …) owned by our classes. No explicit release at call sites, including error paths. `.github/ci/check_manual_frees.py` counts the calls outside destructors per file under `server/src/inkling2/` and `server/src/common/graph/`; the counts in `.github/ci/manual_frees_baseline.json` may only go down, and a change that removes calls lowers the baseline with them.
-- **Complete after construction.** A constructor leaves the object fully usable. No `init()` methods, no half-built states, no "call X before Y".
-- **Strict encapsulation.** Fields are private; the public surface is operations, not data. A struct with public fields is allowed only for plain parameter/result bundles with no invariants.
-- **Choose variants at construction.** Which weights, kernels or paths an object uses is decided in its constructor, not by `if` in `forward` / per call.
-- **Small functions.** One job per function; few branches. Long parameter lists become a parameter struct.
-- **Raw pointers only as ggml handles.** A raw pointer is allowed only as a non-owning ggml handle at the ggml API boundary (`ggml_tensor *`, `ggml_context *`, `ggml_cgraph *`, `ggml_backend_t`, …). Every such member or return value states in a comment that it is borrowed and who controls its lifetime. No `new` / `delete`. No pointer + count for arrays; take `std::span` (or a container when the callee keeps the elements). No raw pointers to our own objects; use references or values.
-- **Inheritance only for real substitution** (e.g. `KvStore` with `CacheKv` / `TreeKv`). No base classes for code sharing.
-- **ggml C tables** (`ggml_backend_i`, `ggml_backend_buffer_i`, …) are built from methods through a template thunk, not from free functions that cast `context`.
-- **Standard:** C++20 for LuciRust code; vendored ggml stays C++17.
-- Use `std::span` for array arguments instead of pointer + count. Ranges, views and concepts are allowed in host code; no ranges in CUDA/HIP kernel files.
-
-## Inkling2 refactor (`server/src/inkling2`)
-
-- Goal: modular C++ (blocks, layer schedule/visitor), then a Rust host and a Rust port of Inkling2. Shape new code so a block maps to a Rust type with the same ownership.
-- Out of scope unless the task says otherwise: other model backends, dual-GPU code (`remote_*`, `expert_backend` / `split_exp`, `DUAL_PREFILL`), the loader, `LUCE_INKLING2_*` env flags (stay as they are, read where they are read today).
-- No upstream changes are taken into `inkling2/` during the refactor.
-
-## Graph fingerprint test
-
-`inkling2_graph_fingerprint` (`server/test/unit/test_inkling2_graph_fingerprint.cpp`, see `server/test/README.md`) records the graphs the Inkling2 builders produce and compares them byte-for-byte with `server/test/fixtures/inkling2_fingerprint/`.
-
-- A refactor must leave every fixture byte-identical. A fixture diff is a finding: stop and report the scenario and node, do not "fix" it with `--update`.
-- `--update` only when the task says the graph is meant to change. Fixtures change in the same commit as the code that changes them, and the report says which fixtures changed and why.
-- Never relax or remove a check to make a test pass.
-
-## Agent process
-
-- **GPU checks state the HIP graph setting.** Every GPU check says whether `GGML_HIP_GRAPHS` was on. Changes that touch graph caching, workspaces or graph capture are checked with graphs on and off.
-- **Verify, don't infer.** Claims about runtime behaviour (which calls are reached, which path runs) need evidence from running code (gdb, logs, the test), not from grep.
-- **Local runs:** this machine has two AMD GPUs; the build has no kernels for the integrated one. Run tests with `HIP_VISIBLE_DEVICES=0`. Compare local failures against `main` with `server/test/scripts/compare_check_cpu.sh` before attributing them to a change.
-- **PR gating:** open a PR as a draft, and only after `check-cpu` is green locally. Never mark a PR ready yourself. If acceptance criteria are not met, do not open the PR: stop and report.
-- **Reports go to the chat**, not into the PR description. A report lists every acceptance criterion as met / not met with evidence, plus skips, deviations and anything not verified.
-- **Stop instead of improvising** when the task is impossible as written, a limit would have to be broken, or a result contradicts the task. Describe the problem and the options.
-- **Scope:** do what the task asks. Extra changes only when the user asks for them, in their own commit.
-
-## Shared modules (`common/graph`, `common/blocks`, `common/kv`, `server/test/support`)
-
-Code that more than one model can use lives in shared modules. They are created and first used by the Inkling2 refactor; other models move to them later, in separate tasks.
-
-- No model names in shared modules, and no includes of model headers (`inkling2_*`, `qwen*`, …).
-- A shared module takes ggml tensors and plain parameters, never a model's own structs (`Inkling2Layer`, `Inkling2Weights`, …).
-- Each shared module has its own CPU unit test.
-- Existing shared types (`StepGraph`, `common/kv/kv_cache.h`, …) are not changed by the Inkling2 refactor. A new module lives next to them; migrating other users is a separate task.
-- Layout mirrors the planned Rust crates: `common/graph` ↔ `luce-graph`, `common/blocks` ↔ `luce-blocks`, `common/kv` ↔ `luce-kv`.
+- Always pass -R dartsoer-netizen/LuciRust to gh. PRs to main require code-owner review and verified signatures. Sign with a GitHub-registered key or use GitHub’s GraphQL createCommitOnBranch.
+- Group related steps in one PR. Each step gets a commit that builds and passes check-cpu independently. Commit docs and build configuration separately.
+- Use type(scope): summary with lowercase scope. Allowed types are feat fix refactor perf docs test bench build chore ci revert.
+- Prefer CLI flags or defaults. Document new `LUCE_*` and `GGML_*` variables in server/docs/ENVIRONMENT.md. Include remove-by: YYYY-MM-DD for KILL SWITCH and BURN-IN entries.
+- Update RULES in .github/ci/ci_plan.py when removing workflows or moving paths.
+- For every PR, build all backends, run regression checks and keep changed lines clean under clang-tidy. For performance work, benchmark before and after on identical hardware and verify output parity. Disclose any loss of bit identity in replacement kernels.
+- Open a draft PR only after local check-cpu passes and all acceptance criteria are met. Otherwise stop and report. Never mark a PR ready.
+- Report in chat only. Include each criterion as met or unmet with evidence, per-file baseline deltas, before/after .github/ci/function_length.py metrics, skips, deviations and unverified results.

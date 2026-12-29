@@ -6,7 +6,9 @@
 // loads it onto a recording backend (see test/support/recording_backend.h), drives
 // the Inkling2 graph builders directly, and compares the recorded graphs with
 // the fixtures in test/fixtures/inkling2_fingerprint/<variant>/<scenario>.txt,
-// line by line (see test/support/graph_fingerprint.h).
+// line by line (see test/support/graph_fingerprint.h). The values each scenario
+// uploads (set_tensor: tensor, byte range, content hash) are compared the same
+// way with <variant>/<scenario>.values.txt (see test/support/recording_backend.h).
 //
 //   test_inkling2_graph_fingerprint                     run every scenario
 //   test_inkling2_graph_fingerprint --update            rewrite the fixtures
@@ -495,6 +497,7 @@ int main(int argc, char ** argv) {
 
     FingerprintSuite suite;
     suite.header = "inkling2 graph fingerprint v1";
+    suite.record_uploads = true;
     for (const auto & sc : make_scenarios()) suite.scenarios.push_back(to_fingerprint(sc, paths[(int) sc.variant]));
     suite.check_recorded = check_prefill_thresholds;
     return run_fingerprint_suite(suite, opt);

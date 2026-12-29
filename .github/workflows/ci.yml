@@ -42,6 +42,7 @@ jobs:
       cpp: ${{ steps.plan.outcome == 'success' && steps.plan.outputs.cpp || '' }}
       megakernel: ${{ steps.plan.outcome == 'success' && steps.plan.outputs.megakernel || '' }}
       windows: ${{ steps.plan.outcome == 'success' && steps.plan.outputs.windows || '' }}
+      new: ${{ steps.plan.outcome == 'success' && steps.plan.outputs.new || '' }}
       dgx: ${{ steps.plan.outcome == 'success' && steps.plan.outputs.dgx || '' }}
       gpu: ${{ steps.plan.outcome == 'success' && steps.plan.outputs.gpu || '' }}
       qwen38: ${{ steps.plan.outcome == 'success' && steps.plan.outputs.qwen38 || '' }}
@@ -174,6 +175,7 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=sccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
             -DCMAKE_CUDA_COMPILER_LAUNCHER=sccache \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DCMAKE_BUILD_TYPE=Release
           # Compile-only coverage for GPU/model tests the hosted runner can't run.
           cmake --build build --target \
@@ -185,6 +187,54 @@ jobs:
         # check-cpu builds every test labeled `cpu` in CMakeLists.txt and runs
         # `ctest -L cpu`, so a new CPU-safe test needs no edit here.
         run: cmake --build server/build --target check-cpu -j$(nproc)
+
+      - name: Fetch the pull request base
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --no-tags --depth=1 origin "$BASE"
+
+      - name: Encapsulation ratchet
+        # Public data members, cleanup functions / lambdas / calls and readiness
+        # flags per file under server/src, read from the clang AST of this build
+        # (compile_commands.json). The baseline is this build's: CUDA, Ubuntu
+        # 24.04, libclang 18; regenerate it from the encapsulation-report
+        # artifact's baseline.json. See .github/ci/check_encapsulation.py.
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/clang-venv"
+          "$RUNNER_TEMP/clang-venv/bin/pip" install --quiet libclang==18.1.1
+          base=()
+          if [ -n "$BASE" ]; then base=(--base "$BASE"); fi
+          "$RUNNER_TEMP/clang-venv/bin/python" .github/ci/check_encapsulation.py -p server/build \
+            --report-dir "$RUNNER_TEMP/encapsulation-report" "${base[@]}"
+
+      - name: Upload the encapsulation findings
+        # findings.txt (every finding, as --list prints it) and baseline.json
+        # (the counts of this build), also when the ratchet fails.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: encapsulation-report
+          path: ${{ runner.temp }}/encapsulation-report
+          if-no-files-found: warn
+
+      - name: clang-tidy on changed lines
+        # Default checks (clang-diagnostic-*, clang-analyzer-*), warnings as
+        # errors, on the lines this pull request changes in server/src C++ units.
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          tidy_diff=$(command -v clang-tidy-diff-18.py || command -v clang-tidy-diff.py || true)
+          if [ -z "$tidy_diff" ]; then tidy_diff=$(find /usr/lib/llvm-18 /usr/share -name 'clang-tidy-diff*.py' 2>/dev/null | head -n 1); fi
+          if [ -z "$tidy_diff" ]; then echo "::error::clang-tidy-diff.py not found"; exit 1; fi
+          printf "Checks: 'clang-diagnostic-*,clang-analyzer-*'\nWarningsAsErrors: '*'\n" > "$RUNNER_TEMP/clang-tidy.yaml"
+          git diff -U0 --no-color --src-prefix=a/ --dst-prefix=b/ "$BASE" HEAD -- \
+              'server/src/*.cpp' 'server/src/*.cc' 'server/src/*.cxx' \
+            | python3 "$tidy_diff" -p1 -path server/build -iregex '.*\.(cpp|cc|cxx)' \
+                -config-file "$RUNNER_TEMP/clang-tidy.yaml" -j "$(nproc)"
 
       - name: Report sccache lookups
         # Per object: which ones missed the cache and were compiled, which were
@@ -212,6 +262,43 @@ jobs:
               | tail -n 500
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  build-new:
+    name: Build new/ (CPU build + unit tests)
+    needs: [plan]
+    if: ${{ !cancelled() && needs.plan.outputs.new != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      - name: Build new/
+        run: |
+          gen=()
+          command -v ninja >/dev/null && gen=(-G Ninja)
+          cmake -S new -B new/build "${gen[@]}" \
+            -DGGML_CCACHE=OFF \
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build new/build -j$(nproc)
+
+      # The Rust of the runner. build.rs needs the libluci built above.
+      - name: Lint the Rust program of new/
+        env:
+          LUCI_BUILD_DIR: ${{ github.workspace }}/new/build
+        run: |
+          cargo fmt --manifest-path new/app/Cargo.toml --check
+          cargo clippy --manifest-path new/app/Cargo.toml --locked --all-targets -- -D warnings
+
+      # This includes the cargo tests, which CTest runs.
+      - name: Run the unit tests of new/
+        run: ctest --test-dir new/build --output-on-failure --no-tests=error --stop-on-failure
 
   build-megakernel:
     name: Build megakernel (uv sync --extra megakernel)

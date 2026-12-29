@@ -12,8 +12,9 @@ are not inside a destructor body, and compares the counts with BASELINE_PATH:
    not list has a baseline of 0, so a new file fails with any call.
 2. A file whose count drops below its baseline fails until the baseline is
    lowered in the same change, so the baseline always matches the tree.
-3. With --base, a baseline entry higher than the one at the base commit fails:
-   the ratchet only moves down. A base without a baseline file sets no limit.
+3. With --base, a baseline entry higher than the one at the base commit fails,
+   unless the total of its directory did not rise: moved code takes its entries
+   along (ratchet.py). A base without a baseline file sets no limit.
 
 How a call is found: comments and string/character literals are blanked, then
 `name(` is matched as a whole word. A destructor body is the brace block after
@@ -26,7 +27,7 @@ Limits:
   `&ggml_free` or a macro that expands to a call, is not counted.
 - Declarations of these names would count as calls; no scanned file has one.
 - Raw string literals are not recognised; no scanned file has one.
-- A renamed or moved file is a new file: carry its baseline entry over.
+- A renamed or moved file is a new file: move its baseline entry too.
 
 Usage: check_manual_frees.py [--base REF]      (check)
        check_manual_frees.py --write-baseline  (rewrite the baseline from the tree)
@@ -41,6 +42,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from ratchet import raised
 
 RELEASE_CALLS = (
     "ggml_free",
@@ -145,12 +148,7 @@ def compare(
                 f"lower the baseline to {have} in {BASELINE_PATH}"
             )
     if base_baseline is not None:
-        for path in sorted(baseline):
-            before = base_baseline.get(path, 0)
-            if baseline[path] > before:
-                errors.append(
-                    f"{path}: baseline raised from {before} to {baseline[path]}; it may only go down"
-                )
+        errors += [f"{path}: {why}" for path, why in raised(baseline, base_baseline).items()]
     return errors
 
 

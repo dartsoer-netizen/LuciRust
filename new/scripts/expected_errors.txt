@@ -1,0 +1,129 @@
+# The lines with error text that a passed test prints because it causes the error
+# on purpose. new/scripts/check.sh is red on any other line, on a listed line
+# that is missing or comes a different number of times, and on an entry of a test
+# that no build has. Columns, separated by tabs: test, times, any or gpu (only
+# the GPU steps judge it), the line.
+# <build> is the build folder, <root> the repository, <address> a symbol address,
+# <line> a line of a Makefile that CMake generates.
+#
+# Where each line comes from, in new/:
+# c_api, c_api_gpu*: luci/c_api/tests/luci.test.cpp prints every Error it asked
+#   for in fails(). ggml prints gguf_init_from_file for the missing file.
+# c_api_one_ggml_sees_ggml: the check for a second ggml, run on a program that
+#   holds one, luci/c_api/tests/CMakeLists.txt and expect_no_ggml.cmake.
+# c_api_gpu_without_reference_sees_a_pass: expect_reference.cmake run on a test
+#   that passes, luci/c_api/tests/CMakeLists.txt.
+# *_probe: luci/graph/tests/ggml_header.probe.cpp:2 and
+#   weight_write.probe.cpp:13, 16, 19 must not compile.
+# inkling2_model: luci/inkling2/tests/model.test.cpp loads none.gguf.
+# real_model_script, real_model_speed_script: the failing runs of
+#   scripts/tests/real_model.test.py and real_model_speed.test.py.
+# check_script: the names of the cases of scripts/tests/check.test.sh.
+c_api	1	any	error: another conversation was started on this engine
+c_api	1	any	error: cannot read the GGUF header of <build>/luci/c_api/tests/files/cpu/model.gguf.missing
+c_api	1	any	error: conversation is null
+c_api	2	any	error: conversation or next is null
+c_api	2	any	error: conversation or position is null
+c_api	3	any	error: conversation, tokens or next is null
+c_api	2	any	error: engine is null
+c_api	2	any	error: max_ctx and max_chunk must be at least 1
+c_api	1	any	error: model_path is null
+c_api	1	any	error: the CPU cannot compute this graph: it has operations that exist only as GPU kernels
+c_api	1	any	error: there are no tokens
+c_api	1	any	error: token id -1 is outside the vocabulary of 1024
+c_api	2	any	error: token id 1024 is outside the vocabulary of 1024
+c_api	1	any	error: too many tokens: 18446744073709551615
+c_api	1	any	error: unknown device 7
+c_api	1	any	gguf_init_from_file: failed to open GGUF file '<build>/luci/c_api/tests/files/cpu/model.gguf.missing' (No such file or directory)
+c_api_one_ggml_sees_ggml	1	any	  holds ggml: <address> t ggml_abort
+c_api_one_ggml_sees_ggml	1	any	CMake Error at <root>/new/luci/c_api/tests/expect_no_ggml.cmake:15 (message):
+check_script	1	any	ok: a build error: exit 2
+check_script	1	any	ok: a known clang-tidy error is gone: exit 1
+check_script	1	any	ok: a passed GPU test that prints an exception: exit 1
+check_script	1	any	ok: a passed test that prints:   what():  bad: exit 1
+check_script	1	any	ok: a passed test that prints: Aborted (core dumped): exit 1
+check_script	1	any	ok: a passed test that prints: CMake Error at a.cmake:1: exit 1
+check_script	1	any	ok: a passed test that prints: ERROR: LeakSanitizer: detected memory leaks: exit 1
+check_script	1	any	ok: a passed test that prints: REAL MODEL FAILED: no tokens: exit 1
+check_script	1	any	ok: a passed test that prints: ROCm Error 3: exit 1
+check_script	1	any	ok: a passed test that prints: Segmentation fault: exit 1
+check_script	1	any	ok: a passed test that prints: Traceback (most recent call last):: exit 1
+check_script	1	any	ok: a passed test that prints: a.cpp:1: GGML_ASSERT(x) failed: exit 1
+check_script	1	any	ok: a passed test that prints: a.cpp:1:2: runtime error: overflow: exit 1
+check_script	1	any	ok: a passed test that prints: an Exception was thrown: exit 1
+check_script	1	any	ok: a passed test that prints: check failed: a.cpp:1: exit 1
+check_script	1	any	ok: a passed test that prints: ggml_hip: failed to allocate: exit 1
+check_script	1	any	ok: a passed test that prints: hip: hipErrorOutOfMemory: exit 1
+check_script	1	any	ok: a passed test that prints: it got SIGSEGV: exit 1
+check_script	1	any	ok: a passed test that prints: terminate called without an active object: exit 1
+check_script	1	any	ok: a passed test that prints: thread 'main' panicked at src/a.rs: exit 1
+check_script	1	any	ok: a test that aborts: exit 8
+ggml_header_probe	1	any	<root>/new/luci/graph/tests/ggml_header.probe.cpp:2:10: fatal error: ggml.h: No such file or directory
+ggml_header_probe	1	any	make: *** [Makefile:<line>: luci_probe_ggml_header] Error 2
+ggml_header_probe	1	any	make[1]: *** [CMakeFiles/Makefile2:<line>: luci/graph/tests/CMakeFiles/luci_probe_ggml_header.dir/rule] Error 2
+ggml_header_probe	1	any	make[2]: *** [CMakeFiles/Makefile2:<line>: luci/graph/tests/CMakeFiles/luci_probe_ggml_header.dir/all] Error 2
+ggml_header_probe	1	any	make[3]: *** [luci/graph/tests/CMakeFiles/luci_probe_ggml_header.dir/build.make:<line>: luci/graph/tests/CMakeFiles/luci_probe_ggml_header.dir/ggml_header.probe.cpp.o] Error 1
+inkling2_model	1	any	gguf_init_from_file: failed to open GGUF file '<build>/luci/inkling2/tests/none.gguf' (No such file or directory)
+inkling2_model	1	any	gguf_init_from_file_ptr: failed to read key-value pairs
+real_model_script	1	any	..test_hang: exit 1: REAL MODEL FAILED: luci hangs: not done after 1 s
+real_model_script	1	any	..test_no_card: exit 1: REAL MODEL FAILED: no card: sysfs has no card with 101 MiB of memory
+real_model_script	1	any	.test_card_in_use: exit 1: REAL MODEL FAILED: the card is in use by llama-server (pid 4242)
+real_model_script	1	any	.test_empty_output: exit 1: REAL MODEL FAILED: luci printed 0 tokens, asked for 3
+real_model_script	1	any	.test_no_load: exit 1: REAL MODEL FAILED: no card worked: the load of Stand-in Card stayed at 0 %
+real_model_script	1	any	.test_no_memory: exit 1: REAL MODEL FAILED: no card worked: the memory of Stand-in Card rose by 0 MiB, the model needs at least 4
+real_model_script	1	any	.test_nothing_to_compare: exit 1: REAL MODEL FAILED: no prompt was compared
+real_model_script	1	any	.test_settings_mismatch: exit 1: REAL MODEL FAILED: not comparable with the saved run: chunk size is 1024 there, 512 here
+real_model_script	1	any	.test_too_few_tokens: exit 1: REAL MODEL FAILED: luci printed 2 tokens, asked for 3
+real_model_script	1	any	.test_unknown_flag_of_the_saved_run: exit 1: REAL MODEL FAILED: not comparable with the saved run: it has the flag --ubatch-size, which may change how a prompt is cut
+real_model_script	1	any	.test_wrong_token: exit 1: REAL MODEL FAILED: tokens differ: tiny at position 1 (from 0): saved 12, luci 99
+real_model_script	1	any	test_abort: exit 1: REAL MODEL FAILED: luci died from SIGABRT
+real_model_speed_script	1	any	.test_missing_prompt: exit 1: REAL MODEL FAILED: luci printed no run of the prompt of 5 tokens
+real_model_speed_script	1	any	.test_missing_repeat: exit 1: REAL MODEL FAILED: luci printed no run 2 of the prompt of 5 tokens
+real_model_speed_script	1	any	test_failed_luci: exit 1: REAL MODEL FAILED: luci failed with exit code 3
+write_copy_to_weight_probe	1	any	<root>/new/luci/graph/tests/weight_write.probe.cpp:13:42: error: cannot convert 'luci::Tensor' to 'const luci::WritableTensor&'
+write_copy_to_weight_probe	1	any	make: *** [Makefile:<line>: luci_probe_write_copy_to_weight] Error 2
+write_copy_to_weight_probe	1	any	make[1]: *** [CMakeFiles/Makefile2:<line>: luci/graph/tests/CMakeFiles/luci_probe_write_copy_to_weight.dir/rule] Error 2
+write_copy_to_weight_probe	1	any	make[2]: *** [CMakeFiles/Makefile2:<line>: luci/graph/tests/CMakeFiles/luci_probe_write_copy_to_weight.dir/all] Error 2
+write_copy_to_weight_probe	1	any	make[3]: *** [luci/graph/tests/CMakeFiles/luci_probe_write_copy_to_weight.dir/build.make:<line>: luci/graph/tests/CMakeFiles/luci_probe_write_copy_to_weight.dir/weight_write.probe.cpp.o] Error 1
+write_set_rows_of_weight_probe	1	any	<root>/new/luci/graph/tests/weight_write.probe.cpp:16:46: error: cannot convert 'luci::Tensor' to 'const luci::WritableTensor&'
+write_set_rows_of_weight_probe	1	any	make: *** [Makefile:<line>: luci_probe_write_set_rows_of_weight] Error 2
+write_set_rows_of_weight_probe	1	any	make[1]: *** [CMakeFiles/Makefile2:<line>: luci/graph/tests/CMakeFiles/luci_probe_write_set_rows_of_weight.dir/rule] Error 2
+write_set_rows_of_weight_probe	1	any	make[2]: *** [CMakeFiles/Makefile2:<line>: luci/graph/tests/CMakeFiles/luci_probe_write_set_rows_of_weight.dir/all] Error 2
+write_set_rows_of_weight_probe	1	any	make[3]: *** [luci/graph/tests/CMakeFiles/luci_probe_write_set_rows_of_weight.dir/build.make:<line>: luci/graph/tests/CMakeFiles/luci_probe_write_set_rows_of_weight.dir/weight_write.probe.cpp.o] Error 1
+write_weight_as_state_probe	1	any	<root>/new/luci/graph/tests/weight_write.probe.cpp:19:71: error: no matching function for call to 'luci::WritableTensor::WritableTensor(luci::Tensor)'
+write_weight_as_state_probe	1	any	make: *** [Makefile:<line>: luci_probe_write_weight_as_state] Error 2
+write_weight_as_state_probe	1	any	make[1]: *** [CMakeFiles/Makefile2:<line>: luci/graph/tests/CMakeFiles/luci_probe_write_weight_as_state.dir/rule] Error 2
+write_weight_as_state_probe	1	any	make[2]: *** [CMakeFiles/Makefile2:<line>: luci/graph/tests/CMakeFiles/luci_probe_write_weight_as_state.dir/all] Error 2
+write_weight_as_state_probe	1	any	make[3]: *** [luci/graph/tests/CMakeFiles/luci_probe_write_weight_as_state.dir/build.make:<line>: luci/graph/tests/CMakeFiles/luci_probe_write_weight_as_state.dir/weight_write.probe.cpp.o] Error 1
+c_api_gpu	1	gpu	error: another conversation was started on this engine
+c_api_gpu	1	gpu	error: cannot read the GGUF header of <build>/luci/c_api/tests/files/gpu/model.gguf.missing
+c_api_gpu	1	gpu	error: conversation is null
+c_api_gpu	2	gpu	error: conversation or next is null
+c_api_gpu	2	gpu	error: conversation or position is null
+c_api_gpu	3	gpu	error: conversation, tokens or next is null
+c_api_gpu	2	gpu	error: engine is null
+c_api_gpu	2	gpu	error: max_ctx and max_chunk must be at least 1
+c_api_gpu	1	gpu	error: model_path is null
+c_api_gpu	1	gpu	error: there are no tokens
+c_api_gpu	1	gpu	error: token id -1 is outside the vocabulary of 1024
+c_api_gpu	2	gpu	error: token id 1024 is outside the vocabulary of 1024
+c_api_gpu	1	gpu	error: too many tokens: 18446744073709551615
+c_api_gpu	1	gpu	error: unknown device 7
+c_api_gpu	1	gpu	gguf_init_from_file: failed to open GGUF file '<build>/luci/c_api/tests/files/gpu/model.gguf.missing' (No such file or directory)
+c_api_gpu_no_graphs	1	gpu	error: another conversation was started on this engine
+c_api_gpu_no_graphs	1	gpu	error: cannot read the GGUF header of <build>/luci/c_api/tests/files/gpu/model.gguf.missing
+c_api_gpu_no_graphs	1	gpu	error: conversation is null
+c_api_gpu_no_graphs	2	gpu	error: conversation or next is null
+c_api_gpu_no_graphs	2	gpu	error: conversation or position is null
+c_api_gpu_no_graphs	3	gpu	error: conversation, tokens or next is null
+c_api_gpu_no_graphs	2	gpu	error: engine is null
+c_api_gpu_no_graphs	2	gpu	error: max_ctx and max_chunk must be at least 1
+c_api_gpu_no_graphs	1	gpu	error: model_path is null
+c_api_gpu_no_graphs	1	gpu	error: there are no tokens
+c_api_gpu_no_graphs	1	gpu	error: token id -1 is outside the vocabulary of 1024
+c_api_gpu_no_graphs	2	gpu	error: token id 1024 is outside the vocabulary of 1024
+c_api_gpu_no_graphs	1	gpu	error: too many tokens: 18446744073709551615
+c_api_gpu_no_graphs	1	gpu	error: unknown device 7
+c_api_gpu_no_graphs	1	gpu	gguf_init_from_file: failed to open GGUF file '<build>/luci/c_api/tests/files/gpu/model.gguf.missing' (No such file or directory)
+c_api_gpu_without_reference_sees_a_pass	1	gpu	  ]*check failed: cannot read expected.txt
+c_api_gpu_without_reference_sees_a_pass	1	gpu	CMake Error at <root>/new/luci/c_api/tests/expect_reference.cmake:11 (message):

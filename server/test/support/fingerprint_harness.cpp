@@ -59,6 +59,16 @@ void compare_fixture(const std::string & id, const std::string & fixture, const 
     if (!pass) ++t.failed;
 }
 
+void check_fixture(const std::string & id, const std::string & fixture, const std::string & text, double secs,
+                   const FingerprintOptions & opt, Tally & t) {
+    t.bytes += text.size();
+    if (opt.update) {
+        update_fixture(id, fixture, text, secs, t);
+    } else {
+        compare_fixture(id, fixture, text, secs, t);
+    }
+}
+
 // Prepares, records and checks one scenario. Returns the recording, or "" if
 // the scenario failed before it was compared.
 std::string run_one(ggml_backend_t be, const FingerprintSuite & suite, const FingerprintScenario & sc,
@@ -77,6 +87,7 @@ std::string run_one(ggml_backend_t be, const FingerprintSuite & suite, const Fin
     recording_start(be);
     const bool ok = body(error);
     std::string text = "# " + suite.header + ": " + sc.id + "\n" + recording_stop(be);
+    const std::string values = "# " + suite.header + " uploads: " + sc.id + "\n" + recording_uploads(be);
     const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - ts).count();
     if (!ok) {
         std::printf("FAIL %s: %s\n", sc.id.c_str(), error.c_str());
@@ -84,13 +95,11 @@ std::string run_one(ggml_backend_t be, const FingerprintSuite & suite, const Fin
         return {};
     }
     if (!opt.dump_dir.empty()) write_file(opt.dump_dir + "/" + sc.id + ".txt", text);
+    if (!opt.dump_dir.empty() && suite.record_uploads) write_file(opt.dump_dir + "/" + sc.id + ".values.txt", values);
 
-    const std::string fixture = opt.fixture_dir + "/" + sc.id + ".txt";
-    t.bytes += text.size();
-    if (opt.update) {
-        update_fixture(sc.id, fixture, text, secs, t);
-    } else {
-        compare_fixture(sc.id, fixture, text, secs, t);
+    check_fixture(sc.id, opt.fixture_dir + "/" + sc.id + ".txt", text, secs, opt, t);
+    if (suite.record_uploads) {
+        check_fixture(sc.id + " values", opt.fixture_dir + "/" + sc.id + ".values.txt", values, secs, opt, t);
     }
     return text;
 }

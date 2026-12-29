@@ -10,7 +10,7 @@
 
 #include "CppUnitTestFramework.hpp"
 #include "common/draft_block_size.h"
-#include "common/feature_gate.h"
+#include "builder/feature_gate.h"
 #include "common/model_capabilities.h"
 #include "common/paged_attention_config.h"
 #include "placement/placement_config.h"

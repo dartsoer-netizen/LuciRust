@@ -1,0 +1,8 @@
+# inkling2 graph fingerprint v1 uploads: fused/2dsd_commit_nodes
+uploads 2 graph 0
+U0 L6 leaf_6 off=0 size=64 fnv=dd408aa97ac41112
+U1 L7 leaf_7 off=0 size=8 fnv=c6ba77b0bef56101
+uploads 3 graph 1
+U2 L3 leaf_3 off=0 size=8 fnv=9c11dcd9ecbe2f8a
+U3 L6 leaf_6 off=0 size=8 fnv=680a21a387bbf952
+U4 L7 leaf_7 off=0 size=8 fnv=680a21a387bbf952

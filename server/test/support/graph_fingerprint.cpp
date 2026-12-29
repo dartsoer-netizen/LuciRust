@@ -202,6 +202,8 @@ std::string compare_strict(const std::string & expected, const std::string & act
     }
 }
 
+std::string encode_tensor_name(const char * name) { return encode_name(name); }
+
 void set_op_params_pointer_scan(bool on) { g_pointer_scan = on; }
 
 int op_params_pointer_hits() { return g_pointer_hits; }
