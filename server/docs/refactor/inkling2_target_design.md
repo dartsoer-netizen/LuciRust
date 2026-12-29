@@ -6,7 +6,7 @@ Design for refactor steps 6–9, at [main 332c8c2](https://github.com/dartsoer-n
 
 **Inputs.**
 - The block survey [`shared_blocks_survey.md`](shared_blocks_survey.md) lands with this document. It covers layer math (norms, RoPE, FFN, attention, MoE). This document covers the machinery around that math, plus the two blocks the survey recommends starting with: RmsNorm and Linear (§2.7, §2.8).
-- The plan of record is [`PLAN.md`](PLAN.md). §5 follows its step names.
+- The plan of record is kept outside the repository; §5 uses its step names.
 
 ## Contents
 
@@ -45,6 +45,8 @@ The columns are: what the machinery is; where Inkling2 has it; where other code 
 | **Graph budget**: context bytes = `max_nodes · tensor_overhead + graph_overhead_custom + extra` | 15 sites | [gemma4/gemma4_graph.cpp:562-565](https://github.com/dartsoer-netizen/LuciRust/blob/332c8c276aacdb88dcdda3b8224295432946318c/server/src/gemma4/gemma4_graph.cpp#L562-L565) and most one-shots | Constants differ | `GraphArena` takes `ggml_init_params` | **common**: `GraphBudget`, part of `GraphDraft` |
 
 ## 2. Shared modules: header sketches
+
+These sketches predate the rules in CLAUDE.md (Rules for the refactor) and §8. Where they differ, the rules and §8 win. PR B replaces §2.7–2.8 and §3.11–3.12.
 
 The shared modules live in `common/graph/` (machinery, §2.1–2.6) and `common/blocks/` (layer math, §2.7–2.8), namespace `luce::common`. They take tensors and plain values, contain no model names, and each gets its own CPU unit test. None of them changes `StepGraph`, `StepGraphCache` or `kv/kv_cache.h`. They add to `GraphArena` and `tensor_views.h`, which this refactor created in PR #8.
 
@@ -582,6 +584,8 @@ if (ggml_tensor * qkmm = p.packed(0)) {
 | Sched-or-backend compute as a free function | Covered by `GraphSession::compute` |
 
 ## 3. Inkling2-specific modules: header sketches
+
+These sketches predate the rules in CLAUDE.md (Rules for the refactor) and §8. Where they differ, the rules and §8 win. PR B replaces §2.7–2.8 and §3.11–3.12.
 
 Everything here is in `server/src/inkling2/`, namespace `luce::common`, and builds on `Inkling2StepCtx`. Weights and caches are borrowed (`const Inkling2Weights &`, `Inkling2Cache &`). Graph tensors are borrowed raw pointers that live in a `GraphDraft`'s context. Variants are chosen in constructors from the step mode and the weight types, so no `build()` branches on them per call.
 
@@ -1182,7 +1186,7 @@ Decisions from the review of PR #11:
 
 1. **Dual-GPU code.** There is no dual-GPU step. Split branches move verbatim inside the blocks when the code around them moves; nothing is redesigned. `expert_split.h` is for a later Qwen4Exp adoption only (§6).
 2. **`LUCE_INKLING2_*` env reads** stay at the same point of each graph build as today. The file or function that holds a read may change with the code (`DYNAMIC_SPLIT`, `PREFETCH`, `DUAL_PREFILL`, `SPLIT_T1`, `DSPARK_TOPK`).
-3. **Steps.** [`PLAN.md`](PLAN.md) is the plan of record; §5 uses its step names.
+3. **Steps.** The plan of record is kept outside the repository; §5 uses its step names.
 4. **Survey.** [`shared_blocks_survey.md`](shared_blocks_survey.md) lands on `main` with this document.
 5. **`GraphArena` and `tensor_views.h`** may be extended: this refactor created them.
 
