@@ -30,7 +30,7 @@ Facts about the old Inkling2 code are in section 9 of [the old plan](server/docs
 - Keep loaded models and drafters immutable. Design ownership to map directly to Rust types.
 - A Workspace lives as long as the loaded model. It owns KV storage and compiled graphs. Destroy graphs before their KV storage.
 - One Decoder borrows the workspace for one conversation at a time. Switching decoders never allocates or copies KV. LayerState views KvStorage.
-- Test two conversations and assert one graph build per key. Fused operations may span classes.
+- Test two conversations and assert one graph build per kept key. Graphs of partial prompt chunks are not kept. Fused operations may span classes.
 
 ## Existing engine (`server/`)
 
