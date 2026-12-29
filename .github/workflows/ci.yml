@@ -298,7 +298,7 @@ jobs:
 
       # This includes the cargo tests, which CTest runs.
       - name: Run the unit tests of new/
-        run: ctest --test-dir new/build --output-on-failure --no-tests=error
+        run: ctest --test-dir new/build --output-on-failure --no-tests=error --stop-on-failure
 
   build-megakernel:
     name: Build megakernel (uv sync --extra megakernel)

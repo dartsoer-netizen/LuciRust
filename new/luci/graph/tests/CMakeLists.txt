@@ -29,7 +29,7 @@ add_test(NAME tensor_filler COMMAND luci_tensor_filler_test "${CMAKE_CURRENT_BIN
 if(LUCI_BACKEND STREQUAL "hip")
     foreach(name IN ITEMS compiled_graph_gpu compiled_graph_gpu_no_graphs)
         add_test(NAME ${name} COMMAND luci_compiled_graph_test gpu)
-        set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 RESOURCE_LOCK gpu)
+        set_tests_properties(${name} PROPERTIES RESOURCE_LOCK gpu)
     endforeach()
     set_tests_properties(compiled_graph_gpu_no_graphs PROPERTIES
         ENVIRONMENT "GGML_CUDA_DISABLE_GRAPHS=1")
@@ -73,3 +73,6 @@ set_tests_properties(write_copy_to_weight_probe write_set_rows_of_weight_probe P
     "to 'const luci::WritableTensor&';no viable conversion from '(luci::)?Tensor'")
 set_tests_properties(write_weight_as_state_probe PROPERTIES PASS_REGULAR_EXPRESSION
     "no matching function for call to [^\n]*WritableTensor;no matching [a-z ]+ for [^\n]*WritableTensor")
+
+get_property(tests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${tests} PROPERTIES TIMEOUT ${LUCI_TEST_TIMEOUT})

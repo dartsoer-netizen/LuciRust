@@ -7,10 +7,11 @@
 
 #include <array>
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
+
+using luci::testing::Check;
 
 namespace {
 
@@ -33,10 +34,7 @@ public:
         : path_(directory / "config.gguf") {}
 
     void reads_every_key() {
-        const auto config = read({});
-        if (!accepted(config)) {
-            return;
-        }
+        const Config config = Check::value(read({}));
         const auto sizes = std::to_array<std::pair<Size, std::int64_t>>({
             {Size::layers, 24},             {Size::embedding, 128},
             {Size::heads, 4},               {Size::key_value_heads, 2},
@@ -50,7 +48,7 @@ public:
             {Size::eot_token, 1022}});
         static_assert(std::size(sizes) == static_cast<std::size_t>(Size::count));
         for (const auto & [size, value] : sizes) {
-            check_.that(config->size(size) == value);
+            Check::that(config.size(size) == value);
         }
         const auto constants = std::to_array<std::pair<Constant, float>>({
             {Constant::log_scale_alpha, 0.1f}, {Constant::rms_epsilon, 1e-6f},
@@ -59,14 +57,14 @@ public:
             {Constant::router_scale, 8.0f},    {Constant::logit_softcap, 30.0f}});
         static_assert(std::size(constants) == static_cast<std::size_t>(Constant::count));
         for (const auto & [constant, value] : constants) {
-            check_.that(config->constant(constant) == value);
+            Check::that(config.constant(constant) == value);
         }
         constexpr std::size_t loop_start = 6;
         constexpr std::size_t loop_end = 18;
         constexpr std::size_t loop_passes = 3;
         constexpr std::size_t loop_gate_rank = 64;
-        const auto & loop = config->loop();
-        check_.that(loop && loop->start() == loop_start && loop->end() == loop_end &&
+        const auto & loop = config.loop();
+        Check::that(loop && loop->start() == loop_start && loop->end() == loop_end &&
                     loop->passes() == loop_passes && loop->gate_rank() == loop_gate_rank);
     }
 
@@ -90,18 +88,16 @@ public:
     }
 
     void takes_neighbouring_keys() {
-        const auto vocabulary = read({Change::omit("vocab_size_unpadded")});
-        check_.that(accepted(vocabulary) &&
-                    vocabulary->size(Size::vocabulary_unpadded) == vocabulary_size);
+        const Config vocabulary = Check::value(read({Change::omit("vocab_size_unpadded")}));
+        Check::that(vocabulary.size(Size::vocabulary_unpadded) == vocabulary_size);
         constexpr std::uint32_t changed_eos_token = 7;
-        const auto token =
-            read({Change::omit("tokenizer.ggml.eot_token_id"),
-                  Change::set("tokenizer.ggml.eos_token_id", changed_eos_token)});
-        check_.that(accepted(token) && token->size(Size::eot_token) == changed_eos_token);
+        const Config token = Check::value(read({Change::omit("tokenizer.ggml.eot_token_id"),
+                  Change::set("tokenizer.ggml.eos_token_id", changed_eos_token)}));
+        Check::that(token.size(Size::eot_token) == changed_eos_token);
         constexpr std::uint32_t neighbour_width = 96;
-        const auto width = read({Change::omit("expert_feed_forward_length"),
-                                 Change::set("feed_forward_length", neighbour_width)});
-        check_.that(accepted(width) && width->size(Size::expert_width) == neighbour_width);
+        const Config width = Check::value(read({Change::omit("expert_feed_forward_length"),
+                                 Change::set("feed_forward_length", neighbour_width)}));
+        Check::that(width.size(Size::expert_width) == neighbour_width);
     }
 
     void refuses_what_the_kernels_cannot_run() {
@@ -125,12 +121,12 @@ public:
         refuses_value("vocab_size_unpadded", vocabulary_beyond_logits, "the logits have only 1088");
         // 24 layers in blocks of 4 are 6, of 7 with a rest 4.
         for (const std::uint32_t size : {4U, 7U}) {
-            check_.that(accepted(read({Change::set("attn_res.block_size", size)})));
+            Check::succeeds(read({Change::set("attn_res.block_size", size)}));
         }
         constexpr std::uint32_t most_experts = 256;
         constexpr std::uint32_t most_experts_used = 16;
-        check_.that(accepted(read({Change::set("expert_count", most_experts),
-                                   Change::set("expert_used_count", most_experts_used)})));
+        Check::succeeds(read({Change::set("expert_count", most_experts),
+                              Change::set("expert_used_count", most_experts_used)}));
     }
 
     // What loading onto a GPU asks for. Reading the metadata accepts both.
@@ -141,13 +137,11 @@ public:
                        "the key inkling2_loop.attention.head_count is 4: the GPU kernels take 3 "
                        "times head_count_kv, 6");
         constexpr std::uint32_t gpu_heads = 6;
-        const auto config = read({Change::set("attention.key_length", gpu_head_width),
-                                  Change::set("attention.head_count", gpu_heads)});
-        check_.that(accepted(config) &&
-                    static_cast<bool>(KernelLimits::check_on_gpu(*config)));
+        const Config config =
+            Check::value(read({Change::set("attention.key_length", gpu_head_width),
+                               Change::set("attention.head_count", gpu_heads)}));
+        Check::succeeds(KernelLimits::check_on_gpu(config));
     }
-
-    int exit_code() const { return check_.exit_code(); }
 
 private:
     luci::Result<Config> read(std::vector<Change> changes) {
@@ -155,39 +149,18 @@ private:
                                     luci::fixtures::FileData::zeros,
                                     luci::fixtures::Defect::none,
                                     luci::fixtures::Heads::recorded, std::move(changes));
-        check_.that(static_cast<bool>(model.write(path_)));
-        const auto file = luci::WeightFile::open(path_);
-        if (!file) {
-            return file.error();
-        }
-        return Config::read(*file);
-    }
-
-    bool accepted(const luci::Result<Config> & config) {
-        if (!config) {
-            std::cerr << config.error().message() << '\n';
-            check_.that(false);
-        }
-        return static_cast<bool>(config);
+        Check::succeeds(model.write(path_));
+        const luci::WeightFile file = Check::value(luci::WeightFile::open(path_));
+        return Config::read(file);
     }
 
     void refuses_on_gpu(std::vector<Change> changes, const std::string & message) {
-        const auto config = read(std::move(changes));
-        if (!accepted(config)) {
-            return;
-        }
-        const auto runs = KernelLimits::check_on_gpu(*config);
-        check_.that(!runs && runs.error().message() == message);
+        const Config config = Check::value(read(std::move(changes)));
+        Check::fails(KernelLimits::check_on_gpu(config), message);
     }
 
     void refuses(std::vector<Change> changes, const std::string & message) {
-        const auto config = read(std::move(changes));
-        const bool right = !config && config.error().message() == message;
-        check_.that(right);
-        if (!right) {
-            std::cerr << "expected: " << message << "\ngot: "
-                      << (config ? "a config" : config.error().message()) << '\n';
-        }
+        Check::fails(read(std::move(changes)), message);
     }
 
     void refuses_value(const std::string & name, std::uint32_t value,
@@ -197,7 +170,6 @@ private:
     }
 
     std::filesystem::path path_;
-    luci::testing::Check check_;
 };
 
 }  // namespace
@@ -205,14 +177,14 @@ private:
 // The argument is a directory for the written file.
 int main(int argc, char ** argv) {
     using luci::testing::Start;
-    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused)
-        .run([](const Start & arguments) {
-        ConfigTest test(arguments.folder());
-        test.reads_every_key();
-        test.refuses_missing_keys();
-        test.takes_neighbouring_keys();
-        test.refuses_what_the_kernels_cannot_run();
-        test.refuses_heads_the_gpu_cannot_run();
-        return test.exit_code();
-    });
+    const Start start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused);
+    return start.run(
+        [](const Start & arguments) { return ConfigTest(arguments.folder()); },
+        {
+            {"reads_every_key", &ConfigTest::reads_every_key},
+            {"refuses_missing_keys", &ConfigTest::refuses_missing_keys},
+            {"takes_neighbouring_keys", &ConfigTest::takes_neighbouring_keys},
+            {"refuses_what_the_kernels_cannot_run", &ConfigTest::refuses_what_the_kernels_cannot_run},
+            {"refuses_heads_the_gpu_cannot_run", &ConfigTest::refuses_heads_the_gpu_cannot_run},
+        });
 }

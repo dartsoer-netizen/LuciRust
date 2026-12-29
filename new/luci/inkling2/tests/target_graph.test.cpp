@@ -16,6 +16,8 @@
 #include <variant>
 #include <vector>
 
+using luci::testing::Check;
+
 namespace {
 
 using luci::Backend;
@@ -104,65 +106,60 @@ public:
     void matches(Variant variant, const std::vector<Step> & steps) {
         using luci::fixtures::FileData;
         using luci::fixtures::Heads;
-        Result<Engine> engine = load(variant, FileData::zeros, Heads::recorded);
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            return;
-        }
+        Engine engine = load(variant, FileData::zeros, Heads::recorded);
         const std::string folder = variant == Variant::fused ? "fused/" : "mixed/";
         for (const Step & step : steps) {
-            matches(*engine, folder + step.name(), step);
+            matches(engine, folder + step.name(), step);
         }
     }
 
     // What the scenarios do not show: a graph is built once for each key, and
     // what is not built is an error.
     void builds_once() {
-        Result<Engine> engine = load(Variant::fused, luci::fixtures::FileData::zeros,
+        Engine engine = load(Variant::fused, luci::fixtures::FileData::zeros,
                                      device_ == Device::gpu ? luci::fixtures::Heads::computable
                                                             : luci::fixtures::Heads::recorded);
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            return;
-        }
         const TargetKey tapped = Step("", 1, 0, Extra::none).key();
-        check_.that(built(*engine, tapped) && engine->graph_builds() == 1);
-        check_.that(built(*engine, tapped) && engine->graph_builds() == 1);
+        Check::succeeds(built(engine, tapped));
+        Check::that(engine.graph_builds() == 1);
+        Check::succeeds(built(engine, tapped));
+        Check::that(engine.graph_builds() == 1);
         const TargetKey untapped(StreamTokens(1), Outputs::last_token, NoTaps());
-        check_.that(built(*engine, untapped) && engine->graph_builds() == 2);
+        Check::succeeds(built(engine, untapped));
+        Check::that(engine.graph_builds() == 2);
         const TargetKey moved(StreamTokens(1), Outputs::last_token, TapPoints(first_tap, second_tap, third_tap - 1));
-        check_.that(built(*engine, moved) && engine->graph_builds() == 3);
+        Check::succeeds(built(engine, moved));
+        Check::that(engine.graph_builds() == 3);
         const TargetKey verify(StreamTokens(1), Outputs::every_token, NoTaps());
         const TargetKey empty(StreamTokens(0), Outputs::last_token, NoTaps());
         const TargetKey long_step(StreamTokens(4096), Outputs::last_token, NoTaps());
-        check_.that(!built(*engine, verify) && !built(*engine, empty) &&
-                    !built(*engine, long_step));
-        check_.that(engine->graph_builds() == 3);
+        Check::fails(built(engine, verify), "the graph of a verification is not built");
+        // 1544: the tokens of the sliding ring beyond the window.
+        Check::fails(built(engine, empty), "a step takes 1 to 1544 tokens, not 0");
+        Check::fails(built(engine, long_step), "a step takes 1 to 1544 tokens, not 4096");
+        Check::that(engine.graph_builds() == 3);
         const Result<void> refused =
-            engine->with_target_graph(tapped, [&](StepGraph & graph) -> Result<void> {
-                check_.that(!engine->with_top_candidates_graph(
-                    graph, 0.0f, [](StepGraph &) -> Result<void> { return {}; }));
+            engine.with_target_graph(tapped, [&](StepGraph & graph) -> Result<void> {
+                Check::fails(engine.with_top_candidates_graph(
+                                 graph, 0.0f, [](StepGraph &) -> Result<void> { return {}; }),
+                             "the temperature of the candidates must be above 0");
                 return {};
             });
-        check_.that(static_cast<bool>(refused));
+        Check::succeeds(refused);
     }
 
     // The recorded model is too narrow for the kernels, so another one with its
     // layers is computed. The first step prints the hash of the decode.
     void computes(Variant variant, const std::vector<Step> & steps) {
-        Result<Engine> engine =
+        Engine engine =
             load(variant, luci::fixtures::FileData::finite, luci::fixtures::Heads::computable);
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            return;
-        }
         for (const Step & step : steps) {
-            const Result<void> computed = engine->with_target_graph(
+            const Result<void> computed = engine.with_target_graph(
                 step.key(), [&](StepGraph & graph) -> Result<void> {
-                    stays(*engine, graph, variant, step);
+                    stays(engine, graph, variant, step);
                     return {};
                 });
-            check_.that(static_cast<bool>(computed));
+            Check::succeeds(computed);
         }
     }
 
@@ -173,16 +170,12 @@ public:
         using luci::fixtures::FileData;
         using luci::fixtures::Heads;
         constexpr std::uint32_t most_passes = 64;
-        Result<Engine> engine = load(Variant::mixed, FileData::zeros, Heads::recorded,
+        Engine engine = load(Variant::mixed, FileData::zeros, Heads::recorded,
                                      {Change::set("loop.count", most_passes)});
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            return;
-        }
         for (const std::int64_t tokens : {1, 512}) {
             const TargetKey key(StreamTokens(tokens), Outputs::last_token,
                                 TapPoints(first_tap, second_tap, third_tap));
-            check_.that(built(*engine, key));
+            Check::succeeds(built(engine, key));
         }
     }
 
@@ -190,46 +183,32 @@ public:
     // blocks to the next one.
     void builds_a_core_without_blocks() {
         using luci::fixtures::Change;
-        Result<Engine> engine =
+        Engine engine =
             load(Variant::fused, luci::fixtures::FileData::zeros, luci::fixtures::Heads::recorded,
                  {Change::set("loop.start", 1), Change::set("loop.end", 3)});
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            std::cerr << engine.error().message() << '\n';
-            return;
-        }
         const TargetKey key(StreamTokens(1), Outputs::last_token, NoTaps());
-        check_.that(built(*engine, key));
+        Check::succeeds(built(engine, key));
     }
 
-    int exit_code() const { return check_.exit_code(); }
-
 private:
-    Result<Engine> load(Variant variant, luci::fixtures::FileData data,
+    Engine load(Variant variant, luci::fixtures::FileData data,
                         luci::fixtures::Heads heads,
                         std::vector<luci::fixtures::Change> changes = {}) {
         luci::fixtures::Model model(variant, data, luci::fixtures::Defect::none, heads,
                                     std::move(changes));
-        check_.that(static_cast<bool>(model.write(path_)));
-        Result<Backend> backend = device_ == Device::gpu ? Backend::gpu() : Backend::cpu();
-        if (!backend) {
-            return backend.error();
-        }
+        Check::succeeds(model.write(path_));
+        Backend backend =
+            Check::value(device_ == Device::gpu ? Backend::gpu() : Backend::cpu());
         const CacheSettings settings(512, KvType::q8_0, Fit::off, 2048);
-        return Engine::load(std::move(*backend), path_, settings);
+        return Check::value(Engine::load(std::move(backend), path_, settings));
     }
 
     // The CPU cannot compute the fused kernels, so nothing is computed here.
     void matches(Engine & engine, const std::string & name, const Step & step) {
-        const auto scenario = luci::fixtures::Scenario::read(fixtures_, name);
-        check_.that(static_cast<bool>(scenario));
-        if (!scenario) {
-            std::cerr << scenario.error().message() << '\n';
-            return;
-        }
-        report(engine.with_target_graph(step.key(), [&](StepGraph & graph) -> Result<void> {
+        const auto scenario = Check::value(luci::fixtures::Scenario::read(fixtures_, name));
+        Check::succeeds(engine.with_target_graph(step.key(), [&](StepGraph & graph) -> Result<void> {
             std::cout << "compares " << name << '\n';
-            compares(engine, graph, step, *scenario);
+            compares(engine, graph, step, scenario);
             return {};
         }));
     }
@@ -239,12 +218,9 @@ private:
         const StepValues inputs(step.ids(), step.position());
         const auto feeds = inputs.feeds(graph);
         luci::Recorder recorder;
-        const auto recording = graph.record(feeds, recorder);
-        check_.that(static_cast<bool>(recording));
-        if (recording) {
-            report(scenario.matches_graph(0, recording->graph()));
-            report(scenario.matches_uploads(0, recording->uploads()));
-        }
+        const auto recording = Check::value(graph.record(feeds, recorder));
+        Check::succeeds(scenario.matches_graph(0, recording.graph()));
+        Check::succeeds(scenario.matches_uploads(0, recording.uploads()));
         if (step.extra() == Extra::top_candidates) {
             matches_candidates(engine, graph, scenario, recorder);
         }
@@ -253,28 +229,18 @@ private:
     void matches_candidates(Engine & engine, const StepGraph & step,
                             const luci::fixtures::Scenario & scenario,
                             luci::Recorder & recorder) {
-        report(engine.with_top_candidates_graph(
+        Check::succeeds(engine.with_top_candidates_graph(
             step, temperature, [&](StepGraph & graph) -> Result<void> {
-                const auto recording = graph.record({}, recorder);
-                if (!recording) {
-                    return recording.error();
-                }
-                report(scenario.matches_graph(1, recording->graph()));
+                const auto recording = Check::value(graph.record({}, recorder));
+                Check::succeeds(scenario.matches_graph(1, recording.graph()));
                 return {};
             }));
     }
 
     // Builds the graph of `key`, or finds it, and does nothing with it.
-    static bool built(Engine & engine, const TargetKey & key) {
-        return static_cast<bool>(engine.with_target_graph(
-            key, [](StepGraph &) -> Result<void> { return {}; }));
-    }
-
-    void report(const Result<void> & result) {
-        if (!result) {
-            std::cerr << result.error().message() << '\n';
-        }
-        check_.that(static_cast<bool>(result));
+    static Result<void> built(Engine & engine, const TargetKey & key) {
+        return engine.with_target_graph(key,
+                                        [](StepGraph &) -> Result<void> { return {}; });
     }
 
     // Three runs of one step, each as of a new conversation, give the same
@@ -286,14 +252,10 @@ private:
         std::uint64_t first = 0;
         for (int run = 0; run < 3; ++run) {
             engine.reset();
-            const auto values = graph.compute(feeds);
-            check_.that(values && values->size() == 3 && finite(*values));
-            if (!values) {
-                std::cerr << values.error().message() << '\n';
-                return;
-            }
-            first = run == 0 ? hash(*values) : first;
-            check_.that(hash(*values) == first);
+            const auto values = Check::value(graph.compute(feeds));
+            Check::that(values.size() == 3 && finite(values));
+            first = run == 0 ? hash(values) : first;
+            Check::that(hash(values) == first);
         }
         std::cout << (variant == Variant::fused ? "fused " : "mixed ") << step.name()
                   << ": hash of logits, greedy token and taps: " << std::hex << std::setw(hash_digits)
@@ -305,16 +267,11 @@ private:
 
     // The candidates of the logits that the step left.
     void picks_candidates(Engine & engine, const StepGraph & step) {
-        const auto values = engine.with_top_candidates_graph(
-            step, temperature, [](StepGraph & graph) { return graph.compute({}); });
-        check_.that(static_cast<bool>(values));
-        if (!values) {
-            std::cerr << values.error().message() << '\n';
-            return;
-        }
-        const auto * words = std::get_if<std::vector<std::int32_t>>(&values->front());
+        const auto values = Check::value(engine.with_top_candidates_graph(
+            step, temperature, [](StepGraph & graph) { return graph.compute({}); }));
+        const auto * words = std::get_if<std::vector<std::int32_t>>(&values.front());
         // A count of at least one comes first.
-        check_.that(words && words->size() == candidate_words && words->front() > 0);
+        Check::that(words && words->size() == candidate_words && words->front() > 0);
     }
 
     static bool finite(const std::vector<luci::Values> & all) {
@@ -345,7 +302,59 @@ private:
     Device device_;
     std::filesystem::path path_;
     std::filesystem::path fixtures_;
-    luci::testing::Check check_;
+};
+
+// The steps of the recorded scenarios and of the runs that compute. A step has
+// its name, tokens and position.
+class Steps {
+public:
+    static Step decode() { return Step("decode_t1", one_token, cached, Extra::none); }
+    static std::vector<Step> fused() {
+        return {
+            decode(),
+            candidates(),
+            prefill(),
+            later_prefill(),
+            Step("prefill_t4", few_tokens, cached, Extra::none),
+            Step("prefill_t12", some_tokens, cached, Extra::none),
+            Step("prefill_t24", more_tokens, cached, Extra::none)};
+    }
+    static std::vector<Step> mixed() { return {decode(), prefill(), later_prefill()}; }
+    // Steps that compute write and read the cache from position 0. The decode
+    // comes first, on the cache of zeros that its hash is of.
+    static std::vector<Step> computed_fused() {
+        return {
+            decode(),
+            candidates(),
+            prefill(),
+            Step("prefill_t4", few_tokens, empty_cache, Extra::none),
+            Step("prefill_t12", some_tokens, empty_cache, Extra::none),
+            Step("prefill_t24", more_tokens, empty_cache, Extra::none)};
+    }
+    static std::vector<Step> computed_mixed() { return {decode(), prefill()}; }
+
+private:
+    // The numbers that the names of the recorded scenarios say.
+    static constexpr std::int64_t one_token = 1;
+    static constexpr std::int64_t few_tokens = 4;
+    static constexpr std::int64_t some_tokens = 12;
+    static constexpr std::int64_t more_tokens = 24;
+    static constexpr std::int64_t chunk_tokens = 512;
+    static constexpr std::int32_t empty_cache = 0;
+    // The position of a step after one chunk.
+    static constexpr std::int32_t cached = 512;
+    // A position that is no multiple of a chunk.
+    static constexpr std::int32_t unaligned_position = 11;
+
+    static Step candidates() {
+        return Step("decode_t1_top_cands", one_token, cached, Extra::top_candidates);
+    }
+    static Step prefill() {
+        return Step("prefill_t512_pos0", chunk_tokens, empty_cache, Extra::none);
+    }
+    static Step later_prefill() {
+        return Step("prefill_t512_pos11", chunk_tokens, unaligned_position, Extra::none);
+    }
 };
 
 }  // namespace
@@ -353,50 +362,36 @@ private:
 // Arguments: a directory for the model, the fixtures and, for the GPU, "gpu".
 int main(int argc, char ** argv) {
     using luci::testing::Start;
-    return Start(argc, argv,
-                 luci::testing::Takes::folder_and_fixtures, luci::testing::GpuWord::allowed)
-        .run([](const Start & arguments) {
-        const bool gpu = arguments.device() == luci::DeviceKind::gpu;
-        // The exit code that CTest reads as a skip.
-        constexpr int skipped = 77;
-        if (gpu && !Backend::gpu()) {
-            return skipped;
-        }
-        const Step decode("decode_t1", 1, 512, Extra::none);
-        const Step start("prefill_t512_pos0", 512, 0, Extra::none);
-        const Step later("prefill_t512_pos11", 512, 11, Extra::none);
-        const std::vector<Step> fused{
-            decode,
-            Step("decode_t1_top_cands", 1, 512, Extra::top_candidates),
-            start,
-            later,
-            Step("prefill_t4", 4, 512, Extra::none),
-            Step("prefill_t12", 12, 512, Extra::none),
-            Step("prefill_t24", 24, 512, Extra::none)};
-        const std::vector<Step> mixed{decode, start, later};
-        TargetGraphTest test(arguments.device(), arguments.folder(),
-                             arguments.fixtures());
-        // The recorded model is too narrow for the GPU kernels, only a CPU loads it.
-        if (!gpu) {
-            test.matches(Variant::fused, fused);
-            test.matches(Variant::mixed, mixed);
-            test.builds_the_longest_schedule();
-            test.builds_a_core_without_blocks();
-        }
-        test.builds_once();
-        if (gpu) {
-            // Steps that compute write and read the cache from position 0. The
-            // decode comes first, on the cache of zeros that its hash is of.
-            const std::vector<Step> computed{
-                decode,
-                Step("decode_t1_top_cands", 1, 512, Extra::top_candidates),
-                start,
-                Step("prefill_t4", 4, 0, Extra::none),
-                Step("prefill_t12", 12, 0, Extra::none),
-                Step("prefill_t24", 24, 0, Extra::none)};
-            test.computes(Variant::fused, computed);
-            test.computes(Variant::mixed, {decode, start});
-        }
-        return test.exit_code();
-    });
+    const Start start(argc, argv, luci::testing::Takes::folder_and_fixtures,
+                      luci::testing::GpuWord::allowed);
+    const bool gpu = start.device() == luci::DeviceKind::gpu;
+    std::vector<luci::testing::Case<TargetGraphTest>> cases;
+    // The recorded model is too narrow for the GPU kernels, only a CPU loads it.
+    if (!gpu) {
+        cases.emplace_back("matches_the_fused_scenarios", [](TargetGraphTest & test) {
+            test.matches(Variant::fused, Steps::fused());
+        });
+        cases.emplace_back("matches_the_mixed_scenarios", [](TargetGraphTest & test) {
+            test.matches(Variant::mixed, Steps::mixed());
+        });
+        cases.emplace_back("builds_the_longest_schedule",
+                           &TargetGraphTest::builds_the_longest_schedule);
+        cases.emplace_back("builds_a_core_without_blocks",
+                           &TargetGraphTest::builds_a_core_without_blocks);
+    }
+    cases.emplace_back("builds_once", &TargetGraphTest::builds_once);
+    if (gpu) {
+        cases.emplace_back("computes_fused", [](TargetGraphTest & test) {
+            test.computes(Variant::fused, Steps::computed_fused());
+        });
+        cases.emplace_back("computes_mixed", [](TargetGraphTest & test) {
+            test.computes(Variant::mixed, Steps::computed_mixed());
+        });
+    }
+    return start.run(
+        [](const Start & arguments) {
+            return TargetGraphTest(arguments.device(), arguments.folder(),
+                                   arguments.fixtures());
+        },
+        std::move(cases));
 }

@@ -17,7 +17,10 @@
 #include <span>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
+
+using luci::testing::Check;
 
 namespace {
 
@@ -163,63 +166,48 @@ private:
 
 class ModelTest {
 public:
-    ModelTest(luci::Backend & backend, std::filesystem::path directory,
-              std::filesystem::path fixtures)
-        : backend_(backend), directory_(std::move(directory)), fixtures_(std::move(fixtures)) {}
+    ModelTest(std::filesystem::path directory, std::filesystem::path fixtures)
+        : directory_(std::move(directory)), fixtures_(std::move(fixtures)) {}
 
     void loads_the_weights_of_the_fixture(Variant variant, const std::string & name) {
-        auto model = load(written(variant, FileData::zeros, Defect::none));
-        check_.that(static_cast<bool>(model));
-        if (!model) {
-            return;
-        }
+        auto model = Check::value(load(written(variant, FileData::zeros, Defect::none)));
         const Leafs leafs(fixtures_ / name / "decode_t1.txt");
         std::set<std::string> loaded;
-        for (const luci::StoredTensor & tensor : model->tensors()) {
+        for (const luci::StoredTensor & tensor : model.tensors()) {
             loaded.insert(described(tensor));
         }
-        check_.that(loaded == leafs.weights() && loaded.size() == model->tensors().size());
+        // First, as it names what differs.
         report(name, leafs, loaded);
-        chooses_weights(*model, variant);
+        Check::that(loaded == leafs.weights() && loaded.size() == model.tensors().size());
+        chooses_weights(model, variant);
         constexpr std::size_t looped_visits = 48;
-        check_.that(model->layers().size() == layers &&
-                    model->schedule().visits().size() == looped_visits);
+        Check::that(model.layers().size() == layers &&
+                    model.schedule().visits().size() == looped_visits);
     }
 
     // Each loaded tensor against the bytes of its sources in the file.
     void derives_the_values(Variant variant) {
         const auto path = written(variant, FileData::pattern, Defect::none);
-        auto model = load(path);
-        auto file = luci::WeightFile::open(path);
-        check_.that(model && file);
-        if (!model || !file) {
-            return;
-        }
-        for (const luci::StoredTensor & tensor : model->tensors()) {
-            const bool right = holds_its_sources(*file, tensor);
-            check_.that(right);
-            if (!right) {
-                std::cerr << "wrong values: " << tensor.name() << '\n';
-                return;
+        auto model = Check::value(load(path));
+        auto file = Check::value(luci::WeightFile::open(path));
+        for (const luci::StoredTensor & tensor : model.tensors()) {
+            if (!holds_its_sources(file, tensor)) {
+                Check::fail("wrong values: " + std::string(tensor.name()));
             }
         }
     }
 
     void loads_a_model_without_a_loop() {
-        auto model = load(written(Variant::fused, FileData::zeros, Defect::no_loop));
-        check_.that(static_cast<bool>(model));
-        if (!model) {
-            return;
-        }
-        check_.that(model->schedule().visits().size() == layers);
-        for (const luci::StoredTensor & tensor : model->tensors()) {
-            check_.that(!tensor.name().starts_with("loop."));
+        auto model = Check::value(load(written(Variant::fused, FileData::zeros, Defect::no_loop)));
+        Check::that(model.schedule().visits().size() == layers);
+        for (const luci::StoredTensor & tensor : model.tensors()) {
+            Check::that(!tensor.name().starts_with("loop."));
         }
         // A sliding layer of the core needs no paths for loop messages.
         constexpr std::size_t sliding_core_layer = 6;
         constexpr std::size_t tensors_without_loop_paths = 8;
-        const auto & sliding = luci::testing::Element::at(model->layers(), sliding_core_layer);
-        check_.that(sliding.attention().tensors().size() == tensors_without_loop_paths);
+        const auto & sliding = luci::testing::Element::at(model.layers(), sliding_core_layer);
+        Check::that(sliding.attention().tensors().size() == tensors_without_loop_paths);
     }
 
     void refuses_wrong_files() {
@@ -235,21 +223,21 @@ public:
     void refuses_broken_files() {
         const auto path = written(Variant::fused, FileData::zeros, Defect::none);
         std::filesystem::resize_file(path, std::filesystem::file_size(path) / 2);
-        fails_with(load(path), "the file is truncated");
+        fails_with(load(path), "the file is truncated: blk.23.attn_v.weight is not complete");
         // Too short for the header of a GGUF file.
         constexpr std::uintmax_t cut_header_bytes = 100;
         std::filesystem::resize_file(path, cut_header_bytes);
-        fails_with(load(path), "cannot read the GGUF header");
-        fails_with(load(directory_ / "none.gguf"), "cannot read the GGUF header");
+        constexpr std::string_view unreadable = "cannot read the GGUF header of ";
+        fails_with(load(path), std::string(unreadable) + path.string());
+        const auto none = directory_ / "none.gguf";
+        fails_with(load(none), std::string(unreadable) + none.string());
     }
-
-    int exit_code() const { return check_.exit_code(); }
 
 private:
     std::filesystem::path written(Variant variant, FileData data, Defect defect) {
         const auto path = directory_ / "model.gguf";
         luci::fixtures::Model model(variant, data, defect);
-        check_.that(static_cast<bool>(model.write(path)));
+        Check::succeeds(model.write(path));
         return path;
     }
 
@@ -278,12 +266,12 @@ private:
         std::cout << '\n';
         for (const std::string & one : leafs.weights()) {
             if (!loaded.contains(one)) {
-                std::cerr << "not loaded: " << one << '\n';
+                std::cout << "not loaded: " << one << '\n';
             }
         }
         for (const std::string & one : loaded) {
             if (!leafs.weights().contains(one)) {
-                std::cerr << "not in the fixture: " << one << '\n';
+                std::cout << "not in the fixture: " << one << '\n';
             }
         }
     }
@@ -295,12 +283,12 @@ private:
         constexpr std::size_t global_layer = 5;
         const auto & global =
             luci::testing::Element::at(model.layers(), global_layer).attention();
-        check_.that(sliding.query_weights() ==
+        Check::that(sliding.query_weights() ==
                     (fused ? QueryWeights::all_joined : QueryWeights::separate));
-        check_.that(global.query_weights() ==
+        Check::that(global.query_weights() ==
                     (fused ? QueryWeights::queries_joined : QueryWeights::separate));
-        check_.that(sliding.tap_weights() == TapWeights::none);
-        check_.that(global.tap_weights() ==
+        Check::that(sliding.tap_weights() == TapWeights::none);
+        Check::that(global.tap_weights() ==
                     (fused ? TapWeights::joined : TapWeights::separate));
     }
 
@@ -312,15 +300,9 @@ private:
         }
         std::vector<std::byte> bytes;
         for (const std::string & source : sources) {
-            auto found = file.tensor(source);
-            if (!found) {
-                return false;
-            }
-            auto part = file.read(*found, 0, found->bytes());
-            if (!part) {
-                return false;
-            }
-            const auto read = std::as_bytes(std::span(*part));
+            const auto found = Check::value(file.tensor(source));
+            const auto part = Check::value(file.read(found, 0, found.bytes()));
+            const auto read = std::as_bytes(std::span(part));
             bytes.insert(bytes.end(), read.begin(), read.end());
         }
         const std::vector<std::byte> loaded = tensor.read(0, tensor.bytes());
@@ -339,17 +321,14 @@ private:
     }
 
     void fails_with(const luci::Result<Inkling2Model> & model, const std::string & message) {
-        check_.that(!model && model.error().message().starts_with(message));
-        if (!model) {
-            std::cout << "refused: " << model.error().message() << '\n';
-        }
+        Check::fails(model, message);
+        std::cout << "refused: " << model.error().message() << '\n';
     }
 
-    luci::Backend & backend_;  // owned by main
+    luci::Backend backend_ = Check::value(luci::Backend::cpu());
     std::filesystem::path directory_;
     std::filesystem::path fixtures_;
     Derived derived_;
-    luci::testing::Check check_;
 };
 
 }  // namespace
@@ -357,21 +336,26 @@ private:
 // The arguments are a directory for written files and the fixture directory.
 int main(int argc, char ** argv) {
     using luci::testing::Start;
-    return Start(argc, argv,
-                 luci::testing::Takes::folder_and_fixtures, luci::testing::GpuWord::refused)
-        .run([](const Start & arguments) {
-        auto backend = luci::Backend::cpu();
-        if (!backend) {
-            return 1;
-        }
-        ModelTest test(*backend, arguments.folder(), arguments.fixtures());
-        test.loads_the_weights_of_the_fixture(Variant::fused, "fused");
-        test.loads_the_weights_of_the_fixture(Variant::mixed, "mixed");
-        test.derives_the_values(Variant::fused);
-        test.derives_the_values(Variant::mixed);
-        test.loads_a_model_without_a_loop();
-        test.refuses_wrong_files();
-        test.refuses_broken_files();
-        return test.exit_code();
-    });
+    const Start start(argc, argv, luci::testing::Takes::folder_and_fixtures, luci::testing::GpuWord::refused);
+    return start.run(
+        [](const Start & arguments) {
+            return ModelTest(arguments.folder(), arguments.fixtures());
+        },
+        {
+            {"loads_the_weights_of_the_fused_fixture",
+             [](ModelTest & test) {
+                 test.loads_the_weights_of_the_fixture(Variant::fused, "fused");
+             }},
+            {"loads_the_weights_of_the_mixed_fixture",
+             [](ModelTest & test) {
+                 test.loads_the_weights_of_the_fixture(Variant::mixed, "mixed");
+             }},
+            {"derives_the_values_fused",
+             [](ModelTest & test) { test.derives_the_values(Variant::fused); }},
+            {"derives_the_values_mixed",
+             [](ModelTest & test) { test.derives_the_values(Variant::mixed); }},
+            {"loads_a_model_without_a_loop", &ModelTest::loads_a_model_without_a_loop},
+            {"refuses_wrong_files", &ModelTest::refuses_wrong_files},
+            {"refuses_broken_files", &ModelTest::refuses_broken_files},
+        });
 }

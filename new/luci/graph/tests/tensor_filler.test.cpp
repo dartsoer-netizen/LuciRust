@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <filesystem>
 
+using luci::testing::Check;
+
 namespace {
 
 using luci::Shape;
@@ -25,7 +27,7 @@ public:
         : path_(directory / "rows.gguf") {
         luci::fixtures::GgufFile file(luci::fixtures::FileData::pattern);
         file.tensor("rows", luci::fixtures::FileType::f32, Shape(source_row, source_rows));
-        check_.that(static_cast<bool>(file.write(path_)));
+        Check::succeeds(file.write(path_));
     }
 
     void refuses_a_q8_0_target_smaller_than_a_source_row() { refuses(Shape(target_row)); }
@@ -35,28 +37,18 @@ public:
         refuses(Shape(target_row, source_row / target_row * source_rows));
     }
 
-    int exit_code() const { return check_.exit_code(); }
-
 private:
     void refuses(const Shape & shape) {
-        auto file = luci::WeightFile::open(path_);
-        auto backend = luci::Backend::cpu();
-        if (!file || !backend) {
-            return check_.that(false);
-        }
-        const auto rows = file->tensor("rows");
-        if (!rows) {
-            return check_.that(false);
-        }
+        auto file = Check::value(luci::WeightFile::open(path_));
+        auto backend = Check::value(luci::Backend::cpu());
+        const auto rows = Check::value(file.tensor("rows"));
         const std::array recipes{luci::TensorRecipe("target", luci::ElementType::q8_0, shape,
-                                                    {*rows}, luci::Encoding::q8_0)};
-        const auto set = backend->load(*file, recipes);
-        check_.that(!set && set.error().message() ==
-                                "the rows of rows are not as long as those of target");
+                                                    {rows}, luci::Encoding::q8_0)};
+        const auto set = backend.load(file, recipes);
+        Check::fails(set, "the rows of rows are not as long as those of target");
     }
 
     std::filesystem::path path_;
-    luci::testing::Check check_;
 };
 
 }  // namespace
@@ -64,11 +56,11 @@ private:
 // The argument is a directory for the written file.
 int main(int argc, char ** argv) {
     using luci::testing::Start;
-    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused)
-        .run([](const Start & arguments) {
-        TensorFillerTest test(arguments.folder());
-        test.refuses_a_q8_0_target_smaller_than_a_source_row();
-        test.refuses_a_q8_0_target_with_another_row_length();
-        return test.exit_code();
-    });
+    const Start start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused);
+    return start.run(
+        [](const Start & arguments) { return TensorFillerTest(arguments.folder()); },
+        {
+            {"refuses_a_q8_0_target_smaller_than_a_source_row", &TensorFillerTest::refuses_a_q8_0_target_smaller_than_a_source_row},
+            {"refuses_a_q8_0_target_with_another_row_length", &TensorFillerTest::refuses_a_q8_0_target_with_another_row_length},
+        });
 }

@@ -4,6 +4,8 @@
 
 #include <vector>
 
+using luci::testing::Check;
+
 namespace {
 
 using luci::inkling2::CacheSettings;
@@ -36,16 +38,16 @@ public:
     void keeps_the_configured_value() {
         constexpr std::int64_t configured_ctx = 12345;
         const CacheSettings settings(chunk, KvType::q8_0, Fit::off, configured_ctx);
-        check_.that(size(long_context_length, settings, 0).max_ctx() == configured_ctx);
+        Check::that(size(long_context_length, settings, 0).max_ctx() == configured_ctx);
     }
 
     void takes_the_context_length() {
         constexpr std::uint32_t short_context_length = 10000;
         constexpr std::int64_t ctx_without_length = 32768;
         const CacheSettings unset(chunk, KvType::q8_0, Fit::off);
-        check_.that(size(long_context_length, unset, 0).max_ctx() == longest_default_ctx);
-        check_.that(size(short_context_length, unset, 0).max_ctx() == short_context_length);
-        check_.that(size(0, unset, 0).max_ctx() == ctx_without_length);
+        Check::that(size(long_context_length, unset, 0).max_ctx() == longest_default_ctx);
+        Check::that(size(short_context_length, unset, 0).max_ctx() == short_context_length);
+        Check::that(size(0, unset, 0).max_ctx() == ctx_without_length);
     }
 
     void fits_the_memory() {
@@ -53,34 +55,34 @@ public:
         // 10000 tokens fit: 39 * 256 = 9984.
         constexpr std::int64_t fitted_ctx = 9984;
         const std::size_t memory = reserve + per_token * tokens_that_fit;
-        check_.that(size(long_context_length, fit, memory).max_ctx() == fitted_ctx);
+        Check::that(size(long_context_length, fit, memory).max_ctx() == fitted_ctx);
         // More fit than are wanted: 65536.
         constexpr std::size_t more_than_wanted = 70000;
-        check_.that(size(long_context_length, fit, reserve + per_token * more_than_wanted)
+        Check::that(size(long_context_length, fit, reserve + per_token * more_than_wanted)
                         .max_ctx() == longest_default_ctx);
         // F16 rows are 64 bytes, 512 per token: 5312 tokens, 20 * 256 = 5120.
         constexpr std::int64_t fitted_f16_ctx = 5120;
         const CacheSettings wide(chunk, KvType::f16, Fit::to_memory);
-        check_.that(size(long_context_length, wide, memory).max_ctx() == fitted_f16_ctx);
+        Check::that(size(long_context_length, wide, memory).max_ctx() == fitted_f16_ctx);
     }
 
     void has_floors_and_rounds() {
         const CacheSettings fit(chunk, KvType::q8_0, Fit::to_memory);
         constexpr std::size_t too_few_tokens = 100;
-        check_.that(size(long_context_length, fit, reserve + per_token * too_few_tokens)
+        Check::that(size(long_context_length, fit, reserve + per_token * too_few_tokens)
                         .max_ctx() == fitted_floor);
-        check_.that(size(long_context_length, fit, reserve - 1).max_ctx() == fitted_floor);
+        Check::that(size(long_context_length, fit, reserve - 1).max_ctx() == fitted_floor);
         // 6000 / 256 = 23, 23 * 256 = 5888.
         constexpr std::int64_t rounded_ctx = 5888;
         const std::size_t memory = reserve + per_token * tokens_that_fit;
         const CacheSettings small(chunk, KvType::q8_0, Fit::to_memory, 6000);
-        check_.that(size(long_context_length, small, memory).max_ctx() == rounded_ctx);
+        Check::that(size(long_context_length, small, memory).max_ctx() == rounded_ctx);
         // The floor of the fit is above a small configured value, as in old.
         constexpr std::int64_t least_ctx = 2048;
         const CacheSettings tiny(chunk, KvType::q8_0, Fit::to_memory, 1000);
-        check_.that(size(long_context_length, tiny, memory).max_ctx() == fitted_floor);
+        Check::that(size(long_context_length, tiny, memory).max_ctx() == fitted_floor);
         const CacheSettings unfitted(chunk, KvType::q8_0, Fit::off, 1000);
-        check_.that(size(long_context_length, unfitted, 0).max_ctx() == least_ctx);
+        Check::that(size(long_context_length, unfitted, 0).max_ctx() == least_ctx);
     }
 
     void sizes_the_sliding_ring() {
@@ -88,12 +90,10 @@ public:
         constexpr std::int64_t long_chunk = 2000;
         constexpr std::int64_t ring_of_least_chunk = 2568;
         constexpr std::int64_t ring_of_long_chunk = 3032;
-        check_.that(size(0, {chunk, KvType::q8_0, Fit::off}, 0).sliding() == ring_of_least_chunk);
-        check_.that(size(0, {long_chunk, KvType::q8_0, Fit::off}, 0).sliding() ==
+        Check::that(size(0, {chunk, KvType::q8_0, Fit::off}, 0).sliding() == ring_of_least_chunk);
+        Check::that(size(0, {long_chunk, KvType::q8_0, Fit::off}, 0).sliding() ==
                     ring_of_long_chunk);
     }
-
-    int exit_code() const { return check_.exit_code(); }
 
 private:
     // Four layers, the last two global.
@@ -109,21 +109,20 @@ private:
         return CacheSize(config, LoopSchedule::single(4), settings, free_memory);
     }
 
-    luci::testing::Check check_;
 };
 
 }  // namespace
 
 int main(int argc, char ** argv) {
     using luci::testing::Start;
-    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
-        .run([](const Start &) {
-        CacheSizeTest test;
-        test.keeps_the_configured_value();
-        test.takes_the_context_length();
-        test.fits_the_memory();
-        test.has_floors_and_rounds();
-        test.sizes_the_sliding_ring();
-        return test.exit_code();
-    });
+    const Start start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused);
+    return start.run(
+        [](const Start &) { return CacheSizeTest(); },
+        {
+            {"keeps_the_configured_value", &CacheSizeTest::keeps_the_configured_value},
+            {"takes_the_context_length", &CacheSizeTest::takes_the_context_length},
+            {"fits_the_memory", &CacheSizeTest::fits_the_memory},
+            {"has_floors_and_rounds", &CacheSizeTest::has_floors_and_rounds},
+            {"sizes_the_sliding_ring", &CacheSizeTest::sizes_the_sliding_ring},
+        });
 }

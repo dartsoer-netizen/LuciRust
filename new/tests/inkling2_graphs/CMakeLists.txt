@@ -12,3 +12,6 @@ endforeach()
 add_test(NAME scenario COMMAND luci_scenario_test)
 add_test(NAME recorded_form COMMAND luci_recorded_form_test
     "${PROJECT_SOURCE_DIR}/tests/fixtures/inkling2_fingerprint")
+
+get_property(tests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${tests} PROPERTIES TIMEOUT ${LUCI_TEST_TIMEOUT})

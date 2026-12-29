@@ -25,7 +25,8 @@ add_test(NAME app_files COMMAND luci_synthetic_reference "${files}/cpu")
 set_tests_properties(app_files PROPERTIES FIXTURES_SETUP app_files)
 add_test(NAME app COMMAND ${cargo_test} "LUCI_TEST_DIR=${files}/cpu"
     ${cargo_arguments} --skip gpu_)
-set_tests_properties(app PROPERTIES FIXTURES_REQUIRED app_files)
+# The tests of app write the same files in the cargo folder.
+set_tests_properties(app PROPERTIES FIXTURES_REQUIRED app_files RESOURCE_LOCK cargo_folder)
 
 if(LUCI_BACKEND STREQUAL "hip")
     add_test(NAME app_gpu_files COMMAND luci_synthetic_reference "${files}/gpu" gpu)
@@ -33,10 +34,14 @@ if(LUCI_BACKEND STREQUAL "hip")
     foreach(name IN ITEMS app_gpu app_gpu_no_graphs)
         add_test(NAME ${name} COMMAND ${cargo_test} "LUCI_TEST_DIR=${files}/gpu"
             ${cargo_arguments})
-        set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED app_gpu_files RESOURCE_LOCK gpu)
+        set_tests_properties(${name} PROPERTIES
+            FIXTURES_REQUIRED app_gpu_files RESOURCE_LOCK "gpu;cargo_folder")
     endforeach()
     set_tests_properties(app_gpu_no_graphs PROPERTIES ENVIRONMENT "GGML_CUDA_DISABLE_GRAPHS=1")
 else()
     add_test(NAME app_gpu COMMAND "${CMAKE_COMMAND}" -E true)
     set_tests_properties(app_gpu PROPERTIES DISABLED ON)
 endif()
+
+get_property(tests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${tests} PROPERTIES TIMEOUT ${LUCI_TEST_TIMEOUT})

@@ -8,3 +8,6 @@ add_executable(luci_synthetic_model_test model.test.cpp)
 target_link_libraries(luci_synthetic_model_test PRIVATE luci_synthetic)
 target_compile_options(luci_synthetic_model_test PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME synthetic_model COMMAND luci_synthetic_model_test "${CMAKE_CURRENT_BINARY_DIR}")
+
+get_property(tests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${tests} PROPERTIES TIMEOUT ${LUCI_TEST_TIMEOUT})

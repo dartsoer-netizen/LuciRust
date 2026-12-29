@@ -5,7 +5,11 @@
 
 #include <array>
 #include <set>
+#include <string_view>
+#include <utility>
 #include <string>
+
+using luci::testing::Check;
 
 namespace {
 
@@ -38,17 +42,15 @@ public:
     void runs_the_core_three_times() {
         constexpr std::size_t looped_visits = 48;
         constexpr std::size_t last_state = 47;
-        const auto schedule = LoopSchedule::looped(layers, LoopRange(6, 18, 3, 64));
-        check_.that(schedule && schedule->visits().size() == looped_visits);
-        if (!schedule || schedule->visits().size() != looped_visits) {
-            return;
-        }
-        const auto visits = schedule->visits();
+        const LoopSchedule schedule =
+            Check::value(LoopSchedule::looped(layers, LoopRange(6, 18, 3, 64)));
+        Check::that(schedule.visits().size() == looped_visits);
+        const auto visits = schedule.visits();
         std::set<std::size_t> states;
         for (const Visit & visit : visits) {
             states.insert(visit.state());
         }
-        check_.that(states.size() == looped_visits && *states.rbegin() == last_state);
+        Check::that(states.size() == looped_visits && *states.rbegin() == last_state);
         // Index, layer, pass, state.
         constexpr std::array rows{Expected(5, 5, 0, 5), Expected(18, 6, 1, 24),
                                   Expected(41, 17, 2, 47), Expected(42, 18, 0, 18)};
@@ -59,40 +61,41 @@ public:
 
     void makes_one_pass_without_a_loop() {
         const auto schedule = LoopSchedule::single(layers);
-        check_.that(schedule.visits().size() == layers);
+        Check::that(schedule.visits().size() == layers);
         constexpr Expected last(23, 23, 0, 23);
         visits_as(schedule.visits().back(), last);
     }
 
     void refuses_a_wrong_loop() {
-        for (const LoopRange & loop : {LoopRange(6, 6, 3, 64), LoopRange(18, 6, 3, 64),
-                                       LoopRange(6, 25, 3, 64), LoopRange(6, 18, 0, 64)}) {
-            const auto schedule = LoopSchedule::looped(layers, loop);
-            check_.that(!schedule && schedule.error().message().starts_with("wrong loop"));
+        const auto wrong = std::to_array<std::pair<LoopRange, std::string_view>>({
+            {LoopRange(6, 6, 3, 64), "wrong loop: layers 6 to 6 of 24, 3 passes"},
+            {LoopRange(18, 6, 3, 64), "wrong loop: layers 18 to 6 of 24, 3 passes"},
+            {LoopRange(6, 25, 3, 64), "wrong loop: layers 6 to 25 of 24, 3 passes"},
+            {LoopRange(6, 18, 0, 64), "wrong loop: layers 6 to 18 of 24, 0 passes"},
+        });
+        for (const auto & [loop, message] : wrong) {
+            Check::fails(LoopSchedule::looped(layers, loop), message);
         }
     }
 
-    int exit_code() const { return check_.exit_code(); }
-
 private:
     void visits_as(const Visit & visit, const Expected & expected) {
-        check_.that(visit.layer() == expected.layer() && visit.pass() == expected.pass() &&
+        Check::that(visit.layer() == expected.layer() && visit.pass() == expected.pass() &&
                     visit.state() == expected.state());
     }
 
-    luci::testing::Check check_;
 };
 
 }  // namespace
 
 int main(int argc, char ** argv) {
     using luci::testing::Start;
-    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
-        .run([](const Start &) {
-        LoopScheduleTest test;
-        test.runs_the_core_three_times();
-        test.makes_one_pass_without_a_loop();
-        test.refuses_a_wrong_loop();
-        return test.exit_code();
-    });
+    const Start start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused);
+    return start.run(
+        [](const Start &) { return LoopScheduleTest(); },
+        {
+            {"runs_the_core_three_times", &LoopScheduleTest::runs_the_core_three_times},
+            {"makes_one_pass_without_a_loop", &LoopScheduleTest::makes_one_pass_without_a_loop},
+            {"refuses_a_wrong_loop", &LoopScheduleTest::refuses_a_wrong_loop},
+        });
 }

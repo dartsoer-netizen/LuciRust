@@ -11,6 +11,8 @@
 #include <iterator>
 #include <string>
 
+using luci::testing::Check;
+
 namespace {
 
 class ModelTest {
@@ -24,33 +26,34 @@ public:
         const auto path = directory_ / name;
         luci::fixtures::Model model(variant);
         const bool written = !!model.write(path);
-        check_.that(written);
+        Check::that(written);
         std::ifstream stream(path, std::ios::binary);
         const std::string bytes(std::istreambuf_iterator<char>(stream), {});
         std::cout << std::format("{}: {} bytes, fnv {:016x}\n", name, bytes.size(), fnv(bytes));
-        check_.that(bytes.size() == size);
-        check_.that(fnv(bytes) == hash);
+        Check::that(bytes.size() == size);
+        Check::that(fnv(bytes) == hash);
     }
 
     void reports_an_unwritable_path() {
         luci::fixtures::Model model(luci::fixtures::Variant::fused);
         const auto written = model.write(directory_ / "missing" / "model.gguf");
-        check_.that(!written && !written.error().message().empty());
+        Check::fails(written,
+                     "cannot write " + (directory_ / "missing" / "model.gguf").string());
     }
-
-    int exit_code() const { return check_.exit_code(); }
 
 private:
     static std::uint64_t fnv(const std::string & bytes) {
-        std::uint64_t value = 14695981039346656037ULL;
+        // FNV-1a of 64 bits.
+        constexpr std::uint64_t offset_basis = 14695981039346656037ULL;
+        constexpr std::uint64_t prime = 1099511628211ULL;
+        std::uint64_t value = offset_basis;
         for (const char byte : bytes) {
-            value = (value ^ static_cast<unsigned char>(byte)) * 1099511628211ULL;
+            value = (value ^ static_cast<unsigned char>(byte)) * prime;
         }
         return value;
     }
 
     std::filesystem::path directory_;
-    luci::testing::Check check_;
 };
 
 }  // namespace
@@ -58,14 +61,22 @@ private:
 // The argument is a directory for the written files.
 int main(int argc, char ** argv) {
     using luci::testing::Start;
-    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused)
-        .run([](const Start & arguments) {
-        ModelTest test(arguments.folder());
-        test.writes(luci::fixtures::Variant::fused, "inkling2-fused.gguf", 13111744,
-                    0x5e6bff67656ac41bULL);
-        test.writes(luci::fixtures::Variant::mixed, "inkling2-mixed.gguf", 13143232,
-                    0x3f636ab43415e19cULL);
-        test.reports_an_unwritable_path();
-        return test.exit_code();
-    });
+    const Start start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::refused);
+    return start.run(
+        [](const Start & arguments) { return ModelTest(arguments.folder()); },
+        {
+            {"writes_the_fused_file",
+             [](ModelTest & test) {
+                 constexpr std::size_t bytes = 13111744;
+                 constexpr std::uint64_t hash = 0x5e6bff67656ac41bULL;
+                 test.writes(luci::fixtures::Variant::fused, "inkling2-fused.gguf", bytes, hash);
+             }},
+            {"writes_the_mixed_file",
+             [](ModelTest & test) {
+                 constexpr std::size_t bytes = 13143232;
+                 constexpr std::uint64_t hash = 0x3f636ab43415e19cULL;
+                 test.writes(luci::fixtures::Variant::mixed, "inkling2-mixed.gguf", bytes, hash);
+             }},
+            {"reports_an_unwritable_path", &ModelTest::reports_an_unwritable_path},
+        });
 }

@@ -16,6 +16,13 @@ constexpr std::uint32_t string_value = 8;
 constexpr std::uint32_t array_value = 9;
 constexpr std::size_t alignment = 32;
 
+// Values in one block of every quantized type, fixed by the format.
+constexpr std::uint32_t block_length = 32;
+// A quantized block is its f16 scale and then 8 or 4 bits for each value.
+constexpr std::uint32_t scale_bytes = 2;
+constexpr std::uint32_t q8_block_bytes = scale_bytes + block_length;
+constexpr std::uint32_t q4_block_bytes = scale_bytes + block_length / 2;
+
 // How ggml stores elements: in blocks of a fixed number of bytes.
 class Blocks {
 public:
@@ -24,16 +31,16 @@ public:
         switch (type) {
             case FileType::f32: return count * 4;
             case FileType::f16: return count * 2;
-            case FileType::q8_0: return count / 32 * 34;
+            case FileType::q8_0: return count / block_length * q8_block_bytes;
             case FileType::q4_0:
-            case FileType::iq4_nl: return count / 32 * 18;
+            case FileType::iq4_nl: return count / block_length * q4_block_bytes;
         }
         return 0;
     }
 
     // Bytes of one block, which starts with its f16 scale if it is quantized.
     static std::uint64_t block(FileType type) {
-        return type == FileType::f16 ? 2 : bytes(type, 32);
+        return type == FileType::f16 ? 2 : bytes(type, block_length);
     }
 
     // Byte `place` of the f16 scale 2^-8.

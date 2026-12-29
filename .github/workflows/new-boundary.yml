@@ -2,7 +2,8 @@ name: New engine boundary
 
 # new/ and server/ share no code: no include may cross between them. The Python
 # lane of ci.yml does not run for a C++-only change, so the check also runs here;
-# see .github/ci/check_new_boundary.py.
+# see .github/ci/check_new_boundary.py. The tests of new/ are checked here too,
+# see .github/ci/check_new_tests.py.
 
 on:
   pull_request:
@@ -12,6 +13,7 @@ on:
       - 'new/**'
       - '!new/docs/**'
       - '.github/ci/check_new_boundary.py'
+      - '.github/ci/check_new_tests.py'
       - '.github/workflows/new-boundary.yml'
 
 permissions:
@@ -29,3 +31,6 @@ jobs:
 
       - name: Check that no include crosses between new/ and server/
         run: python3 .github/ci/check_new_boundary.py
+
+      - name: Check that every test of new/ runs and fails only through its wrappers
+        run: python3 .github/ci/check_new_tests.py

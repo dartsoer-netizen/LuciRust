@@ -36,6 +36,10 @@ endif()
 option(LUCI_BUILD_TESTS "Build the tests of new/" ON)
 if(LUCI_BUILD_TESTS)
     enable_testing()
+    # A test that hangs fails.
+    set(LUCI_TEST_TIMEOUT 600)  # seconds
+    # luci/testing/start.h ends a hanging case before CTest does.
+    add_compile_definitions(LUCI_TEST_TIMEOUT_SECONDS=${LUCI_TEST_TIMEOUT})
     add_subdirectory(tests)
 endif()
 add_subdirectory(luci/graph)
@@ -43,4 +47,11 @@ add_subdirectory(luci/inkling2)
 add_subdirectory(luci/c_api)
 if(LUCI_BUILD_TESTS)
     add_subdirectory(app)
+    add_subdirectory(luci/testing/tests)
+    # The mode 'speed' of new/scripts/real_model.py, with a stand-in luci and card.
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME real_model_speed_script
+        COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/scripts/tests/real_model_speed.test.py")
+    set_tests_properties(real_model_speed_script PROPERTIES TIMEOUT ${LUCI_TEST_TIMEOUT})
 endif()

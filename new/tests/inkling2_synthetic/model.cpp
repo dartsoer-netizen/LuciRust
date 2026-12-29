@@ -26,6 +26,25 @@ constexpr int relative_width = 16;
 constexpr int relative_extent = 1024;
 constexpr int convolution = 4;
 
+// Query heads the attention kernels can compute, and too few and too narrow ones.
+constexpr int computable_heads = 6;
+constexpr int computable_head_width = 128;
+constexpr int other_heads = 4;
+constexpr int other_head_width = 32;
+
+// Written to the metadata as they are.
+constexpr int context_length = 262144;
+constexpr int sliding_window = 1024;
+constexpr int log_scale_floor = 8192;
+constexpr float log_scale_alpha = 0.1f;
+constexpr float norm_epsilon = 1e-6f;
+constexpr float qk_clip = 22.62741661f;
+constexpr float relative_clip = 8.0f;
+constexpr float situ_beta = 4.0f;
+constexpr float situ_linear_beta = 25.0f;
+constexpr float expert_weights_scale = 8.0f;
+constexpr float logit_softcapping = 30.0f;
+
 class Rules {
 public:
     // Every sixth layer attends to the whole context, the others to a window.
@@ -41,8 +60,8 @@ public:
 Model::Model(Variant variant, FileData data, Defect defect, Heads heads,
              std::vector<Change> changes)
     : variant_(variant),
-      heads_(heads == Heads::computable ? 6 : 4),
-      head_width_(heads == Heads::computable ? 128 : 32),
+      heads_(heads == Heads::computable ? computable_heads : other_heads),
+      head_width_(heads == Heads::computable ? computable_head_width : other_head_width),
       defect_(defect),
       changes_(std::move(changes)),
       file_(data) {
@@ -57,7 +76,7 @@ void Model::add_metadata() {
                                                                     : "llama");
     file_.text("general.name", "inkling2-synthetic");
     number("block_count", layers);
-    number("context_length", 262144);
+    number("context_length", context_length);
     number("embedding_length", width);
     number("attention.head_count", heads_);
     number("attention.head_count_kv", kv_heads_);
@@ -67,20 +86,20 @@ void Model::add_metadata() {
     number("expert_used_count", experts_used);
     number("vocab_size", padded_vocabulary);
     number("vocab_size_unpadded", vocabulary);
-    number("attention.sliding_window", 1024);
+    number("attention.sliding_window", sliding_window);
     number("attention.relative_length", relative_width);
     number("attention.relative_extent", relative_extent);
     number("shortconv.l_cache", convolution);
     number("attn_res.block_size", block_size);
-    number("attention.log_scale_floor", 8192);
-    real("attention.log_scale_alpha", 0.1f);
-    real("attention.layer_norm_rms_epsilon", 1e-6f);
-    real("attention.qk_clip", 22.62741661f);
-    real("attention.relative_clip", 8.0f);
-    real("activation.situ_beta", 4.0f);
-    real("activation.situ_linear_beta", 25.0f);
-    real("expert_weights_scale", 8.0f);
-    real("final_logit_softcapping", 30.0f);
+    number("attention.log_scale_floor", log_scale_floor);
+    real("attention.log_scale_alpha", log_scale_alpha);
+    real("attention.layer_norm_rms_epsilon", norm_epsilon);
+    real("attention.qk_clip", qk_clip);
+    real("attention.relative_clip", relative_clip);
+    real("activation.situ_beta", situ_beta);
+    real("activation.situ_linear_beta", situ_linear_beta);
+    real("expert_weights_scale", expert_weights_scale);
+    real("final_logit_softcapping", logit_softcapping);
     number("loop.start", loop_start);
     number("loop.end", defect_ == Defect::empty_core ? loop_start : loop_end);
     number("loop.count", loop_passes);

@@ -7,11 +7,14 @@
 #include <array>
 #include <utility>
 
+using luci::testing::Check;
+
+namespace {
+
 // The numbers of ops/kernel.h are those of the vendored library.
-int main(int argc, char ** argv) {
-    using luci::testing::Start;
-    return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
-        .run([](const Start &) {
+class KernelNumbersTest {
+public:
+    void are_those_of_the_library() {
         using luci::inkling2::ops::Kernel;
         const auto kernels = std::to_array<std::pair<Kernel, ggml_inkling2_subop>>({
             {Kernel::attn_res_mix, GGML_INKLING2_ATTN_RES_MIX},
@@ -34,11 +37,21 @@ int main(int argc, char ** argv) {
             {Kernel::controller_blend, GGML_INKLING2_FUSED_LOOP_CTRL_GF_BLEND},
             {Kernel::rms_norm, GGML_INKLING2_RMS_NORM_BATCHED},
         });
-        luci::testing::Check check;
-        check.that(luci::inkling2::ops::kernel_operation == GGML_OP_INKLING2_OP);
+        Check::that(luci::inkling2::ops::kernel_operation == GGML_OP_INKLING2_OP);
         for (const auto & [ours, library] : kernels) {
-            check.that(static_cast<int>(ours) == static_cast<int>(library));
+            Check::that(static_cast<int>(ours) == static_cast<int>(library));
         }
-        return check.exit_code();
-    });
+    }
+};
+
+}  // namespace
+
+int main(int argc, char ** argv) {
+    using luci::testing::Start;
+    const Start start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused);
+    return start.run(
+        [](const Start &) { return KernelNumbersTest(); },
+        {
+            {"are_those_of_the_library", &KernelNumbersTest::are_those_of_the_library},
+        });
 }

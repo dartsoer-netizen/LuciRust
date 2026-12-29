@@ -9,11 +9,12 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <map>
 #include <sstream>
 #include <string>
 #include <string_view>
+
+using luci::testing::Check;
 
 namespace {
 
@@ -89,35 +90,30 @@ public:
 
     void holds_the_recorded_cache_tensors(luci::fixtures::Variant variant,
                                           const std::string & name) {
-        auto engine = load(variant, name);
-        if (!engine) {
-            return;
-        }
+        Engine engine = load(variant, name);
         std::map<std::string, std::string> made;
-        for (const StateTensor & tensor : engine->kv().tensors()) {
+        for (const StateTensor & tensor : engine.kv().tensors()) {
             made.emplace(tensor.name(), described(tensor));
         }
         // decode_t1 has no ring; the verification has.
         const auto decode = recorded(fixtures_ / name / "decode_t1.txt");
         const auto verify = recorded(fixtures_ / name / "verify_t4.txt");
         constexpr std::size_t decode_cache_tensors = 144;
-        check_.that(decode.size() == decode_cache_tensors && verify.size() == cache_tensors);
+        Check::that(decode.size() == decode_cache_tensors && verify.size() == cache_tensors);
         for (const auto & leafs : {decode, verify}) {
             for (const auto & [leaf, description] : leafs) {
-                check_.that(made.contains(leaf) && made[leaf] == description);
+                Check::that(made.contains(leaf) && made[leaf] == description);
             }
         }
-        check_.that(made.size() == cache_tensors && engine->kv().states() == kv_states);
+        Check::that(made.size() == cache_tensors && engine.kv().states() == kv_states);
     }
 
     void builds_one_graph_per_key() {
-        auto engine = load(luci::fixtures::Variant::fused, "fused");
-        if (!engine) {
-            return;
-        }
+        Engine engine = load(luci::fixtures::Variant::fused, "fused");
         const TargetKey key(StreamTokens(4), Outputs::last_token, luci::inkling2::NoTaps());
-        check_.that(build(*engine, key) && build(*engine, key));
-        check_.that(engine->graph_builds() == 1);
+        build(engine, key);
+        build(engine, key);
+        Check::that(engine.graph_builds() == 1);
         const std::array others{
             TargetKey(StreamTokens(5), Outputs::last_token, luci::inkling2::NoTaps()),
             TargetKey(StreamTokens(4, 4), Outputs::last_token, luci::inkling2::NoTaps()),
@@ -128,28 +124,27 @@ public:
         };
         std::size_t builds = 1;
         for (const TargetKey & other : others) {
-            check_.that(build(*engine, other) && engine->graph_builds() == ++builds);
-            check_.that(build(*engine, other) && engine->graph_builds() == builds);
+            build(engine, other);
+            Check::that(engine.graph_builds() == ++builds);
+            build(engine, other);
+            Check::that(engine.graph_builds() == builds);
         }
-        failed_build_is_not_kept(*engine);
+        failed_build_is_not_kept(engine);
     }
 
     void runs_two_conversations() {
-        auto engine = load(luci::fixtures::Variant::fused, "fused");
-        if (!engine) {
-            return;
-        }
-        converse(*engine, 2);
-        check_.that(engine->kv().states() == kv_states && conv_states_are(engine->kv(), 2));
+        Engine engine = load(luci::fixtures::Variant::fused, "fused");
+        converse(engine, 2);
+        Check::that(engine.kv().states() == kv_states && conv_states_are(engine.kv(), 2));
         const std::size_t records = MemoryLog::records().size();
-        const std::size_t builds = engine->graph_builds();
-        engine->reset();
-        check_.that(conv_states_are(engine->kv(), 0));
+        const std::size_t builds = engine.graph_builds();
+        engine.reset();
+        Check::that(conv_states_are(engine.kv(), 0));
         constexpr float second_value = 5;
-        converse(*engine, second_value);
-        check_.that(conv_states_are(engine->kv(), second_value));
-        check_.that(MemoryLog::records().size() == records);
-        check_.that(engine->graph_builds() == builds && builds == 2);
+        converse(engine, second_value);
+        Check::that(conv_states_are(engine.kv(), second_value));
+        Check::that(MemoryLog::records().size() == records);
+        Check::that(engine.graph_builds() == builds && builds == 2);
     }
 
     // Graphs go first, then the KV storage, the weights and the device.
@@ -157,12 +152,9 @@ public:
         std::size_t kv = 0;
         std::ptrdiff_t start = 0;
         {
-            auto engine = load(luci::fixtures::Variant::fused, "fused");
-            if (!engine) {
-                return;
-            }
-            converse(*engine, 1);
-            kv = engine->kv().memory();
+            Engine engine = load(luci::fixtures::Variant::fused, "fused");
+            converse(engine, 1);
+            kv = engine.kv().memory();
             start = std::ssize(MemoryLog::records());
         }
         const std::vector<MemoryRecord> gone(MemoryLog::records().begin() + start,
@@ -171,35 +163,28 @@ public:
             return record.event() == MemoryEvent::buffer_freed && record.bytes() == kv;
         };
         const auto storage = std::ranges::find_if(gone, is_kv);
-        check_.that(storage != gone.end());
-        if (storage == gone.end()) {
-            return;
-        }
-        check_.that(std::ranges::count_if(gone, is_kv) == 1);
-        check_.that(count(gone.begin(), storage, MemoryEvent::graph_allocator_freed) == 2);
-        check_.that(count(storage, gone.end(), MemoryEvent::graph_allocator_freed) == 0);
+        Check::that(storage != gone.end());
+        Check::that(std::ranges::count_if(gone, is_kv) == 1);
+        Check::that(count(gone.begin(), storage, MemoryEvent::graph_allocator_freed) == 2);
+        Check::that(count(storage, gone.end(), MemoryEvent::graph_allocator_freed) == 0);
         // Embedding, head and three sets and a bank per layer come after the KV.
         constexpr std::ptrdiff_t layers = 24;
         constexpr std::ptrdiff_t buffers_per_layer = 4;
         constexpr std::ptrdiff_t embedding_and_head = 2;
-        check_.that(count(storage + 1, gone.end(), MemoryEvent::buffer_freed) >=
+        Check::that(count(storage + 1, gone.end(), MemoryEvent::buffer_freed) >=
                     layers * buffers_per_layer + embedding_and_head);
-        check_.that(!gone.empty() && gone.back().event() == MemoryEvent::device_closed);
-        check_.that(count(gone.begin(), gone.end(), MemoryEvent::device_closed) == 1);
+        Check::that(!gone.empty() && gone.back().event() == MemoryEvent::device_closed);
+        Check::that(count(gone.begin(), gone.end(), MemoryEvent::device_closed) == 1);
     }
 
     void refuses_what_does_not_fit() {
-        auto backend = opened();
+        Backend backend = Check::value(opened());
         const auto path = written(luci::fixtures::Variant::fused, "too_large");
         // 2^40 fits the signed type.
         constexpr auto tokens = static_cast<std::int64_t>(std::uint64_t{1} << 40U);
         const CacheSettings huge(512, KvType::q8_0, Fit::off, tokens);
-        check_.that(static_cast<bool>(backend));
-        if (!backend) {
-            return;
-        }
-        const auto engine = Engine::load(std::move(*backend), path, huge);
-        check_.that(!engine &&
+        const auto engine = Engine::load(std::move(backend), path, huge);
+        Check::that(!engine &&
                     engine.error().message().starts_with("the KV storage for max_ctx ") &&
                     engine.error().message().find(" bytes, free are ") != std::string::npos);
     }
@@ -216,21 +201,15 @@ public:
                 "head_count_kv, 6");
     }
 
-    int exit_code() const { return check_.exit_code(); }
-
 private:
     void refuses(std::vector<luci::fixtures::Change> changes, const std::string & message) {
         const auto path = directory_ / "engine_heads.gguf";
-        check_.that(static_cast<bool>(
-            model(luci::fixtures::Variant::fused, std::move(changes)).write(path)));
-        auto backend = opened();
-        check_.that(static_cast<bool>(backend));
-        if (!backend) {
-            return;
-        }
+        Check::succeeds(
+            model(luci::fixtures::Variant::fused, std::move(changes)).write(path));
+        auto backend = Check::value(opened());
         const CacheSettings settings(512, KvType::q8_0, Fit::off, 2048);
-        const auto engine = Engine::load(std::move(*backend), path, settings);
-        check_.that(!engine && engine.error().message() == message);
+        const auto engine = Engine::load(std::move(backend), path, settings);
+        Check::fails(engine, message);
     }
 
     static std::ptrdiff_t count(std::vector<MemoryRecord>::const_iterator from,
@@ -257,24 +236,16 @@ private:
 
     std::filesystem::path written(luci::fixtures::Variant variant, const std::string & name) {
         const auto path = directory_ / ("engine_" + name + ".gguf");
-        check_.that(static_cast<bool>(model(variant).write(path)));
+        Check::succeeds(model(variant).write(path));
         return path;
     }
 
     // The settings the graphs were recorded with.
-    Result<Engine> load(luci::fixtures::Variant variant, const std::string & name) {
-        auto backend = opened();
-        if (!backend) {
-            check_.that(false);
-            return backend.error();
-        }
+    Engine load(luci::fixtures::Variant variant, const std::string & name) {
+        Backend backend = Check::value(opened());
         const CacheSettings settings(512, KvType::q8_0, Fit::off, 2048);
-        auto engine = Engine::load(std::move(*backend), written(variant, name), settings);
-        if (!engine) {
-            std::cerr << engine.error().message() << '\n';
-            check_.that(false);
-        }
-        return engine;
+        return Check::value(
+            Engine::load(std::move(backend), written(variant, name), settings));
     }
 
     static std::string described(const StateTensor & tensor) {
@@ -307,8 +278,8 @@ private:
         return leafs;
     }
 
-    bool build(Engine & engine, const TargetKey & key) {
-        return static_cast<bool>(engine.with_graph(key, Graphs::reading, unused));
+    static void build(Engine & engine, const TargetKey & key) {
+        Check::succeeds(engine.with_graph(key, Graphs::reading, unused));
     }
 
     static Result<void> unused(StepGraph &) { return {}; }
@@ -319,9 +290,10 @@ private:
         const auto failing = [](Backend &, const KvStorage &) -> Result<StepGraph> {
             return Error("no graph");
         };
-        check_.that(!engine.with_graph(key, failing, unused) &&
-                    engine.graph_builds() == builds);
-        check_.that(build(engine, key) && engine.graph_builds() == builds + 1);
+        Check::fails(engine.with_graph(key, failing, unused), "no graph");
+        Check::that(engine.graph_builds() == builds);
+        build(engine, key);
+        Check::that(engine.graph_builds() == builds + 1);
     }
 
     static bool conv_states_are(const KvStorage & kv, float expected) {
@@ -350,7 +322,7 @@ private:
                                              return {};
                                          });
             });
-        check_.that(static_cast<bool>(conversed));
+        Check::succeeds(conversed);
     }
 
     void exchange(Engine & engine, StepGraph & writer, StepGraph & reader, float value) {
@@ -358,25 +330,24 @@ private:
             engine.kv().state(0).conv_state().shape().elements());
         const std::vector<float> ones(count, 1);
         const std::vector<float> values(count, value);
-        check_.that(holds(reader, ones, 1));
+        Check::that(holds(reader, ones, 1));
         const std::array feeds{luci::Feed(writer.input(StepInput::ids), values)};
-        check_.that(static_cast<bool>(writer.compute(feeds)));
+        Check::succeeds(writer.compute(feeds));
         // Twice: HIP captures a graph on its second run.
-        check_.that(holds(reader, ones, value + 1));
-        check_.that(holds(reader, ones, value + 1));
+        Check::that(holds(reader, ones, value + 1));
+        Check::that(holds(reader, ones, value + 1));
     }
 
     static bool holds(StepGraph & reader, const std::vector<float> & ones, float expected) {
         const std::array feeds{luci::Feed(reader.input(StepInput::ids), ones)};
-        const auto values = reader.compute(feeds);
-        return values && std::get<std::vector<float>>(values->front()) ==
-                             std::vector<float>(ones.size(), expected);
+        const auto values = Check::value(reader.compute(feeds));
+        return std::get<std::vector<float>>(values.front()) ==
+               std::vector<float>(ones.size(), expected);
     }
 
     Device device_;
     std::filesystem::path directory_;
     std::filesystem::path fixtures_;
-    luci::testing::Check check_;
 };
 
 }  // namespace
@@ -384,27 +355,28 @@ private:
 // usage: luci_engine_test directory fixtures [gpu]
 int main(int argc, char ** argv) {
     using luci::testing::Start;
-    return Start(argc, argv,
-                 luci::testing::Takes::folder_and_fixtures, luci::testing::GpuWord::allowed)
-        .run([](const Start & arguments) {
-        const Device device = arguments.device();
-        // The exit code that CTest reads as a skip.
-        constexpr int skipped = 77;
-        if (device == Device::gpu && !Backend::gpu()) {
-            return skipped;
-        }
-        EngineTest test(device, arguments.folder(), arguments.fixtures());
-        if (device == Device::gpu) {
-            test.refuses_heads_the_kernels_cannot_run();
-        } else {
-            // The recorded model, which only a CPU loads.
+    const Start start(argc, argv, luci::testing::Takes::folder_and_fixtures,
+                      luci::testing::GpuWord::allowed);
+    std::vector<luci::testing::Case<EngineTest>> cases;
+    if (start.device() == Device::gpu) {
+        cases.emplace_back("refuses_heads_the_kernels_cannot_run",
+                           &EngineTest::refuses_heads_the_kernels_cannot_run);
+    } else {
+        // The recorded model, which only a CPU loads.
+        cases.emplace_back("holds_the_recorded_cache_tensors_fused", [](EngineTest & test) {
             test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::fused, "fused");
+        });
+        cases.emplace_back("holds_the_recorded_cache_tensors_mixed", [](EngineTest & test) {
             test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::mixed, "mixed");
-        }
-        test.builds_one_graph_per_key();
-        test.runs_two_conversations();
-        test.destroys_in_order();
-        test.refuses_what_does_not_fit();
-        return test.exit_code();
-    });
+        });
+    }
+    cases.emplace_back("builds_one_graph_per_key", &EngineTest::builds_one_graph_per_key);
+    cases.emplace_back("runs_two_conversations", &EngineTest::runs_two_conversations);
+    cases.emplace_back("destroys_in_order", &EngineTest::destroys_in_order);
+    cases.emplace_back("refuses_what_does_not_fit", &EngineTest::refuses_what_does_not_fit);
+    return start.run(
+        [](const Start & arguments) {
+            return EngineTest(arguments.device(), arguments.folder(), arguments.fixtures());
+        },
+        std::move(cases));
 }

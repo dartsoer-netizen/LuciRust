@@ -15,6 +15,8 @@
 #include <string_view>
 #include <vector>
 
+using luci::testing::Check;
+
 namespace {
 
 using luci::Backend;
@@ -73,26 +75,25 @@ public:
 
     // Nothing is computed: every call is refused before.
     void refuses() {
-        Result<Engine> engine = load(chunk, short_context);
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            return;
-        }
-        LinearDecoder decoder = LinearDecoder::start(*engine);
-        check_.that(!decoder.prefill({}));
-        check_.that(!decoder.decode(-1));
-        check_.that(!decoder.decode(vocabulary));
+        Engine engine = load(chunk, short_context);
+        LinearDecoder decoder = LinearDecoder::start(engine);
+        constexpr std::string_view past_vocabulary =
+            "token id 1024 is outside the vocabulary of 1024";  // vocabulary
+        Check::fails(decoder.prefill({}), "there are no tokens");
+        Check::fails(decoder.decode(-1), "token id -1 is outside the vocabulary of 1024");
+        Check::fails(decoder.decode(vocabulary), past_vocabulary);
         std::vector<std::int32_t> ids = Prompt::of(long_prompt, 1);
         ids.back() = vocabulary;
-        check_.that(!decoder.prefill(ids));
-        check_.that(!decoder.prefill(Prompt::of(short_context + 1, 1)));
-        check_.that(decoder.position() == 0 && engine->graph_builds() == 0);
+        Check::fails(decoder.prefill(ids), past_vocabulary);
+        // short_context + 1 tokens.
+        Check::fails(decoder.prefill(Prompt::of(short_context + 1, 1)),
+                     "2049 tokens at position 0 do not fit the context of 2048");
+        Check::that(decoder.position() == 0 && engine.graph_builds() == 0);
 
-        const LinearDecoder next = LinearDecoder::start(*engine);
+        const LinearDecoder next = LinearDecoder::start(engine);
         const auto refused = decoder.decode(1);
-        check_.that(!refused && refused.error().message() ==
-                                    "another conversation was started on this engine");
-        check_.that(next.position() == 0 && engine->graph_builds() == 0);
+        Check::fails(refused, "another conversation was started on this engine");
+        Check::that(next.position() == 0 && engine.graph_builds() == 0);
     }
 
     void splits() {
@@ -102,22 +103,19 @@ public:
         splits(ids, chunk, {chunk, chunk, remainder});
         splits(std::span(ids).first(two_chunks), chunk, {chunk, chunk});
         splits(std::span(ids).first(1), chunk, {1});
-        check_.that(!Prefill::chunks(ids, 0));
+        Check::fails(Prefill::chunks(ids, 0), "a chunk must take at least 1 token, not 0");
         chunk_of(chunk, short_context, chunk);
         // No more than a step can take.
         chunk_of(long_context, short_context, short_context);
 
-        Result<Engine> engine = load(0, short_context);
-        check_.that(engine && !LinearDecoder::start(*engine).decode(1));
+        Engine engine = load(0, short_context);
+        Check::fails(LinearDecoder::start(engine).decode(1),
+                     "a chunk must take at least 1 token, not 0");
     }
 
     void feeds_positions() {
-        Result<Engine> engine = load(chunk, short_context);
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            return;
-        }
-        const Result<void> fed = engine->with_target_graph(
+        Engine engine = load(chunk, short_context);
+        const Result<void> fed = engine.with_target_graph(
             TargetKey(StreamTokens(3), Outputs::last_token, NoTaps()),
             [&](StepGraph & graph) -> Result<void> {
                 const std::vector<std::int32_t> ids{5, 6, 7};
@@ -127,65 +125,57 @@ public:
                 const std::vector<std::int32_t> positions{first_position, 12, 13};
                 const StepValues values(ids, first_position);
                 const auto feeds = values.feeds(graph);
-                check_.that(holds(feeds.at(0), ids));
-                check_.that(holds(feeds.at(1), positions));
-                check_.that(holds(feeds.at(2), {first_position, kv_length, 0, kv_length}));
+                Check::that(holds(feeds.at(0), ids));
+                Check::that(holds(feeds.at(1), positions));
+                Check::that(holds(feeds.at(2), {first_position, kv_length, 0, kv_length}));
                 return {};
             });
-        check_.that(static_cast<bool>(fed));
+        Check::succeeds(fed);
     }
 
     // Two conversations with the same tokens, and one graph per kept key: a
     // full chunk and one token. The graph of the remainder is not kept.
     void converses_twice() {
-        Result<Engine> engine = load(chunk, short_context);
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            return;
-        }
+        Engine engine = load(chunk, short_context);
         const std::vector<std::int32_t> ids = Prompt::of(long_prompt, 1);
-        const std::vector<std::int32_t> first = converse(*engine, ids);
-        check_.that(engine->graph_builds() == 2);
-        const std::vector<std::int32_t> second = converse(*engine, ids);
-        check_.that(engine->graph_builds() == 2);
+        const std::vector<std::int32_t> first = converse(engine, ids);
+        Check::that(engine.graph_builds() == 2);
+        const std::vector<std::int32_t> second = converse(engine, ids);
+        Check::that(engine.graph_builds() == 2);
         // A partial chunk adds nothing, also as the whole prompt.
-        check_.that(static_cast<bool>(LinearDecoder::start(*engine).prefill(
-            std::span(ids).first(chunk / 2))));
-        check_.that(engine->graph_builds() == 2);
-        check_.that(first.size() == decoded + 1 && first == second);
+        Check::succeeds(LinearDecoder::start(engine).prefill(
+            std::span(ids).first(chunk / 2)));
+        Check::that(engine.graph_builds() == 2);
+        Check::that(first.size() == decoded + 1 && first == second);
         print("two chunks and a remainder, decoded", first);
     }
 
     void continues() {
-        Result<Engine> engine = load(chunk, short_context);
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            return;
-        }
+        Engine engine = load(chunk, short_context);
         const std::vector<std::int32_t> ids = Prompt::of(long_prompt, 2);
         // A second turn from the end of a chunk computes what one turn does.
         const std::span<const std::int32_t> two_turns = std::span(ids).first(chunk + 100);
-        const std::vector<std::int32_t> whole = turns(*engine, {two_turns});
+        const std::vector<std::int32_t> whole = turns(engine, {two_turns});
         const std::vector<std::int32_t> split =
-            turns(*engine, {two_turns.first(chunk), two_turns.subspan(chunk)});
-        check_.that(whole.size() == 1 && split.size() == 2 && whole.back() == split.back());
+            turns(engine, {two_turns.first(chunk), two_turns.subspan(chunk)});
+        Check::that(whole.size() == 1 && split.size() == 2 && whole.back() == split.back());
         print("one turn", whole);
         print("two turns", split);
 
         // Within the sliding window, other boundaries of chunks that run the same
         // kernels give the same token.
         const std::span<const std::int32_t> inside = std::span(ids).first(1000);
-        const std::vector<std::int32_t> aligned = turns(*engine, {inside});
+        const std::vector<std::int32_t> aligned = turns(engine, {inside});
         const std::vector<std::int32_t> moved =
-            turns(*engine, {inside.first(300), inside.subspan(300)});
-        check_.that(aligned.size() == 1 && moved.size() == 2 && aligned.back() == moved.back());
+            turns(engine, {inside.first(300), inside.subspan(300)});
+        Check::that(aligned.size() == 1 && moved.size() == 2 && aligned.back() == moved.back());
         print("1000 tokens in one turn", aligned);
         print("1000 tokens cut at 300", moved);
 
         // Past the window the boundaries change the token; reported only.
-        const std::vector<std::int32_t> once = turns(*engine, {ids});
+        const std::vector<std::int32_t> once = turns(engine, {ids});
         const std::vector<std::int32_t> cut =
-            turns(*engine, {std::span(ids).first(300), std::span(ids).subspan(300)});
+            turns(engine, {std::span(ids).first(300), std::span(ids).subspan(300)});
         print("1100 tokens, chunks 512, 512, 76", once);
         print("1100 tokens, chunks 300 | 512, 288", cut);
     }
@@ -193,74 +183,55 @@ public:
     // What a conversation gives does not depend on the one before it.
     void isolates() {
         const std::vector<std::int32_t> ids = Prompt::of(long_prompt, 3);
-        Result<Engine> fresh = load(chunk, short_context);
-        check_.that(static_cast<bool>(fresh));
-        if (!fresh) {
-            return;
-        }
-        const std::vector<std::int32_t> alone = converse(*fresh, ids);
-        Result<Engine> used = load(chunk, short_context);
-        check_.that(static_cast<bool>(used));
-        if (!used) {
-            return;
-        }
-        const std::vector<std::int32_t> other = converse(*used, Prompt::of(long_prompt + 200, 4));
-        const std::vector<std::int32_t> after = converse(*used, ids);
-        check_.that(alone == after && alone != other);
+        Engine fresh = load(chunk, short_context);
+        const std::vector<std::int32_t> alone = converse(fresh, ids);
+        Engine used = load(chunk, short_context);
+        const std::vector<std::int32_t> other = converse(used, Prompt::of(long_prompt + 200, 4));
+        const std::vector<std::int32_t> after = converse(used, ids);
+        Check::that(alone == after && alone != other);
         print("alone", alone);
         print("after another", after);
     }
 
     void wraps_the_ring() {
-        Result<Engine> engine = load(chunk, long_context);
-        check_.that(static_cast<bool>(engine));
-        if (!engine) {
-            return;
-        }
-        check_.that(engine->kv().size().sliding() < static_cast<std::int64_t>(past_ring));
+        Engine engine = load(chunk, long_context);
+        Check::that(engine.kv().size().sliding() < static_cast<std::int64_t>(past_ring));
         const std::vector<std::int32_t> ids = Prompt::of(past_ring, 5);
-        const std::vector<std::int32_t> first = converse(*engine, ids);
-        const std::vector<std::int32_t> second = converse(*engine, ids);
-        check_.that(first.size() == decoded + 1 && first == second);
+        const std::vector<std::int32_t> first = converse(engine, ids);
+        const std::vector<std::int32_t> second = converse(engine, ids);
+        Check::that(first.size() == decoded + 1 && first == second);
         print("past the ring", first);
     }
 
-    int exit_code() const { return check_.exit_code(); }
-
 private:
-    Result<Engine> load(std::int64_t max_chunk, std::int64_t max_ctx) {
+    Engine load(std::int64_t max_chunk, std::int64_t max_ctx) {
         luci::fixtures::Model model(luci::fixtures::Variant::fused,
                                           luci::fixtures::FileData::finite,
                                           luci::fixtures::Defect::none,
                                           luci::fixtures::Heads::computable);
-        check_.that(static_cast<bool>(model.write(path_)));
-        Result<Backend> backend = device_ == Device::gpu ? Backend::gpu() : Backend::cpu();
-        if (!backend) {
-            return backend.error();
-        }
+        Check::succeeds(model.write(path_));
+        Backend backend =
+            Check::value(device_ == Device::gpu ? Backend::gpu() : Backend::cpu());
         const CacheSettings settings(max_chunk, KvType::q8_0, Fit::off, max_ctx);
-        return Engine::load(std::move(*backend), path_, settings);
+        return Check::value(Engine::load(std::move(backend), path_, settings));
     }
 
     void splits(std::span<const std::int32_t> ids, std::int64_t largest,
                 const std::vector<std::size_t> & sizes) {
-        const auto pieces = Prefill::chunks(ids, largest);
-        check_.that(pieces && pieces->size() == sizes.size());
-        if (!pieces || pieces->size() != sizes.size()) {
-            return;
-        }
+        const auto pieces = Check::value(Prefill::chunks(ids, largest));
+        Check::that(pieces.size() == sizes.size());
         std::size_t start = 0;
         for (std::size_t i = 0; i < sizes.size(); ++i) {
-            const auto piece = pieces->at(i);
-            check_.that(piece.data() == ids.subspan(start).data() && piece.size() == sizes.at(i));
+            const auto piece = pieces.at(i);
+            Check::that(piece.data() == ids.subspan(start).data() && piece.size() == sizes.at(i));
             start += sizes.at(i);
         }
-        check_.that(start == ids.size());
+        Check::that(start == ids.size());
     }
 
     void chunk_of(std::int64_t max_chunk, std::int64_t max_ctx, std::int64_t expected) {
-        Result<Engine> engine = load(max_chunk, max_ctx);
-        check_.that(engine && Prefill(*engine).chunk() == expected);
+        Engine engine = load(max_chunk, max_ctx);
+        Check::that(Prefill(engine).chunk() == expected);
     }
 
     static bool holds(const luci::Feed & feed, const std::vector<std::int32_t> & expected) {
@@ -271,19 +242,11 @@ private:
     // A prefill and `decoded` tokens, each fed back. Returns the greedy tokens.
     std::vector<std::int32_t> converse(Engine & engine, std::span<const std::int32_t> ids) {
         LinearDecoder decoder = LinearDecoder::start(engine);
-        std::vector<std::int32_t> tokens;
-        Result<std::int32_t> next = decoder.prefill(ids);
-        for (int i = 0; next && i < decoded; ++i) {
-            tokens.push_back(*next);
-            next = decoder.decode(*next);
+        std::vector<std::int32_t> tokens{Check::value(decoder.prefill(ids))};
+        for (int i = 0; i < decoded; ++i) {
+            tokens.push_back(Check::value(decoder.decode(tokens.back())));
         }
-        check_.that(static_cast<bool>(next));
-        if (!next) {
-            std::cerr << next.error().message() << '\n';
-            return tokens;
-        }
-        tokens.push_back(*next);
-        check_.that(decoder.position() == static_cast<std::int64_t>(ids.size()) + decoded);
+        Check::that(decoder.position() == static_cast<std::int64_t>(ids.size()) + decoded);
         return tokens;
     }
 
@@ -294,15 +257,9 @@ private:
         std::vector<std::int32_t> tokens;
         std::int64_t taken = 0;
         for (const auto part : parts) {
-            const Result<std::int32_t> next = decoder.prefill(part);
-            check_.that(static_cast<bool>(next));
-            if (!next) {
-                std::cerr << next.error().message() << '\n';
-                return tokens;
-            }
-            tokens.push_back(*next);
+            tokens.push_back(Check::value(decoder.prefill(part)));
             taken += static_cast<std::int64_t>(part.size());
-            check_.that(decoder.position() == taken);
+            Check::that(decoder.position() == taken);
         }
         return tokens;
     }
@@ -317,7 +274,6 @@ private:
 
     Device device_;
     std::filesystem::path path_;
-    luci::testing::Check check_;
 };
 
 }  // namespace
@@ -325,24 +281,21 @@ private:
 // Arguments: a directory for the model and, for the GPU, "gpu".
 int main(int argc, char ** argv) {
     using luci::testing::Start;
-    return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::allowed)
-        .run([](const Start & arguments) {
-        const bool gpu = arguments.device() == luci::DeviceKind::gpu;
-        // The exit code that CTest reads as a skip.
-        constexpr int skipped = 77;
-        if (gpu && !Backend::gpu()) {
-            return skipped;
-        }
-        LinearDecoderTest test(arguments.device(), arguments.folder());
-        test.refuses();
-        test.splits();
-        test.feeds_positions();
-        if (gpu) {
-            test.converses_twice();
-            test.continues();
-            test.isolates();
-            test.wraps_the_ring();
-        }
-        return test.exit_code();
-    });
+    const Start start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::allowed);
+    std::vector<luci::testing::Case<LinearDecoderTest>> cases{
+        {"refuses", &LinearDecoderTest::refuses},
+        {"splits", [](LinearDecoderTest & test) { test.splits(); }},
+        {"feeds_positions", &LinearDecoderTest::feeds_positions},
+    };
+    if (start.device() == luci::DeviceKind::gpu) {
+        cases.emplace_back("converses_twice", &LinearDecoderTest::converses_twice);
+        cases.emplace_back("continues", &LinearDecoderTest::continues);
+        cases.emplace_back("isolates", &LinearDecoderTest::isolates);
+        cases.emplace_back("wraps_the_ring", &LinearDecoderTest::wraps_the_ring);
+    }
+    return start.run(
+        [](const Start & arguments) {
+            return LinearDecoderTest(arguments.device(), arguments.folder());
+        },
+        std::move(cases));
 }
