@@ -28,6 +28,10 @@ Everything in `new/` is written from scratch. No code is moved or copied from `s
 
 The checks in `.github/ci/` for encapsulation, manual frees, model isolation and architecture names scan `server/src/` only. Nothing checks these rules in `new/` yet.
 
+## Known limits
+
+Running out of host memory inside a HIP call ends the process, because ggml aborts.
+
 ## Open decisions
 
 Do not pick an answer in passing. Ask first.
@@ -94,6 +98,39 @@ Missing:
 - **Drafters.** The script always passes `--no-draft`, so DSpark and 2DSD are not measured. Task 3 needs this.
 - **Two GPUs.** The script uses `hip:0` only.
 - **A way to run it on `new/`.** The script starts `luce_server`. Whether it fits depends on open decision 1.
+
+### A real model
+
+`new/scripts/real_model.py` runs `luci` on a real model on the GPU, without a drafter. It needs a build with `GGML_HIP_GRAPHS=ON` and a free card:
+
+```bash
+new/scripts/real_model.py --model Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --graphs on   # then --graphs off
+new/scripts/real_model.py --model Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --graphs on --prompt-tokens 16384
+```
+
+It compares the tokens with `new/tests/reference/inkling2/` for the saved prompts shorter than two chunks, prints prefill and decode speed beside the saved ones, and fails if sysfs shows no load on the card. The long prompt repeats a saved one and measures speed only. A speed difference is not judged, and the saved numbers do not replace a new run of the old engine (the rule above). CTest runs `new/scripts/tests/real_model.test.py` on the CPU.
+
+With `speed` as the first argument it times prompts of several lengths, each repeated, in one process of `luci` (one model load), after a warm-up prompt of one chunk whose times are printed apart. It needs `luci` built in the folder that `--luci` names, and compares no tokens:
+
+```bash
+new/scripts/real_model.py speed --model Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf   # --lengths, --repeats, --output-tokens, --graphs off, --json
+# The default lengths are 69, 502, 1024 and 2048. The long one, 16384, only when asked for:
+new/scripts/real_model.py speed --model Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --lengths 16384
+```
+
+It prints for every repeat the prompt time, the first decode step and the time of a later token, and the median of each, marking a value above 1.5 times the median. CTest runs `new/scripts/tests/real_model_speed.test.py`.
+
+Measured on 2026-12-29: RX 9070 XT, HIP graphs on, chunk 1024, context 16449, 3 repeats, 65 output tokens, debug build of `app/` against `build-hip`. Medians:
+
+| prompt tokens | prompt s | first decode step ms | later token ms |
+|---|---|---|---|
+| 69 | 0.114 | 11.1 | 10.90 |
+| 502 | 0.222 | 11.4 | 11.16 |
+| 1024 | 0.346 | 11.8 | 11.52 |
+| 2048 | 0.698 | 11.8 | 11.68 |
+| 16384 | 6.009 | 12.6 | 12.44 |
+
+Wall 43.7 s, load 6.2 s, peak video memory 13125 MiB. Single repeats still differ widely (69 tokens: 0.093 to 0.322 s).
 
 ## Facts about the old code
 
