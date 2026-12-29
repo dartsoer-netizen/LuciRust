@@ -42,9 +42,15 @@ Limits:
   differently; no scanned include depends on that today.
 - A renamed or moved file is a new file: move its baseline entry too.
 
+With --scope new, the same is counted in new/luci and new/tests, with a baseline
+of their own. There, includes are quoted or angled and resolve from new/; a
+model is a folder of new/luci other than graph/, testing/ and c_api/, and owns
+tests/<model>_*/; c_api/ takes the place of builder/.
+
 Usage: check_model_isolation.py [--base REF]      (check)
        check_model_isolation.py --write-baseline  (rewrite the baseline from the tree)
        check_model_isolation.py --list            (each file and the models it reaches)
+       Each also takes --scope server|new (default: server).
 """
 
 from __future__ import annotations
@@ -55,6 +61,8 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from ratchet import raised
@@ -81,7 +89,16 @@ BUILDER = "builder"
 SOURCE_SUFFIXES = (".c", ".cc", ".cpp", ".cxx", ".cu", ".cuh", ".h", ".hh", ".hpp", ".hxx", ".inc")
 BASELINE_PATH = ".github/ci/model_isolation_baseline.json"
 
-INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.MULTILINE)
+# new/: c_api/ is the entry point that may reach a model (new/docs/architecture.md,
+# "The program"). Every other folder of new/luci that is not shared is a model.
+NEW_ENTRY = "c_api"
+NEW_SHARED = frozenset({"graph", "testing"})
+
+# The group "opener" tells a quoted include from an angled one.
+INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*(?P<opener>")(?P<name>[^"]+)"', re.MULTILINE)
+ANY_INCLUDE = re.compile(
+    r'^[ \t]*#[ \t]*include[ \t]*(?P<opener>["<])(?P<name>[^">]+)[">]', re.MULTILINE
+)
 SRC_INCLUDE_DIRS = re.compile(r"set\(\s*LUCE_SRC_INCLUDE_DIRS\b([^)]*)\)", re.DOTALL)
 CMAKE_SRC_DIR = re.compile(r"\$\{CMAKE_CURRENT_SOURCE_DIR\}/src(?:/([A-Za-z0-9_./-]+))?")
 
@@ -122,23 +139,79 @@ def include_dirs(root: Path) -> list[str]:
     return [(d.group(1) or "").rstrip("/") for d in CMAKE_SRC_DIR.finditer(m.group(1))]
 
 
-def owner(rel: str) -> str | None:
+def owner(rel: str, models: frozenset[str] = MODEL_DIRS) -> str | None:
     """The model a server/src-relative file belongs to, BUILDER, or None."""
     if rel in MODEL_FILES:
         return MODEL_FILES[rel]
     top = rel.split("/", 1)[0] if "/" in rel else ""
-    if top in MODEL_DIRS or top == BUILDER:
+    if top in models or top == BUILDER:
         return top
     return None
 
 
-class Tree:
-    """The include graph of server/src."""
+def new_models(root: Path) -> frozenset[str]:
+    """The folders of new/luci that are neither shared nor the entry point."""
+    folders = {p.name for p in (root / "new/luci").iterdir() if p.is_dir()}
+    return frozenset(folders - NEW_SHARED - {NEW_ENTRY})
 
-    def __init__(self, root: Path) -> None:
-        self.src = (root / SRC).resolve()
-        self.dirs = [self.src / d if d else self.src for d in include_dirs(root)]
+
+def new_owner(rel: str, models: frozenset[str]) -> str | None:
+    """The model a new/-relative file belongs to, NEW_ENTRY, or None.
+
+    A model owns luci/<model>/ and tests/<model>_*/, its own tests.
+    """
+    parts = rel.split("/")
+    if len(parts) < 3:
+        return None
+    top, folder = parts[0], parts[1]
+    if top == "luci":
+        return folder if folder == NEW_ENTRY or folder in models else None
+    # The longest name, should the name of one model begin another's.
+    return max((m for m in models if folder.startswith(f"{m}_")), key=len, default=None)
+
+
+@dataclass(frozen=True)
+class Scope:
+    """What differs between the trees that the check reads."""
+
+    src: str  # paths and include directories are relative to it
+    roots: tuple[str, ...]  # the scanned directories under src
+    include: re.Pattern[str]
+    include_dirs: Callable[[Path], list[str]]
+    models: Callable[[Path], frozenset[str]]
+    owner: Callable[[str, frozenset[str]], str | None]
+    entry: str  # reaches models on purpose: neither counted nor followed
+    baseline: str
+
+
+SERVER = Scope(
+    SRC, ("",), INCLUDE, include_dirs, lambda _: MODEL_DIRS, owner, BUILDER, BASELINE_PATH
+)
+NEW = Scope(
+    "new",
+    ("luci", "tests"),
+    ANY_INCLUDE,
+    lambda _: [""],
+    new_models,
+    new_owner,
+    NEW_ENTRY,
+    ".github/ci/model_isolation_baseline_new.json",
+)
+SCOPE_TABLE = {"server": SERVER, "new": NEW}
+
+
+class Tree:
+    """The include graph of one scope."""
+
+    def __init__(self, root: Path, scope: Scope = SERVER) -> None:
+        self.scope = scope
+        self.src = (root / scope.src).resolve()
+        self.dirs = [self.src / d if d else self.src for d in scope.include_dirs(root)]
+        self.models = scope.models(root)
         self._includes: dict[str, tuple[str, ...]] = {}
+
+    def owner(self, rel: str) -> str | None:
+        return self.scope.owner(rel, self.models)
 
     def _inside(self, path: Path) -> str | None:
         if not path.is_file():
@@ -146,24 +219,30 @@ class Tree:
         p = path.resolve()
         return p.relative_to(self.src).as_posix() if p.is_relative_to(self.src) else None
 
-    def resolve(self, including: str, name: str) -> str | None:
-        """The server/src-relative file `#include "name"` in `including` opens, or None."""
-        for base in [(self.src / including).parent, *self.dirs]:
+    def resolve(self, including: str, name: str, opener: str = '"') -> str | None:
+        """The file under src that including `name` from `including` opens, or None.
+
+        Only a quoted include is searched next to the including file.
+        """
+        local = [(self.src / including).parent] if opener == '"' else []
+        for base in [*local, *self.dirs]:
             if (base / name).is_file():
                 return self._inside(base / name)
         return None
 
     def includes(self, rel: str) -> tuple[str, ...]:
-        """Files under server/src that `rel` includes, in order, each once."""
+        """Files under src that `rel` includes, in order, each once."""
         if rel not in self._includes:
             code = strip_comments((self.src / rel).read_text(encoding="utf-8", errors="replace"))
-            found = (self.resolve(rel, m.group(1)) for m in INCLUDE.finditer(code))
+            found = (
+                self.resolve(rel, m["name"], m["opener"]) for m in self.scope.include.finditer(code)
+            )
             self._includes[rel] = tuple(dict.fromkeys(f for f in found if f))
         return self._includes[rel]
 
     def reached(self, rel: str) -> set[str]:
         """Models other than its own that `rel` reaches through non-model files."""
-        own = owner(rel)
+        own = self.owner(rel)
         models: set[str] = set()
         seen = {rel}
         stack = [rel]
@@ -172,10 +251,10 @@ class Tree:
                 if inc in seen:
                     continue
                 seen.add(inc)
-                o = owner(inc)
+                o = self.owner(inc)
                 if o is None:
                     stack.append(inc)
-                elif o != BUILDER:
+                elif o != self.scope.entry:
                     models.add(o)
         models.discard(own)
         return models
@@ -183,21 +262,22 @@ class Tree:
     def files(self) -> list[str]:
         return sorted(
             p.relative_to(self.src).as_posix()
-            for p in self.src.rglob("*")
+            for directory in self.scope.roots
+            for p in (self.src / directory).rglob("*")
             if p.is_file() and p.suffix in SOURCE_SUFFIXES
         )
 
 
-def scan(root: Path) -> dict[str, list[str]]:
+def scan(root: Path, scope: Scope = SERVER) -> dict[str, list[str]]:
     """{repo-relative path: sorted models reached} for every file that reaches one."""
-    tree = Tree(root)
+    tree = Tree(root, scope)
     out: dict[str, list[str]] = {}
     for rel in tree.files():
-        if owner(rel) == BUILDER:
+        if tree.owner(rel) == scope.entry:
             continue
         models = tree.reached(rel)
         if models:
-            out[f"{SRC}/{rel}"] = sorted(models)
+            out[f"{scope.src}/{rel}"] = sorted(models)
     return out
 
 
@@ -205,6 +285,7 @@ def compare(
     counts: dict[str, int],
     baseline: dict[str, int],
     base_baseline: dict[str, int] | None = None,
+    baseline_path: str = BASELINE_PATH,
 ) -> list[str]:
     """Return one message per violation; empty when the tree meets the ratchet."""
     errors: list[str] = []
@@ -216,14 +297,16 @@ def compare(
         elif have < allowed:
             errors.append(
                 f"{path}: reaches {have} other model(s), baseline {allowed}: "
-                f"lower the baseline to {have} in {BASELINE_PATH}"
+                f"lower the baseline to {have} in {baseline_path}"
             )
     if base_baseline is not None:
         errors += [f"{path}: {why}" for path, why in raised(baseline, base_baseline).items()]
     return errors
 
 
-def read_baseline_at(ref: str, root: Path) -> dict[str, int] | None:
+def read_baseline_at(
+    ref: str, root: Path, baseline_path: str = BASELINE_PATH
+) -> dict[str, int] | None:
     """The baseline at a commit; None if it did not exist there (the ratchet starts here)."""
     resolved = subprocess.run(
         ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
@@ -233,7 +316,7 @@ def read_baseline_at(ref: str, root: Path) -> dict[str, int] | None:
     if resolved.returncode != 0:
         raise SystemExit(f"check_model_isolation: --base {ref} is not a commit in {root}")
     proc = subprocess.run(
-        ["git", "show", f"{ref}:{BASELINE_PATH}"], cwd=root, capture_output=True, text=True
+        ["git", "show", f"{ref}:{baseline_path}"], cwd=root, capture_output=True, text=True
     )
     return json.loads(proc.stdout) if proc.returncode == 0 else None
 
@@ -246,27 +329,32 @@ def main(argv: list[str] | None = None) -> int:
         "--write-baseline", action="store_true", help="rewrite the baseline from the tree"
     )
     parser.add_argument("--list", action="store_true", help="print each file and its models")
+    parser.add_argument(
+        "--scope", choices=SCOPE_TABLE, default="server", help="tree to check (default: server)"
+    )
     args = parser.parse_args(argv)
 
     root = Path(args.root)
-    reached = scan(root)
+    scope = SCOPE_TABLE[args.scope]
+    reached = scan(root, scope)
     counts = {path: len(models) for path, models in reached.items()}
     if args.list:
         for path, models in reached.items():
             print(f"{path}: {', '.join(models)}")
         print(f"{len(reached)} file(s)")
         return 0
-    baseline_file = root / BASELINE_PATH
+    baseline_file = root / scope.baseline
     if args.write_baseline:
         baseline_file.parent.mkdir(parents=True, exist_ok=True)
         baseline_file.write_text(
             json.dumps(counts, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
-        print(f"wrote {BASELINE_PATH}: {sum(counts.values())} reach(es) in {len(counts)} file(s)")
+        print(f"wrote {scope.baseline}: {sum(counts.values())} reach(es) in {len(counts)} file(s)")
         return 0
 
     baseline = json.loads(baseline_file.read_text(encoding="utf-8"))
-    errors = compare(counts, baseline, read_baseline_at(args.base, root) if args.base else None)
+    base = read_baseline_at(args.base, root, scope.baseline) if args.base else None
+    errors = compare(counts, baseline, base, scope.baseline)
     for e in errors:
         print(f"::error::{e}" if "GITHUB_ACTIONS" in os.environ else e)
     if not errors:

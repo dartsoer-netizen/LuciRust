@@ -4,17 +4,14 @@ name: Architecture names ratchet
 # identifiers and string literals that do may only go down; see
 # .github/ci/check_arch_names.py and its baseline.
 
+# Started by hand only: a pull request checks new/ (new-checks.yml).
+
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - 'server/src/common/**'
-      - 'server/src/pflash/**'
-      - 'server/src/placement/**'
-      - '.github/ci/check_arch_names.py'
-      - '.github/ci/ratchet.py'
-      - '.github/ci/arch_names_baseline.json'
-      - '.github/workflows/arch-names.yml'
+  workflow_dispatch:
+    inputs:
+      base:
+        description: The commit whose baseline this one may not exceed
+        default: origin/main
 
 permissions:
   contents: read
@@ -33,5 +30,5 @@ jobs:
 
       - name: Check architecture names against the baseline
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ inputs.base }}
         run: python3 .github/ci/check_arch_names.py --base "$BASE"

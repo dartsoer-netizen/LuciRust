@@ -17,6 +17,10 @@ on:
       - '.github/workflows/ci.yml'
       - '.github/ci/**'
   workflow_dispatch:
+    inputs:
+      base:
+        description: The branch or full commit id that the job build compares server/ with
+        default: origin/main
 
 permissions:
   contents: read
@@ -114,7 +118,8 @@ jobs:
   build:
     name: Build (cmake + C++ CPU unit tests)
     needs: [plan]
-    if: ${{ !cancelled() && needs.plan.outputs.cpp != 'false' }}
+    # Started by hand only, as the other checks of server/: a pull request checks new/.
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.plan.outputs.cpp != 'false' }}
     # ubuntu-latest is Ubuntu 26.04, whose NVIDIA apt repository has no CUDA 12.8 packages.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -189,10 +194,15 @@ jobs:
         run: cmake --build server/build --target check-cpu -j$(nproc)
 
       - name: Fetch the pull request base
-        if: ${{ github.event_name == 'pull_request' }}
+        # The checkout is shallow. The remote knows a branch without "origin/",
+        # and a commit only by its full id. The steps below get the commit.
+        id: base
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: git fetch --no-tags --depth=1 origin "$BASE"
+          BASE: ${{ github.event.pull_request.base.sha || inputs.base }}
+        run: |
+          git fetch --no-tags --depth=1 origin "${BASE#origin/}"
+          echo "sha=$(git rev-parse 'FETCH_HEAD^{commit}')" >> "$GITHUB_OUTPUT"
 
       - name: Encapsulation ratchet
         # Public data members, cleanup functions / lambdas / calls and readiness
@@ -201,7 +211,7 @@ jobs:
         # 24.04, libclang 18; regenerate it from the encapsulation-report
         # artifact's baseline.json. See .github/ci/check_encapsulation.py.
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ steps.base.outputs.sha }}
         run: |
           python3 -m venv "$RUNNER_TEMP/clang-venv"
           "$RUNNER_TEMP/clang-venv/bin/pip" install --quiet libclang==18.1.1
@@ -222,10 +232,10 @@ jobs:
 
       - name: clang-tidy on changed lines
         # Default checks (clang-diagnostic-*, clang-analyzer-*), warnings as
-        # errors, on the lines this pull request changes in server/src C++ units.
-        if: ${{ github.event_name == 'pull_request' }}
+        # errors, on the lines in which server/src C++ units differ from the base.
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ steps.base.outputs.sha }}
         run: |
           tidy_diff=$(command -v clang-tidy-diff-18.py || command -v clang-tidy-diff.py || true)
           if [ -z "$tidy_diff" ]; then tidy_diff=$(find /usr/lib/llvm-18 /usr/share -name 'clang-tidy-diff*.py' 2>/dev/null | head -n 1); fi
@@ -268,7 +278,7 @@ jobs:
     needs: [plan]
     if: ${{ !cancelled() && needs.plan.outputs.new != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       SCCACHE_GHA_ENABLED: "true"
     steps:
@@ -300,13 +310,57 @@ jobs:
       - name: Run the unit tests of new/
         run: ctest --test-dir new/build --output-on-failure --no-tests=error --stop-on-failure
 
+      # The version of the development machine or the nearest one that PyPI has.
+      # The job build keeps clang-tidy 18 for server/.
+      - name: Install clang-tidy for new/
+        env:
+          CLANG_TIDY_VERSION: "23.1.6"
+          # Of the manylinux x86_64 wheel.
+          CLANG_TIDY_SHA256: d1e5374190dec5976901dde4881eba7a11ce38f3c65b84c5364ac59f26ff042d
+        shell: bash
+        run: |
+          venv="$RUNNER_TEMP/clang-tidy-venv"
+          python3 -m venv "$venv"
+          echo "clang-tidy==$CLANG_TIDY_VERSION --hash=sha256:$CLANG_TIDY_SHA256" > "$RUNNER_TEMP/clang-tidy.txt"
+          "$venv/bin/pip" install --quiet --require-hashes --only-binary=:all: -r "$RUNNER_TEMP/clang-tidy.txt"
+          version=$("$venv/bin/clang-tidy" --version)
+          echo "$version"
+          if ! grep -qE "LLVM version ${CLANG_TIDY_VERSION//./\\.}\$" <<<"$version"; then
+            echo "::error::clang-tidy is not version $CLANG_TIDY_VERSION"
+            exit 1
+          fi
+
+      - name: clang-tidy on new/
+        # Every C++ unit of new/luci and new/tests with new/.clang-tidy, as
+        # new/scripts/check.sh runs it: a changed header can cause a warning in a
+        # file that did not change. The probes must not compile and are left out.
+        # run-clang-tidy takes its files from compile_commands.json, so a file
+        # that is missing there fails the step first.
+        shell: bash
+        run: |
+          venv="$RUNNER_TEMP/clang-tidy-venv"
+          cd new
+          mapfile -t files < <(find "$PWD/luci" "$PWD/tests" -name '*.cpp' ! -name '*.probe.cpp' | sort)
+          if [ "${#files[@]}" -eq 0 ]; then echo "::error::clang-tidy has no file"; exit 1; fi
+          left_out=0
+          for file in "${files[@]}"; do
+            if ! jq -e --arg file "$file" 'any(.[]; .file == $file)' build/compile_commands.json >/dev/null; then
+              echo "::error::$file is not in compile_commands.json, clang-tidy would leave it out"
+              left_out=1
+            fi
+          done
+          [ "$left_out" -eq 0 ] || exit 1
+          "$venv/bin/run-clang-tidy.py" -clang-tidy-binary "$venv/bin/clang-tidy" -p build \
+            -j "$(nproc)" -quiet '^.*/new/(luci|tests)/.*(?<!\.probe)\.cpp$'
+          echo "clang-tidy checked ${#files[@]} files"
+
   build-megakernel:
     name: Build megakernel (uv sync --extra megakernel)
     # Split out of `build` so megakernel's cu128 torch sync + CUDAExtension
     # builds run in parallel with C++ cmake and can be skipped when PRs don't
     # touch megakernel or Python workspace files.
     needs: [plan]
-    if: ${{ !cancelled() && needs.plan.outputs.megakernel != 'false' }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.plan.outputs.megakernel != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -393,7 +447,7 @@ jobs:
   build-windows:
     name: Build Windows (MSVC + CUDA, library + server targets)
     needs: [plan]
-    if: ${{ !cancelled() && needs.plan.outputs.windows != 'false' }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.plan.outputs.windows != 'false' }}
     runs-on: windows-2022
     timeout-minutes: 90
     env:
@@ -554,7 +608,7 @@ jobs:
     # Compile and link only: GitHub-hosted runners have no AMD GPU.
     name: Build Windows (ROCm HIP, server targets)
     needs: [plan]
-    if: ${{ !cancelled() && needs.plan.outputs.windows != 'false' }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.plan.outputs.windows != 'false' }}
     runs-on: windows-2022
     timeout-minutes: 45
     env:

@@ -5,15 +5,14 @@ name: Env flag policy
 # row must carry `remove-by: YYYY-MM-DD`. Diff-scoped ratchet; see
 # .github/ci/check_env_flags.py.
 
+# Started by hand only: a pull request checks new/ (new-checks.yml).
+
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - 'server/src/**'
-      - 'server/deps/llama.cpp/ggml/src/**'
-      - 'server/docs/ENVIRONMENT.md'
-      - '.github/ci/check_env_flags.py'
-      - '.github/workflows/env-flags.yml'
+  workflow_dispatch:
+    inputs:
+      base:
+        description: The flags that the head adds to this commit are checked
+        default: origin/main
 
 permissions:
   contents: read
@@ -32,6 +31,6 @@ jobs:
 
       - name: Check new env flags
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ inputs.base }}
+          HEAD: ${{ github.sha }}
         run: python3 .github/ci/check_env_flags.py --base "$BASE" --head "$HEAD"
