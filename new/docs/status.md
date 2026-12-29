@@ -19,7 +19,7 @@ Everything in `new/` is written from scratch. No code is moved or copied from `s
 | `new/luci/inkling2/`, state | `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | not started |
 | `new/luci/inkling2/`, generation | `Decoder`, `LinearDecoder`, `TreeDecoder`, `Prefill`, `Draft`, `TwoDsdDraft` | not started |
 | `new/tests/` | fixture copies, `inkling2_graphs/` | not started |
-| `new/docs/spec/inkling2.md` | what the model must compute, deliberate graph differences | not written |
+| `new/docs/spec/inkling2.md` | what the model must compute, deliberate graph differences | written (with `inkling2-2dsd.md`); open: its "Not verified" list, mainly no GPU check of kernel formulas or fused rounding |
 | `.github/ci/test_new_boundary.py` | include rules between `new/` and `server/` | written; the rules are in `check_new_boundary.py` |
 | Build | CMake files for `new/` | CPU build and tests; CI job `build-new` |
 
