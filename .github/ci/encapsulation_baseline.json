@@ -479,7 +479,7 @@
   },
   "server/src/deepseek4/deepseek4_backend.cpp": {
     "cleanup": 73,
-    "public_data": 37,
+    "public_data": 35,
     "readiness": 3
   },
   "server/src/deepseek4/deepseek4_backend.h": {
@@ -815,9 +815,6 @@
     "cleanup": 34,
     "public_data": 47,
     "readiness": 1
-  },
-  "server/src/placement/device_select.cpp": {
-    "public_data": 4
   },
   "server/src/placement/device_select.h": {
     "public_data": 24

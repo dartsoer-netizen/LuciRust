@@ -33,6 +33,11 @@ with BASELINE_PATH, {file: {category: count}}:
    unless the total of its directory did not rise: moved code takes its entries
    along (ratchet.py). A base without a baseline file sets no limit.
 
+A unit that does not parse fails the check. An OpenMP unit is compiled by GCC
+there, and libclang has no omp.h of its own: the unit's compiler is asked for
+its omp.h, and that directory is searched after all others (-idirafter), so
+none of its other headers replaces one of clang's.
+
 A file no parsed unit reaches is not compared: the build configuration decides
 which files are compiled (CUDA and HIP builds differ), and this check sees only
 those. CI compares against the CUDA build of the CI build job (ubuntu-24.04,
@@ -67,6 +72,7 @@ import sys
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 from ratchet import raised
@@ -100,6 +106,16 @@ def is_readiness_name(name: str) -> bool:
     return any(p in READINESS_WORDS for p in parts)
 
 
+@cache
+def openmp_include_dir(compiler: str) -> str | None:
+    """Directory of the compiler's omp.h; None if it names none."""
+    out = subprocess.run(
+        [compiler, "-print-file-name=include/omp.h"], capture_output=True, text=True, check=True
+    )
+    header = Path(out.stdout.strip())  # GCC echoes the argument back when it has no such file
+    return str(header.parent) if header.is_absolute() and header.is_file() else None
+
+
 def unit_arguments(entry: dict, resource_dir: str | None) -> list[str]:
     """Compiler arguments of a compile_commands entry, without compiler, output and input."""
     import shlex
@@ -107,7 +123,7 @@ def unit_arguments(entry: dict, resource_dir: str | None) -> list[str]:
     args = list(entry["arguments"]) if "arguments" in entry else shlex.split(entry["command"])
     while args and Path(args[0]).name in LAUNCHERS:
         args = args[1:]
-    args = args[1:]  # the compiler
+    compiler, args = args[0], args[1:]
     out: list[str] = []
     skip = False
     source = Path(entry["directory"], entry["file"]).resolve()
@@ -123,6 +139,8 @@ def unit_arguments(entry: dict, resource_dir: str | None) -> list[str]:
         if not a.startswith("-") and Path(entry["directory"], a).resolve() == source:
             continue
         out.append(a)
+    if "-fopenmp" in out and (omp := openmp_include_dir(compiler)):
+        out += ["-idirafter", omp]
     if resource_dir:
         out += ["-resource-dir", resource_dir]
     return out
@@ -186,6 +204,14 @@ class UnitScanner:
                 return True
             cursor = parent
 
+    @staticmethod
+    def kind(cursor):
+        """The kind of a cursor; None for one the bindings have no name for (some attributes)."""
+        try:
+            return cursor.kind
+        except ValueError:
+            return None
+
     def is_member_parent(self, cursor) -> bool:
         parent = cursor.semantic_parent
         return parent is not None and parent.kind in self.records
@@ -195,7 +221,7 @@ class UnitScanner:
         return spelling in ("bool", "_Bool", "std::atomic<bool>", "std::__atomic_base<bool>")
 
     def is_lambda_var(self, cursor) -> bool:
-        return any(c.kind == self.K.LAMBDA_EXPR for c in cursor.walk_preorder())
+        return any(self.kind(c) == self.K.LAMBDA_EXPR for c in cursor.walk_preorder())
 
     def callee(self, call):
         """The declaration a call expression names, looking through implicit casts."""
@@ -204,7 +230,7 @@ class UnitScanner:
             return ref
         for child in call.get_children():
             for c in child.walk_preorder():
-                if c.kind == self.K.DECL_REF_EXPR and c.referenced is not None:
+                if self.kind(c) == self.K.DECL_REF_EXPR and c.referenced is not None:
                     return c.referenced
             break
         return ref
@@ -212,7 +238,7 @@ class UnitScanner:
     def visit(self, cursor) -> None:
         K = self.K
         for c in cursor.walk_preorder():
-            kind = c.kind
+            kind = self.kind(c)
             if kind == K.FIELD_DECL:
                 if self.rel(c.location) is None:
                     continue

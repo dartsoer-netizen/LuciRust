@@ -68,6 +68,49 @@ def test_unit_arguments_drop_launcher_compiler_output_and_input() -> None:
     assert unit_arguments(entry, "/rd") == ["-DX=1", "-I/inc", "-resource-dir", "/rd"]
 
 
+def fake_compiler(root: Path, answer: str) -> Path:
+    """A compiler that answers -print-file-name with `answer`."""
+    path = root / "c++"
+    path.write_text(f"#!/bin/sh\necho '{answer}'\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
+@pytest.mark.parametrize("has_header", [True, False])
+def test_unit_arguments_search_the_compilers_omp_h_last(tmp_path: Path, has_header: bool) -> None:
+    header = tmp_path / "gcc/include/omp.h"
+    header.parent.mkdir(parents=True)
+    header.write_text("", encoding="utf-8")
+    compiler = fake_compiler(tmp_path, str(header) if has_header else "include/omp.h")
+    entry = {"directory": "/b", "command": f"{compiler} -fopenmp -c /s/a.cpp", "file": "/s/a.cpp"}
+    found = ["-idirafter", str(header.parent)] if has_header else []
+    assert unit_arguments(entry, None) == ["-fopenmp", *found]
+
+
+def test_an_openmp_unit_parses_with_the_compilers_omp_h(tmp_path: Path) -> None:
+    header = tmp_path / "gcc/include/omp.h"
+    header.parent.mkdir(parents=True)
+    header.write_text("int omp_get_max_threads(void);\n", encoding="utf-8")
+    code = "#include <omp.h>\nstruct S { int n = omp_get_max_threads(); };\n"
+    build = make_tree(tmp_path, {"a.cpp": code})
+    database = build / "compile_commands.json"
+    compiler = fake_compiler(tmp_path, str(header))
+    text = database.read_text(encoding="utf-8")
+    # -nostdinc: an omp.h installed on this machine must not stand in for the compiler's.
+    text = text.replace("sccache /usr/bin/c++", f"{compiler} -nostdinc -fopenmp")
+    database.write_text(text, encoding="utf-8")
+    found, _, errors = scan(build, tmp_path, None, None, 1)
+    assert errors == []
+    assert [f.what for f in found] == ["n"]
+
+
+def test_an_attribute_unknown_to_the_bindings_is_skipped(tmp_path: Path) -> None:
+    code = "enum __attribute__((flag_enum)) E { one = 1 };\nstruct S { int n; };\n"
+    found, _, errors = scan(make_tree(tmp_path, {"a.cpp": code}), tmp_path, None, None, 1)
+    assert errors == []
+    assert [f.what for f in found] == ["n"]
+
+
 def test_public_data_members(tmp_path: Path) -> None:
     code = """
     struct Params { int a; float b; };
