@@ -29,8 +29,9 @@ with BASELINE_PATH, {file: {category: count}}:
    list has a baseline of 0.
 2. A count below its baseline fails until the baseline is lowered in the same
    change, so the baseline always matches the tree.
-3. With --base, a baseline entry higher than the one at the base commit fails:
-   the ratchet only moves down. A base without a baseline file sets no limit.
+3. With --base, a baseline entry higher than the one at the base commit fails,
+   unless the total of its directory did not rise: moved code takes its entries
+   along (ratchet.py). A base without a baseline file sets no limit.
 
 A file no parsed unit reaches is not compared: the build configuration decides
 which files are compiled (CUDA and HIP builds differ), and this check sees only
@@ -43,7 +44,7 @@ Limits:
 - Code in inactive `#if` branches and in CUDA/HIP units (.cu) is not seen.
 - A call through a function pointer, or to a dependent name in a template that
   is never resolved, is not counted.
-- A renamed or moved file is a new file: carry its baseline entry over.
+- A renamed or moved file is a new file: move its baseline entry too.
 
 Usage: check_encapsulation.py -p BUILD_DIR [--base REF]       (check)
        check_encapsulation.py -p BUILD_DIR --write-baseline   (rewrite the baseline)
@@ -67,6 +68,8 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+
+from ratchet import raised
 
 SRC = "server/src"
 BASELINE_PATH = ".github/ci/encapsulation_baseline.json"
@@ -369,13 +372,10 @@ def compare(
                     f"lower the baseline to {have} in {BASELINE_PATH}"
                 )
     if base_baseline is not None:
-        for path, cats in sorted(baseline.items()):
-            for cat, n in sorted(cats.items()):
-                before = base_baseline.get(path, {}).get(cat, 0)
-                if n > before:
-                    errors.append(
-                        f"{path}: {cat} baseline raised from {before} to {n}; it may only go down"
-                    )
+        for cat in CATEGORIES:
+            now = {path: cats.get(cat, 0) for path, cats in baseline.items()}
+            before = {path: cats.get(cat, 0) for path, cats in base_baseline.items()}
+            errors += [f"{path}: {cat} {why}" for path, why in raised(now, before).items()]
     return errors
 
 

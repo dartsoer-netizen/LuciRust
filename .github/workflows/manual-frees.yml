@@ -12,6 +12,7 @@ on:
       - 'server/src/inkling2/**'
       - 'server/src/common/graph/**'
       - '.github/ci/check_manual_frees.py'
+      - '.github/ci/ratchet.py'
       - '.github/ci/manual_frees_baseline.json'
       - '.github/workflows/manual-frees.yml'
 

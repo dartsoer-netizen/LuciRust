@@ -13,8 +13,9 @@ directories it reaches and compares the counts with BASELINE_PATH:
    not list has a baseline of 0, so a new file fails with any reach.
 2. A file whose count drops below its baseline fails until the baseline is
    lowered in the same change, so the baseline always matches the tree.
-3. With --base, a baseline entry higher than the one at the base commit fails:
-   the ratchet only moves down. A base without a baseline file sets no limit.
+3. With --base, a baseline entry higher than the one at the base commit fails,
+   unless the total of its directory did not rise: moved code takes its entries
+   along (ratchet.py). A base without a baseline file sets no limit.
 
 How a file reaches a model:
 - Every `#include "..."` is resolved the way the compiler resolves it: first
@@ -40,7 +41,7 @@ Limits:
 - Only LUCE_SRC_INCLUDE_DIRS is read. A target with extra include
   directories (hip_compat for luce_common) can resolve a bare name
   differently; no scanned include depends on that today.
-- A renamed or moved file is a new file: carry its baseline entry over.
+- A renamed or moved file is a new file: move its baseline entry too.
 
 Usage: check_model_isolation.py [--base REF]      (check)
        check_model_isolation.py --write-baseline  (rewrite the baseline from the tree)
@@ -56,6 +57,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from ratchet import raised
 
 SRC = "server/src"
 CMAKE_FILE = "server/CMakeLists.txt"
@@ -217,12 +220,7 @@ def compare(
                 f"lower the baseline to {have} in {BASELINE_PATH}"
             )
     if base_baseline is not None:
-        for path in sorted(baseline):
-            before = base_baseline.get(path, 0)
-            if baseline[path] > before:
-                errors.append(
-                    f"{path}: baseline raised from {before} to {baseline[path]}; it may only go down"
-                )
+        errors += [f"{path}: {why}" for path, why in raised(baseline, base_baseline).items()]
     return errors
 
 

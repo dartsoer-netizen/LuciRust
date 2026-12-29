@@ -1,0 +1,90 @@
+# Architecture
+
+`new` runs LLMs on AMD GPUs through ggml. Its first model is Inkling2. This page shows the target shape; `status.md` says which parts exist today, and `spec/inkling2.md` says what the model must compute.
+
+## The model computes
+
+Weights and formulas. Nothing here changes after loading.
+
+```mermaid
+classDiagram
+  direction LR
+  Inkling2Model *-- LoopSchedule
+  Inkling2Model *-- "24" Layer
+  Inkling2Model *-- Head
+  Layer *-- InputMix
+  Layer *-- Attention
+  Layer *-- Experts
+  Experts *-- "1..2" ExpertBank
+  Layer ..> "1..3" Stream : runs
+  Stream *-- LayerState
+  LayerState <|-- LinearState
+  LayerState <|-- TreeState
+```
+
+- `LoopSchedule`: the order of layers, built from the file's metadata; a model without a loop is one pass. It gives two layouts: 48 states for a plain sequence, 60 for a tree, where the last 6 layers run at three depths.
+- `Layer`: one step of the network. It takes one or several `Stream`s and joins their tokens for the heavy matrix products.
+- `Stream`: the tokens of one chunk at one pass: hidden state, earlier blocks, loop messages, and its own `LayerState`. Decode has one stream, wavefront prefill up to three.
+- `LayerState`: KV and convolution state of one visit. It is a view into `KvStorage` and owns no memory.
+- `ExpertBank`: expert weights on one GPU. The second bank is the second GPU.
+
+## The decoder generates
+
+```mermaid
+classDiagram
+  direction LR
+  Workspace *-- KvStorage
+  Workspace *-- GraphCache
+  GraphCache *-- "many" CompiledGraph
+  Decoder --> Workspace : borrows
+  Decoder *-- Prefill
+  Prefill <|-- ChunkedPrefill
+  Prefill <|-- WavefrontPrefill
+  Decoder <|-- LinearDecoder
+  Decoder <|-- TreeDecoder
+  LinearDecoder *-- Draft
+  Draft <|-- NoDraft
+  Draft <|-- DSparkDraft
+  TreeDecoder *-- TwoDsdDraft
+```
+
+- `Workspace`: lives as long as the loaded model. It owns all device memory that changes, the compiled graphs, and the measured step times.
+- `KvStorage`: allocated once, for a plain sequence or for a tree. In the tree layout a plain sequence uses the same memory: its 48 states are 48 of the 60.
+- `GraphCache`: compiled graphs by key. The key holds everything that changes the shape: kind of step, number of tokens, taps, split between GPUs.
+- `Decoder`: one conversation. It is chosen per request, holds the position and the tree nodes, and borrows the `Workspace`. One decoder at a time.
+- `Draft`: guesses tokens ahead; the model then verifies them. Drafter weights are separate immutable models, not part of `Inkling2Model`.
+
+A snapshot is a copy of `KvStorage` up to a position. Parking destroys the `Workspace` and the model and loads them again later; snapshots stay.
+
+## Where things are
+
+| Folder | Contents |
+|---|---|
+| `luci/graph/` | C++ wrapper over ggml: `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error` |
+| `luci/inkling2/` | The classes above and the GGUF loader |
+| `luci/inkling2/ops/` | Fused GPU operations of this model |
+| `tests/inkling2_graphs/` | Compares our graphs with those recorded from `old` |
+
+Unit tests sit next to the code: `tensor.cpp`, `tensor.test.cpp`. `new/tests/` has its own copy of the fixtures, so `old/` can be deleted one day.
+
+## Invariants
+
+1. **`new` never includes `old`, and `old` never includes `new`.** Includes are written from the root: `<luci/graph/tensor.h>`. No `../`: the compiler would accept it, so CI checks (`.github/ci/test_new_boundary.py`).
+2. **Only `graph/` and `ops/` see ggml.** Elsewhere `#include <ggml.h>` does not compile.
+3. **Dependencies go one way:** `inkling2` → `ops` → `graph` → ggml. `graph/` knows nothing about models.
+4. **Models are immutable.** Changing state is in the `Workspace` or in the decoder.
+5. **KV exists once.** Changing the decoder never allocates or copies KV.
+6. **A compiled graph outlives the conversation.** It points at tensors of `KvStorage`, so it is destroyed before them. Fixtures cannot see a needless rebuild, so a test runs two conversations and counts builds: one per key.
+7. **HIP graph capture must keep working.** It gives 7-8% of decode speed (Inkling 2 table in the root README: 81.4 against 75.5 tok/s, 76.3 against 71.2). GPU checks run twice: normally and with `GGML_CUDA_DISABLE_GRAPHS=1`.
+8. **By default our graph equals the old one byte for byte.** A deliberate difference is listed in the spec with its reason.
+9. **Fused operations may cross class boundaries.** One GPU kernel can cover the end of `Experts`, the following convolution and the addition. So `Experts` may return an unfinished result, and `LayerState` completes it.
+
+## Code rules
+
+- Fields are private. If you need another object's field, the method belongs to that object.
+- An object is ready after its constructor. No `init()`, no "loaded" flags.
+- What can fail returns `std::optional`. The reason is an `Error` held by the object that did the work, so a factory is a method of such an object.
+- Choose variants in the constructor, not with an `if` on every call. `enum class` instead of `bool` parameters.
+- Resources are freed by destructors only. No raw pointers outside `graph/` and `ops/`.
+- An interface appears with its second implementation, not before. One level of inheritance.
+- Short functions.

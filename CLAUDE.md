@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 LuciRust is a fork of [Luce-Org/lucebox](https://github.com/Luce-Org/lucebox) at `8dacf50`: a C++/HIP/CUDA LLM inference engine (`luce_server`) for the AMD R9700 (`gfx1201`) and Ryzen AI MAX+ iGPU (`gfx1151`), alone or together, with a CUDA build for NVIDIA. It serves the OpenAI Chat Completions / Responses and Anthropic Messages APIs on port 8080.
 
-Nearly all code is in `server/`. The root is a thin uv workspace + Docker + CI hub; `optimizations/` holds research prototypes. Only the project name changed in the fork: keep upstream's code-level names (`luce_server`, `LUCE_*`, CMake options, paths, model names, Hugging Face repos, Docker image names).
+Nearly all code is in `server/`. The new engine is written in `new/` (see New engine). The root is a thin uv workspace + Docker + CI hub; `optimizations/` holds research prototypes. Only the project name changed in the fork: keep upstream's code-level names (`luce_server`, `LUCE_*`, CMake options, paths, model names, Hugging Face repos, Docker image names). Code in `new/` uses `luci`.
 
 ## Build
 
@@ -77,39 +77,53 @@ Read `server/docs/ENGINE_COMPONENTS.md` before touching serving. `ARCHITECTURE.m
 Existing code is mostly C with classes. Do not imitate it. Code you write or restructure follows these rules; code you only touch in passing keeps its style.
 
 - **RAII.** A resource belongs to an object and is released in its destructor. No manual `free` / `delete` / `ggml_*_free` in new code. Hold ggml resources in the `ggml-cpp.h` wrappers (`ggml_context_ptr`, `ggml_gallocr_ptr`, `ggml_backend_buffer_ptr`, …). Early returns must be safe without cleanup code.
-- **Release only in destructors.** Explicit calls to `ggml_free`, `ggml_gallocr_free`, `ggml_backend_buffer_free`, `ggml_backend_sched_free`, `ggml_backend_free`, `ggml_backend_event_free` and `retire_cuda_graph_arena` appear only in destructors of our RAII classes. Otherwise resources are held in `ggml-cpp.h` smart pointers (`ggml_context_ptr`, `ggml_gallocr_ptr`, `ggml_backend_buffer_ptr`, `ggml_backend_sched_ptr`, `ggml_backend_ptr`, …) owned by our classes. No explicit release at call sites, including error paths. `.github/ci/check_manual_frees.py` counts the calls outside destructors per file under `server/src/inkling2/` and `server/src/common/graph/`; the counts in `.github/ci/manual_frees_baseline.json` may only go down, and a change that removes calls lowers the baseline with them.
+- **Release only in destructors.** Explicit calls to `ggml_free`, `ggml_gallocr_free`, `ggml_backend_buffer_free`, `ggml_backend_sched_free`, `ggml_backend_free`, `ggml_backend_event_free` and `retire_cuda_graph_arena` appear only in destructors of our RAII classes. Otherwise resources are held in `ggml-cpp.h` smart pointers (`ggml_context_ptr`, `ggml_gallocr_ptr`, `ggml_backend_buffer_ptr`, `ggml_backend_sched_ptr`, `ggml_backend_ptr`, …) owned by our classes. No explicit release at call sites, including error paths. `.github/ci/check_manual_frees.py` counts the calls outside destructors per file under `server/src/inkling2/` and `server/src/common/graph/`; the counts in `.github/ci/manual_frees_baseline.json` may only go down, and a change that removes calls lowers the baseline with them. For moved code see Ratchets below.
 - **Complete after construction.** A constructor leaves the object fully usable. No `init()` methods, no half-built states, no "call X before Y".
 - **Strict encapsulation.** All data members are private, with no exception for parameter or result bundles; the public surface is operations, not data. See Encapsulation below.
 - **Choose variants at construction.** Which weights, kernels or paths an object uses is decided in its constructor, not by `if` in `forward` / per call. See Object model below.
 - **Small functions.** One job per function; few branches. Long parameter lists become a parameter object.
-- **Raw pointers only as ggml handles.** A raw pointer is allowed only as a non-owning ggml handle at the ggml API boundary (`ggml_tensor *`, `ggml_context *`, `ggml_cgraph *`, `ggml_backend_t`, …). Every such member or return value states in a comment that it is borrowed and who controls its lifetime. No `new` / `delete`. No pointer + count for arrays; take `std::span` (or a container when the callee keeps the elements). No raw pointers to our own objects; use references or values.
-- **Inheritance only for real substitution** (e.g. `KvStore` with `CacheKv` / `TreeKv`). No base classes for code sharing.
+- **Raw pointers only as ggml handles.** In `new/` a raw pointer appears only in `graph/` and `ops/`, as a non-owning ggml handle (`ggml_tensor *`, `ggml_context *`, `ggml_cgraph *`, `ggml_backend_t`, …); in `server/`, only at the ggml API boundary. Every such member or return value states in a comment that it is borrowed and who controls its lifetime. No `new` / `delete`. No pointer + count for arrays; take `std::span` (or a container when the callee keeps the elements). No raw pointers to our own objects; use references or values.
+- **Inheritance only for real substitution** (e.g. `LayerState` with `LinearState` / `TreeState`). An interface appears with its second implementation, not before. One level of inheritance. No base classes for code sharing.
 - **ggml C tables** (`ggml_backend_i`, `ggml_backend_buffer_i`, …) are built from methods through a template thunk, not from free functions that cast `context`.
 - **Standard:** C++20 for LuciRust code; vendored ggml stays C++17.
 - Use `std::span` for array arguments instead of pointer + count. Ranges, views and concepts are allowed in host code; no ranges in CUDA/HIP kernel files.
 
-## Inkling2 refactor (`server/src/inkling2`)
+## New engine (`new/`)
 
-- Goal: modular C++ (blocks, layer schedule/visitor), then a Rust host and a Rust port of Inkling2. Shape new code so a block maps to a Rust type with the same ownership.
-- Scope is set per task. What a task does not name (other model backends, dual-GPU code such as `remote_*`, `expert_backend` / `split_exp`, `DUAL_PREFILL`, the loader, `LUCE_INKLING2_*` env flags) stays as it is.
-- An upstream fix is taken into `inkling2/` only after we hit the bug it fixes.
+[`new/docs/architecture.md`](new/docs/architecture.md) is the target shape. Read it before working on Inkling2. **This file must not contradict it:** where the two differ, the architecture wins, and the difference is reported so that this file gets fixed.
+
+- `new/` is a separate tree with Inkling2 as its first model. In the architecture, `old` means today's `server/`.
+- **`new` never includes `old`, and `old` never includes `new`.** That covers `server/src/common/` too: Inkling2 does not use `common/`, and there is no common core for all models until all models are converted. Nothing is moved out of `server/`; code is written new.
+- **Folders:** `new/luci/graph/` (the C++ wrapper over ggml, knows nothing about models), `new/luci/inkling2/` (model, decoder, GGUF loader), `new/luci/inkling2/ops/` (fused GPU operations), `new/tests/`. Unit tests sit next to the code: `tensor.cpp`, `tensor.test.cpp`.
+- **Dependencies go one way:** `inkling2` → `ops` → `graph` → ggml. Includes are written from the root, `<luci/graph/tensor.h>`, without `../`. The CI check for this (`test_new_boundary.py`) comes with the first code in `new/`.
+- **Only `graph/` and `ops/` see ggml.** Everything else uses `Tensor`, `Graph`, `CompiledGraph` and `Backend`.
+- **Models are immutable after loading**, drafter models included. Changing state is in the `Workspace` or in the decoder.
+- **Lifetimes.** The `Workspace` lives as long as the loaded model and owns the KV and the compiled graphs. A `Decoder` is one conversation and borrows the `Workspace`; one decoder at a time.
+- **KV exists once.** Changing the decoder never allocates or copies KV. `LayerState` is a view into `KvStorage`.
+- **A compiled graph outlives the conversation** and is destroyed before the KV it points at. Fixtures cannot see a needless rebuild: a test runs two conversations and counts builds, one per key.
+- **Fused operations may cross class boundaries.** `Experts` may return an unfinished result that `LayerState` completes.
+- Goal after that: a Rust host and a Rust port. Shape new code so that a class maps to a Rust type with the same ownership. `graph/` maps to the crate `luce-graph`.
+- `server/` changes only when a task names it. An upstream fix is taken into `server/src/inkling2/` only after we hit the bug it fixes.
+- `server/docs/refactor/inkling2_target_design.md` describes the old builders and the earlier in-place plan. Use it as a source of facts about the old code, not as a plan.
 
 ## Rules for the refactor
 
-These apply to code written or restructured from now on; code only touched in passing keeps its style.
+These apply to all code in `new/`, and to code in `server/` that a task restructures; code only touched in passing keeps its style.
 
-- **Dependencies.** Entry points → `builder/` → models → `common/`. `common/` knows nothing about models: no architecture names, model headers or model structs, no dispatch by architecture. Model-specific code lives in the model's directory. `builder/` is the only place outside model directories that names architectures. Models never include each other.
+- **Dependencies.** In `new/`: see New engine. In `server/`: entry points → `builder/` → models → `common/`. `common/`, `pflash/` and `placement/` know nothing about models: no architecture names, model headers or model structs, no dispatch by architecture. Model-specific code lives in the model's directory. `builder/` is the only place outside model directories that names architectures. Models never include each other.
 - **Identifiers.** No `bool` parameters or data members and no string identifiers. Use namespace-scope `enum class`. External text (CLI, GGUF, JSON, env) is converted where it enters, through one mapping-table class per enum.
-- **Object model.** Every function is a member of the class whose state it uses. The only exceptions are `main`, the C ABI and ggml callback thunks. No out-parameters. Objects are complete after construction. Behavioural variants are strategy objects chosen at construction.
-- **Errors.** Fallible operations and factories return `std::optional<T>` (or `bool` with no result). The reason is an `Error` held by the object that did the work, read through `error()`. Factories are members of that object. No exceptions for control flow.
+- **Object model.** Every function is a member of the class whose state it uses. The only exceptions are `main`, the C ABI and ggml callback thunks. No out-parameters. Objects are complete after construction. Behavioural variants are chosen in the constructor, not with an `if` on every call. If you need another object's field, the method belongs to that object.
+- **Errors.** Fallible operations and factories return `std::optional<T>` (or `bool` with no result). The reason is an `Error` held by the object that did the work, read through `error()`, so a factory is a method of such an object. No exceptions for control flow.
 - **Encapsulation.** All data members are private. No code reads or writes another class's data members; ggml struct fields are read only inside wrappers. No accessor returns a non-const reference or pointer to internal state.
-- **ggml.** Refactor tasks do not modify ggml. Kernel and op changes are their own tasks and follow `VENDOR.md`. Outside the vendored tree, ggml is used only inside wrapper classes; ggml handles passed between wrappers are borrowed raw pointers.
+- **ggml.** Refactor tasks do not modify ggml. Kernel and op changes are their own tasks and follow `VENDOR.md`. In `new/`, ggml is used only in `graph/` and `ops/`; in the rest of `new/`, `#include <ggml.h>` does not compile. In restructured `server/` code, ggml is used only inside wrapper classes.
 - **Ownership.** Resources are released in destructors only. No cleanup functions or lambdas (`free_*`, `release_*`, `destroy_*`, `clear_*`), no cleanup calls on error paths, no readiness flags (`built`, `valid`, `initialized`, `loaded`, `active`). Use `std::span` for arrays.
-- **Ratchets.** `.github/ci/check_model_isolation.py` (model directories each file reaches through `#include`), `.github/ci/check_arch_names.py` (architecture names in `common/`, `pflash/`, `placement/`) and `.github/ci/check_encapsulation.py` (public data members, cleanup functions and calls, readiness flags; clang AST) keep per-file counts in a baseline JSON next to them. Counts only go down; a change that lowers one lowers its baseline in the same commit.
-- **Standard checks for every PR.** All backends build; `check-cpu` is green; fingerprint fixtures and uploaded-value hashes are byte-identical unless the task says a graph changes; no ratchet goes up; the function-length metric (`.github/ci/function_length.py`) is reported; clang-tidy is clean on changed lines.
+- **Ratchets** (`server/` only)**.** `.github/ci/check_model_isolation.py` (model directories each file reaches through `#include`), `.github/ci/check_arch_names.py` (architecture names in `common/`, `pflash/`, `placement/`) and `.github/ci/check_encapsulation.py` (public data members, cleanup functions and calls, readiness flags; clang AST) keep per-file counts in a baseline JSON next to them. Counts only go down; a change that lowers one lowers its baseline in the same commit. Code moved to another file takes its baseline entries along: an entry may rise if the total of its directory under `server/src/` does not (`.github/ci/ratchet.py`, also used by `check_manual_frees.py`). A move is not a way to make room for new violations.
+- **Standard checks for every PR.** All backends build; `check-cpu` is green; fingerprint fixtures and uploaded-value hashes are byte-identical unless the task says a graph changes; no ratchet goes up (for moved code see Ratchets); the function-length metric (`.github/ci/function_length.py`) is reported; clang-tidy is clean on changed lines.
 - **Report format.** Every acceptance criterion as met or not met, with evidence. Ratchet deltas per file. Metric before and after. Skips, deviations and anything not verified.
 
 ## Graph fingerprint test
+
+`new/tests/` gets its own copy of the fixtures. By default a graph from `new/` equals the old one byte for byte. A deliberate difference is listed in the spec (`spec/inkling2.md`) with its reason. For the old builders:
 
 `inkling2_graph_fingerprint` (`server/test/unit/test_inkling2_graph_fingerprint.cpp`, see `server/test/README.md`) records the graphs the Inkling2 builders produce and compares them byte-for-byte with `server/test/fixtures/inkling2_fingerprint/`.
 
@@ -119,7 +133,7 @@ These apply to code written or restructured from now on; code only touched in pa
 
 ## Agent process
 
-- **GPU checks state the HIP graph setting.** Every GPU check says whether `GGML_HIP_GRAPHS` was on. Changes that touch graph caching, workspaces or graph capture are checked with graphs on and off.
+- **GPU checks state the HIP graph setting.** Every GPU check says whether `GGML_HIP_GRAPHS` was on. Checks of `new/` run twice, in a build with `GGML_HIP_GRAPHS=ON`: normally and with `GGML_CUDA_DISABLE_GRAPHS=1`. Changes that touch graph caching, workspaces or graph capture are checked with graphs on and off.
 - **Verify, don't infer.** Claims about runtime behaviour (which calls are reached, which path runs) need evidence from running code (gdb, logs, the test), not from grep.
 - **Local runs:** this machine has two AMD GPUs; the build has no kernels for the integrated one. Run tests with `HIP_VISIBLE_DEVICES=0`. Compare local failures against `main` with `server/test/scripts/compare_check_cpu.sh` before attributing them to a change.
 - **PR gating:** open a PR as a draft, and only after `check-cpu` is green locally. Never mark a PR ready yourself. If acceptance criteria are not met, do not open the PR: stop and report.
@@ -127,12 +141,8 @@ These apply to code written or restructured from now on; code only touched in pa
 - **Stop instead of improvising** when the task is impossible as written, a limit would have to be broken, or a result contradicts the task. Describe the problem and the options.
 - **Scope:** do what the task asks. Extra changes only when the user asks for them, in their own commit.
 
-## Shared modules (`common/graph`, `common/blocks`, `common/kv`, `server/test/support`)
+## Shared code in `server/`
 
-Code that more than one model can use lives in shared modules. They are created and first used by the Inkling2 refactor; other models move to them later, in separate tasks.
-
-- No model names and no includes of model headers (`inkling2_*`, `qwen*`, …). This applies to all of `common/`, `pflash/` and `placement/`, not only the shared modules (see Dependencies).
-- A shared module takes ggml tensors and plain parameters, never a model's own structs (`Inkling2Layer`, `Inkling2Weights`, …).
-- Each shared module has its own CPU unit test.
-- Existing shared types (`StepGraph`, `common/kv/kv_cache.h`, …) are not changed by the Inkling2 refactor. A new module lives next to them; migrating other users is a separate task.
-- Layout mirrors the planned Rust crates: `common/graph` ↔ `luce-graph`, `common/blocks` ↔ `luce-blocks`, `common/kv` ↔ `luce-kv`.
+- The Inkling2 work does not change shared types in `server/src/common/` (`StepGraph`, `common/kv/kv_cache.h`, `common/graph/`, …) and adds nothing there.
+- A shared module takes ggml tensors and plain parameters, never a model's own structs, and has its own CPU unit test.
+- `server/test/support` is shared test code.

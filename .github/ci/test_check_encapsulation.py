@@ -171,6 +171,9 @@ def test_a_header_counts_once_and_outside_files_not_at_all(tmp_path: Path) -> No
         ({"a": {"readiness": 1}}, {"a": {"cleanup": 1}}, {"a"}, None, ["a", "a"]),
         ({"a": {"cleanup": 1}}, {"a": {"cleanup": 1}}, {"a"}, {"a": {"cleanup": 2}}, []),
         ({"a": {"cleanup": 3}}, {"a": {"cleanup": 3}}, {"a"}, {"a": {"cleanup": 2}}, ["a"]),
+        ({"b": {"cleanup": 2}}, {"b": {"cleanup": 2}}, {"b"}, {"a": {"cleanup": 2}}, []),  # moved
+        # One category does not pay for another.
+        ({"b": {"cleanup": 2}}, {"b": {"cleanup": 2}}, {"b"}, {"a": {"public_data": 2}}, ["b"]),
     ],
 )
 def test_compare(counts, baseline, covered, base, fails) -> None:  # type: ignore[no-untyped-def]

@@ -11,6 +11,7 @@ on:
       - 'server/src/**'
       - 'server/CMakeLists.txt'
       - '.github/ci/check_model_isolation.py'
+      - '.github/ci/ratchet.py'
       - '.github/ci/model_isolation_baseline.json'
       - '.github/workflows/model-isolation.yml'
 

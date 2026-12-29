@@ -12,6 +12,7 @@ on:
       - 'server/src/pflash/**'
       - 'server/src/placement/**'
       - '.github/ci/check_arch_names.py'
+      - '.github/ci/ratchet.py'
       - '.github/ci/arch_names_baseline.json'
       - '.github/workflows/arch-names.yml'
 

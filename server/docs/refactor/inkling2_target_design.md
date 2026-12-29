@@ -1,5 +1,7 @@
 # Inkling2 graph builders: target decomposition
 
+> **Superseded as a plan.** Inkling2 is written new in `new/`, as [`new/docs/architecture.md`](../../../new/docs/architecture.md) describes. The steps, module placement and contracts below are not followed. The inventory of the old code (§1, §4) and the findings (§9) stay useful as facts.
+
 Design for refactor steps 6–9, at [main 332c8c2](https://github.com/dartsoer-netizen/LuciRust/tree/332c8c276aacdb88dcdda3b8224295432946318c/server/src). Paths are relative to `server/src/`, and every `file:line` link opens that commit. Nothing here is implemented yet.
 
 **Main criterion.** Generic machinery goes into `common/` only when another backend would use it. Every admitted module names that backend, the code it would replace, and a sketch of the call site (§2). Everything else stays in `inkling2/` (§3).
@@ -18,6 +20,7 @@ Design for refactor steps 6–9, at [main 332c8c2](https://github.com/dartsoer-n
 6. Adoption plan for other backends
 7. Decisions and open points
 8. Data and blocks contract
+9. Findings about the old code
 
 ## 1. Generic machinery inventory
 
@@ -1261,3 +1264,18 @@ Target: one `Inkling2TargetWavefront` object owns the ring, the three stage cach
 - Member order fixes release order: members are destroyed in reverse declaration order, so the stage caches and the store slot are declared after the ring and go first, as the comment at [inkling2/inkling2_graph.cpp:755](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_graph.cpp#L755) requires today.
 - A stage exists or it does not: `std::optional<Stage>` (or an empty cache entry), never a `built` flag next to a half-filled struct.
 - Dropping a stage is destroying it. No `free_*` lambdas.
+
+## 9. Findings about the old code
+
+What the old Inkling2 code does that `new/` has to cover. Links open main 55b3bb7.
+
+- **Schedule.** `loop.count` in the GGUF sets the number of passes ([inkling2/inkling2_loader.cpp:470](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_loader.cpp#L470)); the non-loop architecture has one visit per layer. 48 visits is the case of 24 layers and 3 passes: 6 + 3 × 12 + 6.
+- **Tree state.** The tree has 60 planes, not 48: 6 + 3 × 12 + 3 × 6, because the last 6 layers run once per readout depth ([inkling2/inkling2_cache.cpp:194](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_cache.cpp#L194)).
+- **Shared KV.** With a 2DSD drafter the linear slots are views into the tree's planes, so the linear fallback costs no extra VRAM ([inkling2/inkling2_cache.cpp:237](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_cache.cpp#L237)). The choice between the two is made per request ([inkling2/inkling2_backend.cpp:719](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_backend.cpp#L719)).
+- **Cache lifetime.** The cache is built at load and only reset between requests ([inkling2/inkling2_cache.cpp:359](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_cache.cpp#L359)). Compiled graphs hold the addresses of its tensors, so they survive from one request to the next.
+- **Several compiled graphs.** Decode, one per verify width 2–8 ([inkling2/inkling2_cache.h:242](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_cache.h#L242)), the draft graphs, and the tree phases by bucket.
+- **Wavefront prefill.** One core layer runs over up to three chunks at once ([inkling2/inkling2_graph.cpp:1037](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_graph.cpp#L1037)). Projections, output projection and experts are batched; attention and the convolutions run per chunk, each with its own state.
+- **Six copies of the layer:** [inkling2/inkling2_graph.cpp:141](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_graph.cpp#L141), [inkling2/inkling2_graph.cpp:807](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_graph.cpp#L807), [inkling2/inkling2_graph.cpp:1037](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_graph.cpp#L1037), [inkling2/inkling2_2dsd_graph.cpp:226](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_2dsd_graph.cpp#L226), [inkling2/inkling2_2dsd_graph.cpp:316](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_2dsd_graph.cpp#L316), [inkling2/inkling2_2dsd_graph.cpp:1056](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_2dsd_graph.cpp#L1056). They pick kernels at different token counts: the fused loop controller runs up to T = 16 in the target graph ([inkling2/inkling2_graph.cpp:227](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_graph.cpp#L227)) and up to T = 32 in the tree ([inkling2/inkling2_2dsd_graph.cpp:126](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_2dsd_graph.cpp#L126)). A byte-identical graph has to keep each choice.
+- **Fused experts and convolution.** One kernel at T = 1 ([inkling2/inkling2_graph.cpp:363](https://github.com/dartsoer-netizen/LuciRust/blob/55b3bb7e3c511db031eccd50cd7d6ac7b8629687/server/src/inkling2/inkling2_graph.cpp#L363)) and always in the tree.
+- **Dual GPU** is the first default profile of both Inkling2 model cards. The fingerprint test does not cover it.
+- **HIP graph capture** gives 7–8% of decode speed: 81.4 against 75.5 tok/s after a 16K prompt, 76.3 against 71.2 after 32K (Inkling 2 table in the [root README](../../../README.md)).

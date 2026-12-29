@@ -148,6 +148,13 @@ def test_main_against_a_base_commit(tmp_path: Path) -> None:
     write(tmp_path, BASELINE_PATH, json.dumps({"server/src/inkling2/a.cpp": 3}))
     assert main(root) == 1
 
+    # The file is split and both entries follow: allowed.
+    write(tmp_path, "server/src/inkling2/a.cpp", "void f() { ggml_free(c); }")
+    write(tmp_path, "server/src/inkling2/b.cpp", "void g() { ggml_free(d); }")
+    split = {"server/src/inkling2/a.cpp": 1, "server/src/inkling2/b.cpp": 1}
+    write(tmp_path, BASELINE_PATH, json.dumps(split))
+    assert main(root) == 0
+
 
 def test_write_baseline_matches_the_tree(tmp_path: Path) -> None:
     write(tmp_path, "server/src/inkling2/a.cpp", "void f() { ggml_free(c); }")

@@ -257,6 +257,7 @@ The server speaks the OpenAI (`/v1/chat/completions`, `/v1/responses`) and Anthr
 | Flags and environment | [Server parameters](server/README.md#server-parameter-reference), [environment](server/docs/ENVIRONMENT.md) |
 | CUDA, HIP and two-chip placement | [Mixed-backend guide](server/docs/MIXED_BACKEND.md) |
 | How the server is built | [Architecture](server/docs/ARCHITECTURE.md), [engine components](server/docs/ENGINE_COMPONENTS.md) |
+| New engine (`new/`, Inkling2 first) | [Architecture](new/docs/architecture.md), [rules](CLAUDE.md#new-engine-new) |
 
 [`optimizations/`](optimizations/) holds the research the engine grew out of: the [Megakernel](optimizations/megakernel/), [Spark](optimizations/spark/), and the first [PFlash](optimizations/pflash/) and [KVFlash](optimizations/kvflash/) experiments.
 
