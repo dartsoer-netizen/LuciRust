@@ -12,7 +12,6 @@
 
 #include <array>
 #include <cstdint>
-#include <cstdio>
 #include <iostream>
 #include <span>
 #include <string>
@@ -191,7 +190,7 @@ int main(int argc, char ** argv) {
         }
         auto backend = luci::Backend::cpu();
         if (!backend) {
-            std::fputs(backend.error().message().c_str(), stderr);
+            std::cerr << backend.error().message();
             return 1;
         }
         RecordedFormTest test(*backend, *fixture);

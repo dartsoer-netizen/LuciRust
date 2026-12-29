@@ -40,7 +40,7 @@ public:
                     gpu_ == GpuWord::allowed && std::string_view(rest.front()) == "gpu";
                 if (!known || rest.size() > 1) {
                     std::cerr << "unexpected argument: "
-                    << (known ? rest.subspan(1).front() : rest.front()) << '\n';
+                              << (known ? rest.subspan(1).front() : rest.front()) << '\n';
                     return 2;
                 }
             }

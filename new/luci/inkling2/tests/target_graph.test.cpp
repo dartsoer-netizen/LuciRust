@@ -70,6 +70,7 @@ public:
             return {decoded_token};
         }
         std::vector<std::int32_t> ids;
+        ids.reserve(static_cast<std::size_t>(tokens_));
         for (std::int32_t i = 0; i < tokens_; ++i) {
             ids.push_back((i * prompt_step + prompt_start) % vocabulary);
         }

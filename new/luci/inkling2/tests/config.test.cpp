@@ -5,13 +5,12 @@
 #include <luci/testing/start.h>
 #include <tests/inkling2_synthetic/model.h>
 
+#include <array>
+#include <filesystem>
 #include <iostream>
 #include <string>
-#include <array>
 #include <utility>
 #include <vector>
-#include <filesystem>
-#include <utility>
 
 namespace {
 

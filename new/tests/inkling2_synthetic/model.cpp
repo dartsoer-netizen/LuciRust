@@ -42,7 +42,6 @@ Model::Model(Variant variant, FileData data, Defect defect, Heads heads,
              std::vector<Change> changes)
     : variant_(variant),
       heads_(heads == Heads::computable ? 6 : 4),
-      kv_heads_(2),
       head_width_(heads == Heads::computable ? 128 : 32),
       defect_(defect),
       changes_(std::move(changes)),
@@ -134,6 +133,7 @@ void Model::add_changed_keys() {
 
 void Model::add_window_pattern() {
     std::vector<bool> windowed;
+    windowed.reserve(static_cast<std::size_t>(layers));
     for (int layer = 0; layer < layers; ++layer) {
         windowed.push_back(!Rules::is_global(layer));
     }
@@ -222,7 +222,8 @@ void Model::add_experts(const std::string & prefix) {
 void Model::add_loop_controllers(const std::string & prefix) {
     file_.tensor(prefix + "loop_msg_query.weight", FileType::f32, Shape(width, 4));
     for (const std::string controller : {"q", "k", "v", "ffn"}) {
-        const std::string name = prefix + "loop_" + controller + "_ctrl_";
+        const std::string name =
+            std::string(prefix).append("loop_").append(controller).append("_ctrl_");
         file_.tensor(name + "down.weight", FileType::f32, Shape(std::int64_t{2} * width, gate_rank));
         file_.tensor(name + "gain.weight", FileType::f32, Shape(gate_rank, width));
         file_.tensor(name + "forget.weight", FileType::f32, Shape(gate_rank, width));

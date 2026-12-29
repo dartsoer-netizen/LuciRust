@@ -162,7 +162,11 @@ public:
             return record.event() == MemoryEvent::buffer_freed && record.bytes() == kv;
         };
         const auto storage = std::ranges::find_if(gone, is_kv);
-        check_.that(storage != gone.end() && std::ranges::count_if(gone, is_kv) == 1);
+        check_.that(storage != gone.end());
+        if (storage == gone.end()) {
+            return;
+        }
+        check_.that(std::ranges::count_if(gone, is_kv) == 1);
         check_.that(count(gone.begin(), storage, MemoryEvent::graph_allocator_freed) == 2);
         check_.that(count(storage, gone.end(), MemoryEvent::graph_allocator_freed) == 0);
         // Embedding, head and three sets and a bank per layer come after the KV.
@@ -282,7 +286,7 @@ private:
             words >> leaf >> name >> type >> shape;
             if (leaf.starts_with('L') && name.starts_with("cache.") &&
                 !name.starts_with("cache.dspark")) {
-                leafs.emplace(name, type + " " + shape);
+                leafs.emplace(name, type.append(" ").append(shape));
             }
         }
         return leafs;

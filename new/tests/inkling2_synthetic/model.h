@@ -95,7 +95,7 @@ private:
 
     Variant variant_;
     int heads_;
-    int kv_heads_;
+    int kv_heads_ = 2;
     int head_width_;
     Defect defect_;
     std::vector<Change> changes_;
