@@ -27,7 +27,12 @@ public:
         const std::array<float, 3> bias_values{10, 20, 30};
         const std::array feeds{luci::Feed(a, a_values), luci::Feed(b, b_values),
                                luci::Feed(bias, bias_values)};
-        const auto result = backend.compute(std::move(graph), feeds, flat);
+        auto compiled = backend.compile(std::move(graph));
+        check_.that(compiled.has_value());
+        if (!compiled) {
+            return;
+        }
+        const auto result = compiled->compute(feeds, flat);
 
         check_.that(result == std::vector<float>{11, 23, 35, 13, 27, 41});
     }

@@ -1,7 +1,10 @@
 #pragma once
 
+#include <luci/graph/element_type.h>
 #include <luci/graph/shape.h>
 
+#include <cstddef>
+#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -14,7 +17,8 @@ namespace luci {
 class Graph;
 
 // A value of a graph. It is a small handle: copying it copies no data.
-// The Graph that made it owns what it points to and must outlive it.
+// It is valid as long as the Graph that made it, or the CompiledGraph made from
+// that Graph, and must not outlive it.
 // The operations only describe nodes and compute nothing. Shapes that do not
 // fit are a programming error: ggml aborts.
 class Tensor {
@@ -26,24 +30,37 @@ public:
     Tensor add(const Tensor & right) const;
     // The same elements in another shape. It shares the memory of this tensor.
     Tensor reshape(const Shape & shape) const;
+    // The rows of this [width, rows] that `indices` (i32) name.
+    Tensor rows(const Tensor & indices) const;
+    // Writes this tensor into the memory of `target`, which has as many
+    // elements. The result is `target` after the write; it must be expanded.
+    Tensor copy_to(const Tensor & target) const;
     Shape shape() const;
+    // Where the values are, 0 before the graph is compiled. Only to compare.
+    std::uintptr_t address() const;
 
 private:
     Tensor(ggml_context * context, ggml_tensor * tensor) : context_(context), tensor_(tensor) {}
 
-    bool made_in(const ggml_context * context) const { return context_ == context; }
+    // A new tensor of `context` without memory.
+    static ggml_tensor * create(ggml_context * context, const Shape & shape, ElementType type);
+
+    bool same(const Tensor & other) const { return tensor_ == other.tensor_; }
+    bool holds(ElementType type) const;
     bool is_node_of(ggml_cgraph * graph) const;
     void expand_into(ggml_cgraph * graph) const;
-    // Both need memory that Backend has allocated for the whole graph.
-    void upload(std::span<const float> values) const;
+    // Both need the memory of a compiled graph.
+    void upload(std::span<const std::byte> bytes) const;
     std::vector<float> download() const;
 
-    ggml_context * context_;  // borrowed from the Graph
-    ggml_tensor * tensor_;    // borrowed from the Graph's context
+    ggml_context * context_;  // borrowed from the Graph; new nodes are made in it
+    ggml_tensor * tensor_;    // borrowed from the Graph or a PersistentTensor
 
     friend class Backend;
+    friend class CompiledGraph;
     friend class Feed;
     friend class Graph;
+    friend class PersistentTensor;
 };
 
 }  // namespace luci

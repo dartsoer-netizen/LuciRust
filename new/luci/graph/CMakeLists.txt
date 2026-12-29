@@ -1,5 +1,6 @@
 add_library(luci_graph STATIC
     backend.cpp
+    compiled_graph.cpp
     graph.cpp
     handles.cpp
     tensor.cpp)
@@ -9,12 +10,22 @@ target_include_directories(luci_graph PUBLIC "${PROJECT_SOURCE_DIR}")
 target_link_libraries(luci_graph PRIVATE ggml)
 target_compile_options(luci_graph PRIVATE -Wall -Wextra -Wpedantic)
 
-foreach(name IN ITEMS backend graph)
+foreach(name IN ITEMS backend compiled_graph graph)
     add_executable(luci_${name}_test ${name}.test.cpp)
     target_link_libraries(luci_${name}_test PRIVATE luci_graph)
     target_compile_options(luci_${name}_test PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME ${name} COMMAND luci_${name}_test)
 endforeach()
+
+# The same test on the GPU, with HIP graph capture as built and with it off.
+if(LUCI_BACKEND STREQUAL "hip")
+    foreach(name IN ITEMS compiled_graph_gpu compiled_graph_gpu_no_graphs)
+        add_test(NAME ${name} COMMAND luci_compiled_graph_test gpu)
+        set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 RESOURCE_LOCK gpu)
+    endforeach()
+    set_tests_properties(compiled_graph_gpu_no_graphs PROPERTIES
+        ENVIRONMENT "GGML_CUDA_DISABLE_GRAPHS=1")
+endif()
 
 # Two sources that link only luci_graph. The first must compile, so that the
 # failure of the second is caused by the missing ggml include path alone.

@@ -12,4 +12,8 @@ void BackendDeleter::operator()(ggml_backend * backend) const {
     ggml_backend_deleter{}(backend);
 }
 
+void BufferDeleter::operator()(ggml_backend_buffer * buffer) const {
+    ggml_backend_buffer_deleter{}(buffer);
+}
+
 }  // namespace luci

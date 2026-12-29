@@ -10,9 +10,26 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# CPU only: no GPU code yet. ggml is linked statically.
+# ggml is linked statically. The CPU backend is always built; hip adds the GPU
+# one. HIP graph capture is ggml's own switch, -DGGML_HIP_GRAPHS=ON.
+set(LUCI_BACKEND "cpu" CACHE STRING "Backend to build: cpu or hip")
+set_property(CACHE LUCI_BACKEND PROPERTY STRINGS cpu hip)
+set(LUCI_HIP_ARCHITECTURES "gfx1201" CACHE STRING "GPU targets of the hip backend")
+if(LUCI_BACKEND STREQUAL "hip")
+    set(GGML_HIP ON CACHE BOOL "" FORCE)
+    set(CMAKE_HIP_ARCHITECTURES "${LUCI_HIP_ARCHITECTURES}" CACHE STRING "" FORCE)
+    set(CMAKE_HIP_STANDARD 17)  # vendored ggml is C++17
+elseif(LUCI_BACKEND STREQUAL "cpu")
+    set(GGML_HIP OFF CACHE BOOL "" FORCE)
+else()
+    message(FATAL_ERROR "LUCI_BACKEND must be cpu or hip, not ${LUCI_BACKEND}")
+endif()
 set(BUILD_SHARED_LIBS OFF)
 add_subdirectory(deps/llama.cpp/ggml EXCLUDE_FROM_ALL)
+if(LUCI_BACKEND STREQUAL "hip")
+    # Some ggml kernels include CUDA headers by name.
+    target_include_directories(ggml-hip BEFORE PRIVATE hip_compat)
+endif()
 
 enable_testing()
 add_subdirectory(luci/graph)

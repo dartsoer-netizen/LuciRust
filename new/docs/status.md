@@ -2,7 +2,7 @@
 
 What exists in `new/` today. [`architecture.md`](architecture.md) shows the target shape. Update this page in the commit that changes a row.
 
-State on 2026-12-29: documentation, the vendored ggml and the first code of `graph/`, on the CPU only.
+State on 2026-12-29: documentation, the vendored ggml and `graph/`, on the CPU and on the GPU.
 
 `old` in the architecture means today's `server/`. There is no `old/` folder.
 
@@ -12,8 +12,8 @@ Everything in `new/` is written from scratch. No code is moved or copied from `s
 
 | Part | Contents | State |
 |---|---|---|
-| `new/deps/llama.cpp/` | vendored ggml, copied as is | built for the CPU by `new/CMakeLists.txt` |
-| `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error` | all but `CompiledGraph`, CPU only |
+| `new/deps/llama.cpp/` | vendored ggml, copied as is | built by `new/CMakeLists.txt` for the CPU, or with `-DLUCI_BACKEND=hip` for HIP (with headers in `new/hip_compat/`) |
+| `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error` | all of them, on the CPU and the GPU |
 | `new/luci/inkling2/ops/` | fused GPU operations | not started |
 | `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | not started |
 | `new/luci/inkling2/`, state | `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | not started |
@@ -21,7 +21,7 @@ Everything in `new/` is written from scratch. No code is moved or copied from `s
 | `new/tests/` | fixture copies, `inkling2_graphs/` | not started |
 | `new/docs/spec/inkling2.md` | what the model must compute, deliberate graph differences | written (with `inkling2-2dsd.md`); open: its "Not verified" list, mainly no GPU check of kernel formulas or fused rounding |
 | `.github/ci/test_new_boundary.py` | include rules between `new/` and `server/` | written; the rules are in `check_new_boundary.py` |
-| Build | CMake files for `new/` | CPU build and tests; CI job `build-new` |
+| Build | CMake files for `new/` | CPU build and tests; CI job `build-new`. HIP build and GPU tests by hand only |
 
 The checks in `.github/ci/` for encapsulation, manual frees, model isolation and architecture names scan `server/src/` only. Nothing checks these rules in `new/` yet.
 

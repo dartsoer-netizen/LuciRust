@@ -1,56 +1,56 @@
 #include <luci/graph/backend.h>
 
-#include <ggml-cpp.h>
+#include <ggml-backend.h>
 #include <ggml-cpu.h>
-
-#include <string>
+#include <ggml.h>
 
 namespace luci {
 
-bool Feed::fits(const Graph & graph) const {
-    return graph.made(input_) &&
-           static_cast<std::size_t>(input_.shape().elements()) == values_.size();
-}
-
-bool Backend::accepts(const Graph & graph, std::span<const Feed> feeds, const Tensor & result) {
-    if (!graph.computes(result)) {
-        error_ = Error("the result is not a node of the graph");
-        return false;
-    }
-    for (const Feed & feed : feeds) {
-        if (!feed.fits(graph)) {
-            error_ = Error("a feed is for another graph or has the wrong number of values");
-            return false;
-        }
-    }
-    return true;
-}
-
-std::optional<std::vector<float>> Backend::compute(Graph graph, std::span<const Feed> feeds,
-                                                   const Tensor & result) {
-    if (!accepts(graph, feeds, result)) {
+std::optional<CompiledGraph> Backend::compile(Graph graph) {
+    if (graph.empty()) {
+        error_ = Error("the graph has no nodes: nothing was expanded");
         return std::nullopt;
     }
-    const ggml_backend_buffer_ptr memory(graph.allocate(handle_.get()));
+    BufferHandle memory = graph.allocate(handle_.get());
     if (!memory) {
         error_ = Error("cannot allocate the memory of the graph");
         return std::nullopt;
     }
-    for (const Feed & feed : feeds) {
-        feed.upload();
-    }
-    const auto status = static_cast<ggml_status>(graph.run(handle_.get()));
-    if (status != GGML_STATUS_SUCCESS) {
-        error_ = Error(std::string("compute failed: ") + ggml_status_to_string(status));
+    return CompiledGraph(std::move(graph), std::move(memory), handle_.get());
+}
+
+std::optional<PersistentTensor> Backend::persistent(const Shape & shape, ElementType type) {
+    ContextHandle context(ggml_init({
+        .mem_size = ggml_tensor_overhead(),
+        .mem_buffer = nullptr,
+        .no_alloc = true,
+    }));
+    ggml_tensor * tensor = Tensor::create(context.get(), shape, type);
+    BufferHandle memory(ggml_backend_alloc_ctx_tensors(context.get(), handle_.get()));
+    if (!memory) {
+        error_ = Error("cannot allocate the memory of a persistent tensor");
         return std::nullopt;
     }
-    return result.download();
+    ggml_backend_buffer_clear(memory.get(), 0);
+    return PersistentTensor(std::move(context), std::move(memory), tensor);
 }
 
 std::optional<Backend> Devices::cpu() {
-    BackendHandle handle(ggml_backend_cpu_init());
+    return opened(BackendHandle(ggml_backend_cpu_init()));
+}
+
+std::optional<Backend> Devices::gpu() {
+    ggml_backend_dev_t device = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU);
+    if (device == nullptr) {
+        error_ = Error("there is no GPU, or this build has no GPU backend");
+        return std::nullopt;
+    }
+    return opened(BackendHandle(ggml_backend_dev_init(device, nullptr)));
+}
+
+std::optional<Backend> Devices::opened(BackendHandle handle) {
     if (!handle) {
-        error_ = Error("cannot open the CPU backend");
+        error_ = Error("cannot open the backend");
         return std::nullopt;
     }
     return Backend(std::move(handle));
