@@ -210,3 +210,21 @@ def test_main_against_a_base_commit(tmp_path: Path) -> None:
     make_tree(tmp_path, {"a.cpp": "struct A { int x; int y; };\n"})
     (tmp_path / BASELINE_PATH).write_text(json.dumps({"server/src/a.cpp": {"public_data": 2}}))
     assert main(args) == 1
+
+
+def test_report_dir_writes_findings_and_baseline(tmp_path: Path) -> None:
+    build = make_tree(tmp_path, {"a.cpp": "struct A { int x; bool built; };\n"})
+    (tmp_path / ".github/ci").mkdir(parents=True)
+    (tmp_path / BASELINE_PATH).write_text("{}")
+    report = tmp_path / "report"
+    args = ["-p", str(build), "--root", str(tmp_path), "-j", "1", "--report-dir", str(report)]
+    assert main(args) == 1  # the findings are not in the empty baseline
+    assert json.loads((report / "baseline.json").read_text()) == {
+        "server/src/a.cpp": {"public_data": 2, "readiness": 1}
+    }
+    lines = (report / "findings.txt").read_text().splitlines()
+    assert lines[:3] == [
+        "server/src/a.cpp:1:16: public_data: x",
+        "server/src/a.cpp:1:24: public_data: built",
+        "server/src/a.cpp:1:24: readiness: built",
+    ]

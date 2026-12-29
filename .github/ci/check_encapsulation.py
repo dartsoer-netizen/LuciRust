@@ -34,8 +34,10 @@ with BASELINE_PATH, {file: {category: count}}:
 
 A file no parsed unit reaches is not compared: the build configuration decides
 which files are compiled (CUDA and HIP builds differ), and this check sees only
-those. The baseline is written from the CI build (CUDA, ubuntu-24.04); see
-.github/workflows/ci.yml.
+those. CI compares against the CUDA build of the CI build job (ubuntu-24.04,
+libclang 18; see .github/workflows/ci.yml), so the baseline must be that
+build's: take baseline.json from the job's `encapsulation-report` artifact
+(--report-dir), not a local build.
 
 Limits:
 - Code in inactive `#if` branches and in CUDA/HIP units (.cu) is not seen.
@@ -46,6 +48,9 @@ Limits:
 Usage: check_encapsulation.py -p BUILD_DIR [--base REF]       (check)
        check_encapsulation.py -p BUILD_DIR --write-baseline   (rewrite the baseline)
        check_encapsulation.py -p BUILD_DIR --list             (every finding)
+       check_encapsulation.py -p BUILD_DIR --report-dir DIR   (check, and also write
+           DIR/findings.txt, as --list prints it, and DIR/baseline.json, as
+           --write-baseline would write it)
 Options: --libclang PATH (default: the clang Python package's own library),
          --resource-dir DIR (default: `clang -print-resource-dir` if clang is on PATH).
 """
@@ -389,6 +394,28 @@ def read_baseline_at(ref: str, root: Path) -> dict[str, dict[str, int]] | None:
     return json.loads(proc.stdout) if proc.returncode == 0 else None
 
 
+def listing(findings: list[Finding], covered: set[str]) -> str:
+    """Every finding, one per line, and a summary line."""
+    counts = count(findings)
+    total = sum(sum(c.values()) for c in counts.values())
+    lines = [f"{f.path}:{f.line}:{f.column}: {f.category}: {f.what}" for f in findings]
+    lines.append(f"{total} finding(s) in {len(counts)} file(s); {len(covered)} file(s) parsed")
+    return "\n".join(lines) + "\n"
+
+
+def write_report(
+    out: Path, findings: list[Finding], covered: set[str], parse_errors: list[str]
+) -> None:
+    """findings.txt, baseline.json and, if any, parse_errors.txt in `out`."""
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "findings.txt").write_text(listing(findings, covered), encoding="utf-8")
+    (out / "baseline.json").write_text(
+        json.dumps(count(findings), indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    if parse_errors:
+        (out / "parse_errors.txt").write_text("\n".join(parse_errors) + "\n", encoding="utf-8")
+
+
 def default_resource_dir() -> str | None:
     clang = shutil.which("clang")
     if not clang:
@@ -413,6 +440,9 @@ def main(argv: list[str] | None = None) -> int:
         "--write-baseline", action="store_true", help="rewrite the baseline from the tree"
     )
     parser.add_argument("--list", action="store_true", help="print every finding")
+    parser.add_argument(
+        "--report-dir", help="also write findings.txt and baseline.json for this tree here"
+    )
     args = parser.parse_args(argv)
 
     root = Path(args.root)
@@ -420,6 +450,8 @@ def main(argv: list[str] | None = None) -> int:
     findings, covered, parse_errors = scan(
         Path(args.build_dir), root, args.libclang, resource_dir, args.jobs
     )
+    if args.report_dir:
+        write_report(Path(args.report_dir), findings, covered, parse_errors)
     if parse_errors:
         for e in parse_errors:
             print(f"::error::{e}" if "GITHUB_ACTIONS" in os.environ else e)
@@ -428,9 +460,7 @@ def main(argv: list[str] | None = None) -> int:
     counts = count(findings)
     total = sum(sum(c.values()) for c in counts.values())
     if args.list:
-        for f in findings:
-            print(f"{f.path}:{f.line}:{f.column}: {f.category}: {f.what}")
-        print(f"{total} finding(s) in {len(counts)} file(s); {len(covered)} file(s) parsed")
+        print(listing(findings, covered), end="")
         return 0
     baseline_file = root / BASELINE_PATH
     if args.write_baseline:
