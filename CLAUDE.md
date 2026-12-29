@@ -14,6 +14,7 @@ Read [README.md](README.md) for supported models and hardware, launch commands, 
 
 - The main session orchestrates. It assigns tasks from new/docs/status.md, reviews and verifies every result, and is the only one that commits and pushes.
 - Coding sessions run on Sonnet. All other agents, such as reading, documentation, checks and measurement runs, run on Haiku.
+- Every coding session is followed by a tester agent on Haiku. It runs the full tests on CPU and GPU, clang-tidy against the base commit and the CI checks, and changes nothing. The coding agent fixes what it finds, then the tester runs again. The main session reviews the diff and the tester's logs before it commits.
 - Save tokens. Run few agents at a time, keep their prompts short and start none that the current step does not need. When told to wait, stop running agents and start no new ones.
 - Agents do not commit, push, call gh or start other agents.
 
