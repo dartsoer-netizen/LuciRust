@@ -1,8 +1,9 @@
 #include <luci/inkling2/ops/experts.h>
 
-#include <luci/inkling2/ops/hand_made_node.h>
+#include <luci/inkling2/ops/kernel.h>
 
 #include <array>
+#include <cstdlib>
 
 namespace luci::inkling2::ops {
 namespace {
@@ -10,42 +11,50 @@ namespace {
 constexpr float least_weight_sum = 1e-20f;
 }  // namespace
 
-ggml_tensor * Router::node(ggml_context * context,
-                           std::span<ggml_tensor * const> sources) const {
-    ggml_tensor * logits = sources[0];
-    ggml_tensor * bias = bias_ == RouterBias::given ? sources[1] : nullptr;
-    // The third source is the flags of a split between devices.
-    const std::array<ggml_tensor *, 4> placed{logits, nullptr, bias, nullptr};
-    return HandMadeNode::make(context, GGML_INKLING2_FUSED_ROUTER_Q8_TOPK, GGML_TYPE_I32,
-                              Shape(used_, logits->ne[1], 2), placed)
-        .integer(1, used_)
-        .real(2, scale_)
-        .real(3, least_weight_sum)
-        .tensor();
+Tensor Router::over(const Tensor & first, std::span<const Tensor> others) const {
+    // The sources after the logits: the flags of a split between devices (none
+    // here), the bias, and more flags.
+    const std::array<NodeSource, 3> sources{
+        NoSource(),
+        bias_ == RouterBias::given ? NodeSource(others[0]) : NodeSource(NoSource()),
+        NoSource()};
+    CustomNode node = Kernels::node(Kernel::router_q8_topk, ElementType::i32,
+                                    Shape(used_, first.shape().sizes()[1], 2));
+    node.integer(1, used_).real(2, scale_).real(3, least_weight_sum);
+    return first.custom(node, sources);
 }
 
-ggml_tensor * Situ::node(ggml_context * context,
-                         std::span<ggml_tensor * const> sources) const {
-    return ggml_inkling2_situ(context, sources[0], beta_, linear_beta_);
+Tensor Situ::over(const Tensor & first, std::span<const Tensor>) const {
+    const auto sizes = first.shape().sizes();
+    if (sizes[0] % 2 != 0) {
+        std::abort();  // the rows are a gate and a value of the same size
+    }
+    CustomNode node = Kernels::node(Kernel::situ, ElementType::f32,
+                                    Shape(sizes[0] / 2, sizes[1], sizes[2]));
+    node.real(1, beta_).real(2, linear_beta_);
+    return first.custom(node, {});
 }
 
-ggml_tensor * ExpertSum::node(ggml_context * context,
-                              std::span<ggml_tensor * const> sources) const {
-    ggml_tensor * down = sources[0];
-    ggml_tensor * state = sources[4];
-    // The fourth source is the sum of the experts of a second device.
-    const std::array<ggml_tensor *, 8> placed{down,  sources[1], sources[2], nullptr,
-                                              sources[3], state, state,      sources[5]};
-    return HandMadeNode::make(context, GGML_INKLING2_FUSED_MOE_MASKED_SUM_SCONV_ADD,
-                              GGML_TYPE_F32, Shape(down->ne[0], down->ne[2]), placed)
-        .integer(1, channels_.offset())
-        .integer(2, channels_.write_mode())
-        .tensor();
+Tensor ExpertSum::over(const Tensor & first, std::span<const Tensor> others) const {
+    const auto down = first.shape().sizes();
+    CustomNode node =
+        Kernels::node(Kernel::expert_sum, ElementType::f32, Shape(down[0], down[2]));
+    node.integer(1, channels_.offset()).integer(2, channels_.write_mode());
+    // The third one is the sum of the experts of a second device.
+    const std::array<NodeSource, 7> sources{others[0], others[1], NoSource(), others[2],
+                                            others[3], others[3], others[4]};
+    return first.custom(node, sources);
 }
 
-ggml_tensor * SoftCap::node(ggml_context * context,
-                            std::span<ggml_tensor * const> sources) const {
-    return ggml_inkling2_softcap_slice(context, sources[0], static_cast<int>(rows_), cap_);
+Tensor SoftCap::over(const Tensor & first, std::span<const Tensor>) const {
+    const auto sizes = first.shape().sizes();
+    if (rows_ <= 0 || rows_ > sizes[0]) {
+        std::abort();  // the kernel would read past the logits
+    }
+    CustomNode node =
+        Kernels::node(Kernel::softcap_slice, ElementType::f32, Shape(rows_, sizes[1]));
+    node.real(1, cap_);
+    return first.custom(node, {});
 }
 
 }  // namespace luci::inkling2::ops

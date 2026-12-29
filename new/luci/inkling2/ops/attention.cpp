@@ -1,40 +1,46 @@
 #include <luci/inkling2/ops/attention.h>
 
-#include <luci/inkling2/ops/hand_made_node.h>
+#include <luci/inkling2/ops/kernel.h>
 
 #include <array>
 
 namespace luci::inkling2::ops {
 
-ggml_tensor * ClipAndRelativeTable::node(ggml_context * context,
-                                         std::span<ggml_tensor * const> sources) const {
+// The sources of the kernel: Q, its clip weight, R, its clip weight, the
+// positions, the relative bias, the sink.
+Tensor ClipAndRelativeTable::over(const Tensor & first, std::span<const Tensor> others) const {
     const bool positions = scaling_.reads_positions();
-    const std::array<ggml_tensor *, 7> placed{
-        sources[0], sources[1], sources[2], sources[3], positions ? sources[4] : nullptr,
-        sources[positions ? 5 : 4], sources[positions ? 6 : 5]};
-    const std::int64_t tokens = sources[0]->ne[1];
-    const std::int64_t extent = placed[5]->ne[1];
+    const Tensor & bias = others[positions ? 4 : 3];
+    const std::array<NodeSource, 6> sources{
+        others[0], others[1], others[2],
+        positions ? NodeSource(others[3]) : NodeSource(NoSource()), bias,
+        others[positions ? 5 : 4]};
+    const std::int64_t tokens = first.shape().sizes()[1];
+    const std::int64_t extent = bias.shape().sizes()[1];
     const std::int64_t elements =
         (sizes_.head_width() + extent + 1) * sizes_.heads() * tokens;
-    return HandMadeNode::make(context, GGML_INKLING2_FUSED_CLIP_QR_REL_TABLE, GGML_TYPE_F32,
-                              Shape(elements), placed)
-        .integer(1, static_cast<int>(sizes_.head_width()))
-        .integer(2, static_cast<int>(sizes_.relative_width()))
-        .integer(3, static_cast<int>(sizes_.heads()))
+    CustomNode node = Kernels::node(Kernel::clip_rel_table, ElementType::f32, Shape(elements));
+    node.integer(1, static_cast<std::int32_t>(sizes_.head_width()))
+        .integer(2, static_cast<std::int32_t>(sizes_.relative_width()))
+        .integer(3, static_cast<std::int32_t>(sizes_.heads()))
         .real(4, clips_.q())
         .real(5, clips_.relative())
         .real(6, clips_.epsilon())
-        .integer(7, static_cast<int>(scaling_.floor()))
-        .real(8, scaling_.alpha())
-        .tensor();
+        .integer(7, static_cast<std::int32_t>(scaling_.floor()))
+        .real(8, scaling_.alpha());
+    return first.custom(node, sources);
 }
 
-ggml_tensor * Attend::node(ggml_context * context,
-                           std::span<ggml_tensor * const> sources) const {
-    // The whole cache of one device, with the sink entry.
-    return ggml_inkling2_attn_rel(context, sources[0], sources[1], sources[2], sources[3],
-                                  sources[4], sources[5], sources[6], sources[7], window_,
-                                  relative_extent_, /*partial=*/0, /*include_sink=*/1);
+Tensor Attend::over(const Tensor & first, std::span<const Tensor> others) const {
+    const auto q = first.shape().sizes();  // [head width, heads, tokens]
+    const std::array<NodeSource, 7> sources{others[0], others[1], others[2], others[3],
+                                            others[4], others[5], others[6]};
+    CustomNode node =
+        Kernels::node(Kernel::attn_rel, ElementType::f32, Shape(q[0] * q[1], q[2]));
+    // The whole cache of one device, with the sink entry: not partial (3 is 0),
+    // sink included (4 is 1).
+    node.integer(1, window_).integer(2, relative_extent_).integer(3, 0).integer(4, 1);
+    return first.custom(node, sources);
 }
 
 }  // namespace luci::inkling2::ops

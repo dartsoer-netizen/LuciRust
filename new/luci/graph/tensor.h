@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 // ggml types are only declared in public headers, which include no ggml.
@@ -22,7 +23,12 @@ namespace ggml {
 class Allocator;
 class Buffer;
 }  // namespace ggml
-class Operation;
+class CustomNode;
+class Tensor;
+// A source that a kernel goes without.
+class NoSource {};
+// A source of a custom node.
+using NodeSource = std::variant<Tensor, NoSource>;
 
 // Wraps a ggml_tensor: a value of a graph. It is a small handle: copying it
 // copies no data. It is valid as long as the Graph or PersistentTensor that made
@@ -81,8 +87,8 @@ public:
     Tensor concat(const Tensor & right, Axis axis) const;
     // The index of the largest element of each row, as i32.
     Tensor argmax() const;
-    // The node of `operation` over this tensor and `others`, in this order.
-    Tensor apply(const Operation & operation, std::span<const Tensor> others) const;
+    // The custom `node` over this tensor and `others`, in this order.
+    Tensor custom(const CustomNode & node, std::span<const NodeSource> others) const;
     // Names the tensor itself, not a copy of it, and returns it. ggml keeps 63
     // bytes. An unnamed tensor gets a name from its position in Graph::expand.
     Tensor named(std::string_view name) const;

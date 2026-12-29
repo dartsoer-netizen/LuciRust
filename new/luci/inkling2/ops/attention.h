@@ -1,15 +1,16 @@
 #pragma once
 
-#include <luci/graph/operation.h>
+#include <luci/graph/tensor.h>
 
 #include <cstdint>
+#include <span>
 
 namespace luci::inkling2::ops {
 
 // Clips Q and the relative features and makes the relative table. Sources: Q,
 // its clip weight, R, its clip weight, the positions (only with tau), the
 // relative bias, the sink. The result is one vector: Q, then the table.
-class ClipAndRelativeTable : public Operation {
+class ClipAndRelativeTable {
 public:
     // The sizes of one head, and the clip norms.
     class Sizes {
@@ -57,8 +58,7 @@ public:
 
     ClipAndRelativeTable(const Sizes & sizes, const Clips & clips, const Scaling & scaling)
         : sizes_(sizes), clips_(clips), scaling_(scaling) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     Sizes sizes_;
@@ -68,13 +68,12 @@ private:
 
 // Attention over a KV cache with the relative table and the gate. Sources: Q,
 // K cache, V cache, the table, the KV meta, the writes of K and of V, the gate.
-class Attend : public Operation {
+class Attend {
 public:
     // `window` is 0 for global attention.
     Attend(int window, int relative_extent)
         : window_(window), relative_extent_(relative_extent) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     int window_;

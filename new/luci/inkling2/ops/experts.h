@@ -1,9 +1,10 @@
 #pragma once
 
-#include <luci/graph/operation.h>
+#include <luci/graph/tensor.h>
 #include <luci/inkling2/ops/convolution.h>
 
 #include <cstdint>
+#include <span>
 
 namespace luci::inkling2::ops {
 
@@ -13,11 +14,10 @@ enum class RouterBias { given, none };
 // The experts of each token and their weights. Sources: the logits [E, T] of
 // the q8_0 router matrix, with a bias that one. The result is i32 [used, T, 2]:
 // the ids, then the f32 weights.
-class Router : public Operation {
+class Router {
 public:
     Router(RouterBias bias, int used, float scale) : bias_(bias), used_(used), scale_(scale) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     RouterBias bias_;
@@ -26,11 +26,10 @@ private:
 };
 
 // The SITU gate of the experts. Source: the product with gate_up.
-class Situ : public Operation {
+class Situ {
 public:
     Situ(float beta, float linear_beta) : beta_(beta), linear_beta_(linear_beta) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     float beta_;
@@ -40,22 +39,20 @@ private:
 // The weighted sum of the experts, its convolution and the residual, for one
 // token on one device. Sources: the expert outputs, their weights, their ids,
 // the static taps, the conv state, the residual.
-class ExpertSum : public Operation {
+class ExpertSum {
 public:
     explicit ExpertSum(const Channels & channels) : channels_(channels) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     Channels channels_;
 };
 
 // The soft cap of the logits, for the first `rows` of the vocabulary.
-class SoftCap : public Operation {
+class SoftCap {
 public:
     SoftCap(std::int64_t rows, float cap) : rows_(rows), cap_(cap) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     std::int64_t rows_;

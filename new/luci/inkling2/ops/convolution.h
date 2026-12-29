@@ -1,6 +1,8 @@
 #pragma once
 
-#include <luci/graph/operation.h>
+#include <luci/graph/tensor.h>
+
+#include <span>
 
 namespace luci::inkling2::ops {
 
@@ -21,22 +23,20 @@ private:
 };
 
 // The short convolution. Sources: the input, the static taps, the conv state.
-class Convolution : public Operation {
+class Convolution {
 public:
     explicit Convolution(const Channels & channels) : channels_(channels) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     Channels channels_;
 };
 
 // The same and adds a residual. The residual is the fourth source.
-class ConvolutionAdd : public Operation {
+class ConvolutionAdd {
 public:
     explicit ConvolutionAdd(const Channels & channels) : channels_(channels) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     Channels channels_;
@@ -67,12 +67,11 @@ enum class CacheSide : int { k = 0, v = 1 };
 // The convolution of K or V with dynamic taps and the write into its cache.
 // Sources: the input, the static taps, the conv state, the cache, the
 // positions, the dynamic taps.
-class ConvolutionKvWrite : public Operation {
+class ConvolutionKvWrite {
 public:
     ConvolutionKvWrite(const Channels & channels, const KvWrite & write, CacheSide side)
         : channels_(channels), write_(write), side_(side) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     Channels channels_;
@@ -82,12 +81,11 @@ private:
 
 // K and V without dynamic taps in one. Sources: K, V, their static taps, the
 // conv state, the K cache, the V cache, the positions.
-class ConvolutionKvWriteBoth : public Operation {
+class ConvolutionKvWriteBoth {
 public:
     ConvolutionKvWriteBoth(const KvWrite & write, StateWrite state)
         : write_(write), state_(state) {}
-    ggml_tensor * node(ggml_context * context,
-                       std::span<ggml_tensor * const> sources) const override;
+    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
 
 private:
     KvWrite write_;

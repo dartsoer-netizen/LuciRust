@@ -11,6 +11,11 @@ add_executable(luci_config_test config.test.cpp)
 target_link_libraries(luci_config_test PRIVATE luci_inkling2 luci_synthetic)
 add_test(NAME inkling2_config COMMAND luci_config_test "${CMAKE_CURRENT_BINARY_DIR}")
 
+add_executable(luci_kernel_numbers_test kernel_numbers.test.cpp)
+# The one test of a model that sees ggml.
+target_link_libraries(luci_kernel_numbers_test PRIVATE luci_inkling2_ops ggml)
+add_test(NAME inkling2_kernel_numbers COMMAND luci_kernel_numbers_test)
+
 add_executable(luci_cache_size_test cache_size.test.cpp)
 target_link_libraries(luci_cache_size_test PRIVATE luci_inkling2)
 add_test(NAME cache_size COMMAND luci_cache_size_test)
@@ -49,6 +54,6 @@ endif()
 add_executable(luci_load_check load_check.cpp)
 target_link_libraries(luci_load_check PRIVATE luci_inkling2)
 
-foreach(name IN ITEMS loop_schedule_test model_test config_test cache_size_test engine_test load_check target_graph_test)
+foreach(name IN ITEMS loop_schedule_test model_test config_test kernel_numbers_test cache_size_test engine_test load_check target_graph_test)
     target_compile_options(luci_${name} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()

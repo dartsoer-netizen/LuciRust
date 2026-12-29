@@ -29,7 +29,7 @@ def tree(tmp_path: Path) -> Path:
         ("new/luci/graph/tensor.cpp", '#include "tensor.h"'),
         ("new/luci/graph/tensor.cpp", "#include <ggml.h>"),
         ("new/luci/graph/ggml/context.cpp", "#include <ggml.h>"),
-        ("new/luci/inkling2/ops/attention.cu", "#include <ggml-impl.h>"),
+        ("new/luci/inkling2/tests/kernel_numbers.test.cpp", "#include <ggml.h>"),
         ("new/luci/graph/tensor.cpp", "#include <vector>"),
         ("new/luci/graph/tensor.cpp", '// #include "../server/src/common/sampler.h"'),
         ("server/src/common/sampler.cpp", '#include "../../include/luce/engine.h"'),
@@ -63,6 +63,9 @@ def test_allowed(tree: Path, source: str, line: str) -> None:
         ("server/src/common/a.cpp", '#include "new/luci/graph/tensor.h"'),
         ("server/src/common/a.cu", '#include "../../../new/luci/graph/tensor.h"'),
         ("server/src/builder/a.h", '#include "luci/graph/tensor.h"'),
+        ("new/luci/inkling2/ops/attention.cpp", "#include <ggml.h>"),
+        ("new/luci/inkling2/ops/attention.cu", "#include <ggml-impl.h>"),
+        ("new/luci/inkling2/tests/engine.test.cpp", "#include <ggml.h>"),
     ],
 )
 def test_rejected(tree: Path, source: str, line: str) -> None:

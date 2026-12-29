@@ -1,26 +1,26 @@
 #include <luci/inkling2/ops/loop_control.h>
 
-#include <luci/inkling2/ops/hand_made_node.h>
+#include <luci/inkling2/ops/kernel.h>
+
+#include <array>
 
 namespace luci::inkling2::ops {
 
-ggml_tensor * ControllerDown::node(ggml_context * context,
-                                   std::span<ggml_tensor * const> sources) const {
-    const ggml_tensor * message = sources[1];
-    const Shape shape(sources[2]->ne[1], message->ne[1], message->ne[2]);
-    return HandMadeNode::make(context, GGML_INKLING2_FUSED_LOOP_CTRL_PRE_DOWN, GGML_TYPE_F32,
-                              shape, sources.first(3))
-        .real(1, epsilon_)
-        .tensor();
+Tensor ControllerDown::over(const Tensor & first, std::span<const Tensor> others) const {
+    const auto message = others[0].shape().sizes();
+    const Shape shape(others[1].shape().sizes()[1], message[1], message[2]);
+    CustomNode node = Kernels::node(Kernel::controller_down, ElementType::f32, shape);
+    node.real(1, epsilon_);
+    const std::array<NodeSource, 2> sources{others[0], others[1]};
+    return first.custom(node, sources);
 }
 
-ggml_tensor * ControllerBlend::node(ggml_context * context,
-                                    std::span<ggml_tensor * const> sources) const {
-    const ggml_tensor * message = sources[1];
-    const Shape shape(sources[0]->ne[0], message->ne[1], message->ne[2]);
-    return HandMadeNode::make(context, GGML_INKLING2_FUSED_LOOP_CTRL_GF_BLEND, GGML_TYPE_F32,
-                              shape, sources)
-        .tensor();
+Tensor ControllerBlend::over(const Tensor & first, std::span<const Tensor> others) const {
+    const auto message = others[0].shape().sizes();
+    const Shape shape(first.shape().sizes()[0], message[1], message[2]);
+    const std::array<NodeSource, 3> sources{others[0], others[1], others[2]};
+    return first.custom(Kernels::node(Kernel::controller_blend, ElementType::f32, shape),
+                        sources);
 }
 
 }  // namespace luci::inkling2::ops

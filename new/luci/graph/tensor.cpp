@@ -1,7 +1,7 @@
 #include <luci/graph/tensor.h>
 
+#include <luci/graph/custom_node.h>
 #include <luci/graph/ggml/buffer.h>
-#include <luci/graph/operation.h>
 
 #include <luci/graph/ggml/type_map.h>
 
@@ -97,12 +97,21 @@ Tensor Tensor::argmax() const {
     return wrap(ggml_argmax(context_, tensor_));
 }
 
-Tensor Tensor::apply(const Operation & operation, std::span<const Tensor> others) const {
-    std::vector<ggml_tensor *> sources{tensor_};
-    for (const Tensor & other : others) {
-        sources.push_back(other.tensor_);
+Tensor Tensor::custom(const CustomNode & node, std::span<const NodeSource> others) const {
+    static_assert(CustomNode::words * sizeof(std::int32_t) == GGML_MAX_OP_PARAMS);
+    GGML_ASSERT(others.size() < GGML_MAX_SRC);
+    GGML_ASSERT(node.operation() > GGML_OP_NONE && node.operation() < GGML_OP_COUNT);
+    const auto sizes = node.shape().sizes();
+    ggml_tensor * made = ggml_new_tensor_4d(context_, ggml::TypeMap::of(node.type()), sizes[0],
+                                            sizes[1], sizes[2], sizes[3]);
+    made->op = static_cast<ggml_op>(node.operation());
+    std::ranges::copy(node.parameters(), made->op_params);
+    made->src[0] = tensor_;
+    for (std::size_t i = 0; i < others.size(); ++i) {
+        const Tensor * source = std::get_if<Tensor>(&others[i]);
+        made->src[i + 1] = source == nullptr ? nullptr : source->tensor_;
     }
-    return wrap(operation.node(context_, sources));
+    return wrap(made);
 }
 
 Tensor Tensor::named(std::string_view name) const {
