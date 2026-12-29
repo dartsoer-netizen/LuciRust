@@ -35,9 +35,10 @@ public:
     bool holds(std::string_view name) const { return header_.find(name).has_value(); }
     // Fails if there is no such tensor, or its type has no ElementType.
     Result<FileTensor> tensor(std::string_view name) const;
-    // `count` bytes of the data of `tensor` from `offset`.
-    Result<std::vector<std::byte>> read(const FileTensor & tensor, std::size_t offset,
-                                        std::size_t count);
+    // `count` bytes of the data of `tensor` from `offset`, as the stream gives
+    // them: std::as_bytes views them as bytes.
+    Result<std::vector<char>> read(const FileTensor & tensor, std::size_t offset,
+                                   std::size_t count);
 
 private:
     WeightFile(ggml::FileHeader header, std::ifstream stream)

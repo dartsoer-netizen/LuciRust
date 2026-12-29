@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <span>
 #include <string>
 
 namespace {
@@ -26,7 +27,8 @@ public:
         for (std::size_t done = 0; done < tensor.bytes(); done += chunk) {
             const std::size_t count = std::min(chunk, tensor.bytes() - done);
             auto expected = file_.read(*source, done, count);
-            if (!expected || *expected != tensor.read(done, count)) {
+            if (!expected ||
+                !std::ranges::equal(std::as_bytes(std::span(*expected)), tensor.read(done, count))) {
                 std::printf("differs: %s\n", std::string(tensor.name()).c_str());
                 ++different_;
                 return;

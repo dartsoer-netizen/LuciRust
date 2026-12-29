@@ -12,6 +12,7 @@
 #include <fstream>
 #include <map>
 #include <set>
+#include <span>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -291,7 +292,8 @@ private:
             if (!part) {
                 return false;
             }
-            bytes.insert(bytes.end(), part->begin(), part->end());
+            const auto read = std::as_bytes(std::span(*part));
+            bytes.insert(bytes.end(), read.begin(), read.end());
         }
         const std::vector<std::byte> loaded = tensor.read(0, tensor.bytes());
         const bool quantized = tensor.type_name() == "q8_0" &&

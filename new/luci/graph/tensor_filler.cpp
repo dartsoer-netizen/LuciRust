@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <span>
 
 namespace luci {
 namespace {
@@ -54,11 +55,11 @@ Result<void> TensorFiller::fill(Tensor target, const TensorRecipe & recipe) {
 
 Result<void> TensorFiller::copy(Tensor target, const FileTensor & source, std::size_t at) {
     for (std::size_t done = 0; done < source.bytes(); done += chunk) {
-        auto bytes = file_.read(source, done, std::min(chunk, source.bytes() - done));
-        if (!bytes) {
-            return bytes.error();
+        const auto chars = file_.read(source, done, std::min(chunk, source.bytes() - done));
+        if (!chars) {
+            return chars.error();
         }
-        target.write(memory_, *bytes, at + done);
+        target.write(memory_, std::as_bytes(std::span(*chars)), at + done);
     }
     return {};
 }
@@ -72,12 +73,12 @@ Result<void> TensorFiller::quantize(Tensor target, const FileTensor & source,
     const std::size_t row_bytes = static_cast<std::size_t>(row) * sizeof(float);
     const std::size_t step = std::max(chunk / row_bytes, std::size_t{1}) * row_bytes;
     for (std::size_t done = 0; done < source.bytes(); done += step) {
-        auto bytes = file_.read(source, done, std::min(step, source.bytes() - done));
-        if (!bytes) {
-            return bytes.error();
+        const auto chars = file_.read(source, done, std::min(step, source.bytes() - done));
+        if (!chars) {
+            return chars.error();
         }
-        std::vector<float> values(bytes->size() / sizeof(float));
-        std::memcpy(values.data(), bytes->data(), bytes->size());
+        std::vector<float> values(chars->size() / sizeof(float));
+        std::memcpy(values.data(), chars->data(), chars->size());
         const Result<std::vector<std::byte>> blocks = ggml::Quantizer::q8_0(values, row);
         if (!blocks) {
             return blocks.error();

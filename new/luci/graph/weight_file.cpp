@@ -1,6 +1,5 @@
 #include <luci/graph/weight_file.h>
 
-#include <span>
 #include <system_error>
 
 namespace luci {
@@ -22,9 +21,8 @@ Result<FileTensor> WeightFile::tensor(std::string_view name) const {
     return header_.tensor(*index);
 }
 
-Result<std::vector<std::byte>> WeightFile::read(const FileTensor & tensor, std::size_t offset,
-                                                std::size_t count) {
-    // The stream gives chars; the copy to bytes costs little next to the disk.
+Result<std::vector<char>> WeightFile::read(const FileTensor & tensor, std::size_t offset,
+                                           std::size_t count) {
     std::vector<char> chars(count);
     stream_.clear();
     stream_.seekg(static_cast<std::streamoff>(tensor.offset() + offset));
@@ -32,8 +30,7 @@ Result<std::vector<std::byte>> WeightFile::read(const FileTensor & tensor, std::
     if (!stream_) {
         return Error("cannot read " + tensor.name());
     }
-    const std::span<const std::byte> bytes = std::as_bytes(std::span(chars));
-    return std::vector<std::byte>(bytes.begin(), bytes.end());
+    return chars;
 }
 
 Result<WeightFile> WeightFile::open(const std::filesystem::path & path) {
