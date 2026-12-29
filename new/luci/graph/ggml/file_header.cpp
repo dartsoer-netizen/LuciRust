@@ -4,6 +4,8 @@
 
 #include <ggml.h>
 #include <gguf.h>
+#include <algorithm>
+#include <span>
 
 namespace luci::ggml {
 
@@ -64,8 +66,9 @@ Result<std::vector<bool>> FileHeader::flags(std::string_view key) const {
     if (gguf_get_arr_type(header_.get(), *id) != GGUF_TYPE_BOOL) {
         return Error("the key " + std::string(key) + " is not an array of flags");
     }
-    const auto * data = static_cast<const std::int8_t *>(gguf_get_arr_data(header_.get(), *id));
-    return std::vector<bool>(data, data + gguf_get_arr_n(header_.get(), *id));
+    const std::span data(static_cast<const std::int8_t *>(gguf_get_arr_data(header_.get(), *id)),
+                         gguf_get_arr_n(header_.get(), *id));
+    return std::vector<bool>(data.begin(), data.end());
 }
 
 Result<std::vector<std::uint32_t>> FileHeader::u32s(std::string_view key) const {
@@ -77,8 +80,16 @@ Result<std::vector<std::uint32_t>> FileHeader::u32s(std::string_view key) const 
     if (type != GGUF_TYPE_UINT32 && type != GGUF_TYPE_INT32) {
         return Error("the key " + std::string(key) + " is not an array of integers");
     }
-    const auto * data = static_cast<const std::uint32_t *>(gguf_get_arr_data(header_.get(), *id));
-    return std::vector<std::uint32_t>(data, data + gguf_get_arr_n(header_.get(), *id));
+    const void * data = gguf_get_arr_data(header_.get(), *id);
+    const std::size_t count = gguf_get_arr_n(header_.get(), *id);
+    if (type == GGUF_TYPE_INT32) {
+        const std::span values(static_cast<const std::int32_t *>(data), count);
+        if (std::ranges::any_of(values, [](std::int32_t value) { return value < 0; })) {
+            return Error("the key " + std::string(key) + " holds a negative integer");
+        }
+    }
+    const std::span values(static_cast<const std::uint32_t *>(data), count);
+    return std::vector<std::uint32_t>(values.begin(), values.end());
 }
 
 std::int64_t FileHeader::tensors() const {

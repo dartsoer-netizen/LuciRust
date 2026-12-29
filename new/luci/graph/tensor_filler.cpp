@@ -23,12 +23,12 @@ std::size_t TensorFiller::encoded(const Tensor & target, const TensorRecipe & re
     return static_cast<std::size_t>(source.shape().elements()) / row * (target.bytes() / rows);
 }
 
-Result<void> TensorFiller::fill(const Tensor & target, const TensorRecipe & recipe) {
+Result<void> TensorFiller::fill(Tensor target, const TensorRecipe & recipe) {
     std::size_t at = 0;
     for (const FileTensor & source : recipe.sources()) {
         const std::size_t size = encoded(target, recipe, source);
         if (at + size > target.bytes()) {
-            break;
+            return Error("the sources of " + recipe.name() + " are more than it holds");
         }
         const Result<void> written = recipe.encoding() == Encoding::copy
                                          ? copy(target, source, at)
@@ -44,7 +44,7 @@ Result<void> TensorFiller::fill(const Tensor & target, const TensorRecipe & reci
     return {};
 }
 
-Result<void> TensorFiller::copy(const Tensor & target, const FileTensor & source, std::size_t at) {
+Result<void> TensorFiller::copy(Tensor target, const FileTensor & source, std::size_t at) {
     for (std::size_t done = 0; done < source.bytes(); done += chunk) {
         auto bytes = file_.read(source, done, std::min(chunk, source.bytes() - done));
         if (!bytes) {
@@ -55,8 +55,11 @@ Result<void> TensorFiller::copy(const Tensor & target, const FileTensor & source
     return {};
 }
 
-Result<void> TensorFiller::quantize(const Tensor & target, const FileTensor & source,
+Result<void> TensorFiller::quantize(Tensor target, const FileTensor & source,
                                     std::size_t at) {
+    if (source.type() != ElementType::f32) {
+        return Error("the source " + source.name() + " of q8_0 is not f32");
+    }
     const std::int64_t row = source.shape().sizes()[0];
     const std::size_t row_bytes = static_cast<std::size_t>(row) * sizeof(float);
     const std::size_t step = std::max(chunk / row_bytes, std::size_t{1}) * row_bytes;
@@ -67,9 +70,12 @@ Result<void> TensorFiller::quantize(const Tensor & target, const FileTensor & so
         }
         std::vector<float> values(bytes->size() / sizeof(float));
         std::memcpy(values.data(), bytes->data(), bytes->size());
-        const std::vector<std::byte> blocks = ggml::Quantizer::q8_0(values, row);
-        target.write(memory_, blocks, at);
-        at += blocks.size();
+        const Result<std::vector<std::byte>> blocks = ggml::Quantizer::q8_0(values, row);
+        if (!blocks) {
+            return blocks.error();
+        }
+        target.write(memory_, *blocks, at);
+        at += blocks->size();
     }
     return {};
 }

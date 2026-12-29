@@ -12,8 +12,9 @@ Tensor Graph::input(const Shape & shape, ElementType type) {
 
 void Graph::result(const Tensor & tensor) {
     expand(tensor);
-    tensor.keep();
-    results_.push_back(tensor);
+    Tensor kept = tensor;
+    kept.keep();
+    results_.push_back(kept);
 }
 
 bool Graph::holds_inputs() const {

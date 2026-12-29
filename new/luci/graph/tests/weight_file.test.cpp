@@ -23,6 +23,7 @@ public:
         file.real("real", 0.5f);
         file.tensor("a", FileType::f32, Shape(32, 2));
         file.tensor("b", FileType::f32, Shape(32));
+        file.tensor("half", FileType::f16, Shape(32));
         check_.that(static_cast<bool>(file.write(path_)));
     }
 
@@ -78,6 +79,17 @@ public:
         check_.that(!set && set.error().message() == "the sources of short do not fill it");
     }
 
+    // The first source fills the tensor, the second is left over.
+    void refuses_sources_that_are_left_over() {
+        refuses("long", luci::ElementType::f32, Shape(32), {"b", "b"}, luci::Encoding::copy,
+                "the sources of long are more than it holds");
+    }
+
+    void refuses_to_quantize_a_source_that_is_not_f32() {
+        refuses("small", luci::ElementType::q8_0, Shape(32), {"half"}, luci::Encoding::q8_0,
+                "the source half of q8_0 is not f32");
+    }
+
     void refuses_a_truncated_file() {
         std::filesystem::resize_file(path_, std::filesystem::file_size(path_) - 64);
         const auto file = luci::WeightFile::open(path_);
@@ -87,6 +99,27 @@ public:
     int exit_code() const { return check_.exit_code(); }
 
 private:
+    void refuses(const std::string & name, luci::ElementType type, const Shape & shape,
+                 const std::vector<std::string> & names, luci::Encoding encoding,
+                 const std::string & message) {
+        auto file = luci::WeightFile::open(path_);
+        auto backend = luci::Backend::cpu();
+        if (!file || !backend) {
+            return check_.that(false);
+        }
+        std::vector<luci::FileTensor> sources;
+        for (const std::string & source : names) {
+            auto tensor = file->tensor(source);
+            if (!tensor) {
+                return check_.that(false);
+            }
+            sources.push_back(*tensor);
+        }
+        const std::array recipes{luci::TensorRecipe(name, type, shape, sources, encoding)};
+        const auto set = backend->load(*file, recipes);
+        check_.that(!set && set.error().message() == message);
+    }
+
     void computes_with(luci::Backend & backend, const luci::StoredTensor & stored) {
         luci::Graph graph(8);
         const luci::Tensor zero = graph.input(Shape(32));
@@ -118,6 +151,8 @@ int main(int argc, char ** argv) {
     test.reads_typed_metadata();
     test.loads_a_set_that_graphs_use();
     test.refuses_a_recipe_that_is_not_filled();
+    test.refuses_sources_that_are_left_over();
+    test.refuses_to_quantize_a_source_that_is_not_f32();
     test.refuses_a_truncated_file();
     return test.exit_code();
 }

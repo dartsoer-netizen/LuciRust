@@ -114,7 +114,7 @@ Tensor Tensor::custom(const CustomNode & node, std::span<const NodeSource> other
     return wrap(made);
 }
 
-Tensor Tensor::named(std::string_view name) const {
+Tensor Tensor::named(std::string_view name) {
     ggml_set_name(tensor_, std::string(name).c_str());
     return *this;
 }
@@ -139,7 +139,7 @@ std::uintptr_t Tensor::address() const {
     return reinterpret_cast<std::uintptr_t>(tensor_->data);
 }
 
-void Tensor::keep() const {
+void Tensor::keep() {
     ggml_set_output(tensor_);
     // ggml-alloc frees the memory of a view by the flag of its source. A source
     // with data is a persistent tensor, which is never freed.
@@ -148,19 +148,19 @@ void Tensor::keep() const {
     }
 }
 
-void Tensor::zero(ggml::Buffer & owner) const {
+void Tensor::zero(ggml::Buffer & owner) {
     GGML_ASSERT(owner.holds(tensor_->buffer));
     ggml_backend_tensor_memset(tensor_, 0, 0, ggml_nbytes(tensor_));
 }
 
 void Tensor::write(ggml::Buffer & owner, std::span<const std::byte> bytes,
-                   std::size_t offset) const {
+                   std::size_t offset) {
     GGML_ASSERT(owner.holds(tensor_->buffer));
     ggml_backend_tensor_set(tensor_, bytes.data(), offset, bytes.size());
 }
 
 // The allocator does not tell which tensors it placed.
-void Tensor::write(ggml::Allocator &, std::span<const std::byte> bytes) const {
+void Tensor::write(ggml::Allocator &, std::span<const std::byte> bytes) {
     ggml_backend_tensor_set(tensor_, bytes.data(), 0, bytes.size());
 }
 
@@ -170,15 +170,31 @@ std::vector<std::byte> Tensor::read(std::size_t offset, std::size_t count) const
     return bytes;
 }
 
-std::vector<float> Tensor::floats() const {
-    std::vector<float> values(static_cast<std::size_t>(ggml_nelements(tensor_)));
-    ggml_backend_tensor_get(tensor_, values.data(), 0, ggml_nbytes(tensor_));
+Result<void> Tensor::readable(ElementType type) const {
+    if (!holds(type)) {
+        return Error("the tensor has another type than the one read");
+    }
+    if (!contiguous()) {
+        return Error("the tensor is not contiguous");
+    }
+    return {};
+}
+
+Result<std::vector<float>> Tensor::floats() const {
+    if (const Result<void> allowed = readable(ElementType::f32); !allowed) {
+        return allowed.error();
+    }
+    std::vector<float> values(bytes() / sizeof(float));
+    ggml_backend_tensor_get(tensor_, values.data(), 0, values.size() * sizeof(float));
     return values;
 }
 
-std::vector<std::int32_t> Tensor::integers() const {
-    std::vector<std::int32_t> values(static_cast<std::size_t>(ggml_nelements(tensor_)));
-    ggml_backend_tensor_get(tensor_, values.data(), 0, ggml_nbytes(tensor_));
+Result<std::vector<std::int32_t>> Tensor::integers() const {
+    if (const Result<void> allowed = readable(ElementType::i32); !allowed) {
+        return allowed.error();
+    }
+    std::vector<std::int32_t> values(bytes() / sizeof(std::int32_t));
+    ggml_backend_tensor_get(tensor_, values.data(), 0, values.size() * sizeof(std::int32_t));
     return values;
 }
 

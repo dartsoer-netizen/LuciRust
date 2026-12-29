@@ -1,16 +1,22 @@
 #pragma once
 
+#include <luci/graph/result.h>
+
 #include <cstddef>
 #include <memory>
 
+struct ggml_backend;
 struct ggml_backend_buffer;
+struct ggml_context;
 
 namespace luci::ggml {
 
 // Wraps a ggml_backend_buffer: memory on a device.
 class Buffer {
 public:
-    explicit Buffer(ggml_backend_buffer * buffer) : buffer_(buffer) {}
+    // One buffer on `backend` for every tensor of `context`, both lent by their
+    // wrappers.
+    static Result<Buffer> allocate(ggml_context * context, ggml_backend * backend);
 
     // Fills the whole buffer with zeros.
     void clear();
@@ -24,7 +30,11 @@ private:
         void operator()(ggml_backend_buffer * buffer) const;
     };
 
-    std::unique_ptr<ggml_backend_buffer, Deleter> buffer_;
+    using Handle = std::unique_ptr<ggml_backend_buffer, Deleter>;
+
+    explicit Buffer(Handle buffer) : buffer_(std::move(buffer)) {}
+
+    Handle buffer_;
 };
 
 }  // namespace luci::ggml

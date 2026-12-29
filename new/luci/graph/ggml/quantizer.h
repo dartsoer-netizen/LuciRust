@@ -1,5 +1,7 @@
 #pragma once
 
+#include <luci/graph/result.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -11,7 +13,8 @@ namespace luci::ggml {
 class Quantizer {
 public:
     // `rows` holds whole rows of `row_length` values, a multiple of 32.
-    static std::vector<std::byte> q8_0(std::span<const float> rows, std::int64_t row_length);
+    static Result<std::vector<std::byte>> q8_0(std::span<const float> rows,
+                                               std::int64_t row_length);
 };
 
 }  // namespace luci::ggml

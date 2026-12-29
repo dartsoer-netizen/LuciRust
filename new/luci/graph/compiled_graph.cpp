@@ -42,7 +42,8 @@ Result<std::vector<Values>> CompiledGraph::compute(std::span<const Feed> feeds,
         return accepted.error();
     }
     for (const Feed & feed : feeds) {
-        feed.input().write(memory_, feed.bytes());
+        Tensor input = feed.input();
+        input.write(memory_, feed.bytes());
     }
     return run(results);
 }
@@ -69,23 +70,39 @@ Result<Recording> CompiledGraph::record(std::span<const Feed> feeds, Recorder & 
         return accepted.error();
     }
     for (const Feed & feed : feeds) {
-        feed.input().write(memory_, feed.bytes());
+        Tensor input = feed.input();
+        input.write(memory_, feed.bytes());
         recorder.upload(feed.input(), 0, feed.bytes());
     }
     return recorder.record(graph_);
 }
 
-Result<std::vector<Values>> CompiledGraph::run(std::span<const Tensor> results) const {
+Result<Values> CompiledGraph::read_back(const Tensor & result) {
+    if (result.holds(ElementType::i32)) {
+        Result<std::vector<std::int32_t>> integers = result.integers();
+        if (!integers) {
+            return integers.error();
+        }
+        return Values(std::move(*integers));
+    }
+    Result<std::vector<float>> floats = result.floats();
+    if (!floats) {
+        return floats.error();
+    }
+    return Values(std::move(*floats));
+}
+
+Result<std::vector<Values>> CompiledGraph::run(std::span<const Tensor> results) {
     if (const Result<void> computed = graph_.run(device_); !computed) {
         return Error("compute failed: " + computed.error().message());
     }
     std::vector<Values> values;
     for (const Tensor & result : results) {
-        if (result.holds(ElementType::i32)) {
-            values.emplace_back(result.integers());
-        } else {
-            values.emplace_back(result.floats());
+        Result<Values> read = read_back(result);
+        if (!read) {
+            return read.error();
         }
+        values.push_back(std::move(*read));
     }
     return values;
 }

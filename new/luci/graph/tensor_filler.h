@@ -18,11 +18,11 @@ public:
     // `memory` holds the targets.
     TensorFiller(WeightFile & file, ggml::Buffer & memory) : file_(file), memory_(memory) {}
 
-    Result<void> fill(const Tensor & target, const TensorRecipe & recipe);
+    Result<void> fill(Tensor target, const TensorRecipe & recipe);
 
 private:
-    Result<void> copy(const Tensor & target, const FileTensor & source, std::size_t at);
-    Result<void> quantize(const Tensor & target, const FileTensor & source, std::size_t at);
+    Result<void> copy(Tensor target, const FileTensor & source, std::size_t at);
+    Result<void> quantize(Tensor target, const FileTensor & source, std::size_t at);
     std::size_t encoded(const Tensor & target, const TensorRecipe & recipe,
                         const FileTensor & source) const;
 

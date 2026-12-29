@@ -154,9 +154,13 @@ Recorder::Write::Write(const Tensor & tensor, std::size_t offset,
 
 // FNV-1a, 64 bits. The start value is the fixtures' one, not the published one.
 std::uint64_t Recorder::Write::hash(std::span<const std::byte> bytes) {
-    std::uint64_t value = 1469598103934665603ULL;
+    // FNV-1a. The basis lacks the last digit of the published one; the recorded
+    // graphs hold hashes made with it.
+    constexpr std::uint64_t fnv_basis = 1469598103934665603ULL;
+    constexpr std::uint64_t fnv_prime = 1099511628211ULL;
+    std::uint64_t value = fnv_basis;
     for (const std::byte byte : bytes) {
-        value = (value ^ std::to_integer<std::uint64_t>(byte)) * 1099511628211ULL;
+        value = (value ^ std::to_integer<std::uint64_t>(byte)) * fnv_prime;
     }
     return value;
 }

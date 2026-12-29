@@ -14,9 +14,9 @@ Result<CompiledGraph> Backend::compile(Graph graph) {
     if (!graph.holds_inputs()) {
         return Error("an input is not in the graph: nothing uses it");
     }
-    Result<ggml::Allocator> memory = device_->allocator();
-    if (!memory || !graph.allocate(*memory)) {
-        return Error("cannot allocate the memory of the graph");
+    Result<ggml::Allocator> memory = graph.allocate(*device_);
+    if (!memory) {
+        return memory.error();
     }
     return CompiledGraph(std::move(graph), std::move(*memory), *device_);
 }
@@ -31,15 +31,30 @@ Result<PersistentTensor> Backend::persistent(const Shape & shape, ElementType ty
     return PersistentTensor(std::move(*memory));
 }
 
-Result<TensorSet> Backend::zeros(std::span<const TensorSpec> specs) {
-    ggml::Context context(specs.size(), 0);
+std::vector<Tensor> Backend::describe(const ggml::Context & context,
+                                     std::span<const TensorSpec> specs) {
     std::vector<Tensor> tensors;
     for (const TensorSpec & spec : specs) {
         tensors.push_back(context.tensor(spec.shape(), spec.type()).named(spec.name()));
     }
+    return tensors;
+}
+
+Result<ggml::Buffer> Backend::buffer(const ggml::Context & context, std::string_view what) const {
     Result<ggml::Buffer> memory = device_->buffer(context);
     if (!memory) {
-        return Error("cannot allocate the memory of the tensors");
+        return Error("cannot allocate the memory of the " + std::string(what) + ": " +
+                     memory.error().message());
+    }
+    return memory;
+}
+
+Result<TensorSet> Backend::zeros(std::span<const TensorSpec> specs) {
+    ggml::Context context(specs.size(), 0);
+    const std::vector<Tensor> tensors = describe(context, specs);
+    Result<ggml::Buffer> memory = buffer(context, "tensors");
+    if (!memory) {
+        return memory.error();
     }
     memory->clear();
     std::vector<StoredTensor> stored(tensors.begin(), tensors.end());
@@ -47,14 +62,15 @@ Result<TensorSet> Backend::zeros(std::span<const TensorSpec> specs) {
 }
 
 Result<TensorSet> Backend::load(WeightFile & file, std::span<const TensorRecipe> recipes) {
-    ggml::Context context(recipes.size(), 0);
-    std::vector<Tensor> tensors;
+    std::vector<TensorSpec> specs;
     for (const TensorRecipe & recipe : recipes) {
-        tensors.push_back(context.tensor(recipe.shape(), recipe.type()).named(recipe.name()));
+        specs.emplace_back(recipe.name(), recipe.shape(), recipe.type());
     }
-    Result<ggml::Buffer> memory = device_->buffer(context);
+    ggml::Context context(specs.size(), 0);
+    const std::vector<Tensor> tensors = describe(context, specs);
+    Result<ggml::Buffer> memory = buffer(context, "weights");
     if (!memory) {
-        return Error("cannot allocate the memory of the weights");
+        return memory.error();
     }
     TensorFiller filler(file, *memory);
     std::vector<StoredTensor> stored;

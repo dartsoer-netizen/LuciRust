@@ -34,14 +34,14 @@ std::vector<Tensor> ComputeGraph::leafs() const {
     return tensors;
 }
 
-Result<void> ComputeGraph::place_with(ggml_gallocr * allocator) const {
+Result<void> ComputeGraph::place_with(ggml_gallocr * allocator) {
     if (!ggml_gallocr_alloc_graph(allocator, graph_)) {
         return Error("cannot allocate the memory of the graph");
     }
     return {};
 }
 
-Result<void> ComputeGraph::compute_on(ggml_backend * backend) const {
+Result<void> ComputeGraph::compute_on(ggml_backend * backend) {
     const ggml_status status = ggml_backend_graph_compute(backend, graph_);
     if (status != GGML_STATUS_SUCCESS) {
         return Error(ggml_status_to_string(status));

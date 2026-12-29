@@ -19,10 +19,11 @@ Result<Device> Device::gpu() {
 }
 
 Result<Device> Device::opened(ggml_backend * backend) {
-    if (backend == nullptr) {
+    Handle handle(backend);
+    if (!handle) {
         return Error("cannot open the backend");
     }
-    return Device(backend);
+    return Device(std::move(handle));
 }
 
 std::size_t Device::free_memory() const {
@@ -32,13 +33,8 @@ std::size_t Device::free_memory() const {
     return free;
 }
 
-Result<Allocator> Device::allocator() const {
-    ggml_gallocr_t allocator =
-        ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend_.get()));
-    if (allocator == nullptr) {
-        return Error("cannot make an allocator");
-    }
-    return Allocator(allocator);
+Result<Allocator> Device::allocate(ComputeGraph & graph) const {
+    return Allocator::make(ggml_backend_get_default_buffer_type(backend_.get()), graph);
 }
 
 void Device::Deleter::operator()(ggml_backend * backend) const {

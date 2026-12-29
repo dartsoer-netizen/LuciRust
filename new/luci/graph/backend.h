@@ -43,6 +43,12 @@ public:
     // A set of the tensors of `recipes`, in their order, filled from `file`.
     Result<TensorSet> load(WeightFile & file, std::span<const TensorRecipe> recipes);
 private:
+    // A tensor without memory in `context` for each spec.
+    static std::vector<Tensor> describe(const ggml::Context & context,
+                                        std::span<const TensorSpec> specs);
+    // Device memory for every tensor of `context`. `what` names them in the Error.
+    Result<ggml::Buffer> buffer(const ggml::Context & context, std::string_view what) const;
+
     std::unique_ptr<ggml::Device> device_;  // on the heap: CompiledGraph borrows it
 };
 

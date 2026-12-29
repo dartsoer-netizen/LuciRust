@@ -18,11 +18,16 @@ public:
     Result(Error error) : held_(std::in_place_index<1>, std::move(error)) {}
 
     explicit operator bool() const { return held_.index() == 0; }
-    T & operator*() { return checked(std::get_if<0>(&held_)); }
-    const T & operator*() const { return checked(std::get_if<0>(&held_)); }
-    T * operator->() { return &**this; }
-    const T * operator->() const { return &**this; }
-    const Error & error() const { return checked(std::get_if<1>(&held_)); }
+    // A temporary Result gives its value and its Error by value, never a
+    // reference into itself.
+    T & operator*() & { return checked(std::get_if<0>(&held_)); }
+    const T & operator*() const & { return checked(std::get_if<0>(&held_)); }
+    T operator*() && { return std::move(checked(std::get_if<0>(&held_))); }
+    T * operator->() & { return &**this; }
+    const T * operator->() const & { return &**this; }
+    T * operator->() && = delete;
+    const Error & error() const & { return checked(std::get_if<1>(&held_)); }
+    Error error() && { return std::move(checked(std::get_if<1>(&held_))); }
 
 private:
     template <class Held>
@@ -44,12 +49,13 @@ public:
     Result(Error error) : error_(std::move(error)) {}
 
     explicit operator bool() const { return !error_; }
-    const Error & error() const {
+    const Error & error() const & {
         if (!error_) {
             std::abort();
         }
         return *error_;
     }
+    Error error() && { return error(); }
 
 private:
     std::optional<Error> error_;

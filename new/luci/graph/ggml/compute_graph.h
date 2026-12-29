@@ -27,9 +27,10 @@ public:
     // The tensors that no operation makes.
     std::vector<Tensor> leafs() const;
 
-    // For ggml::Allocator and ggml::Device, which lend their pointer.
-    Result<void> place_with(ggml_gallocr * allocator) const;
-    Result<void> compute_on(ggml_backend * backend) const;
+    // For ggml::Allocator and ggml::Device, which lend their pointer. Both change
+    // the tensors.
+    Result<void> place_with(ggml_gallocr * allocator);
+    Result<void> compute_on(ggml_backend * backend);
 
 private:
     ggml_context * context_;  // borrowed from the Context

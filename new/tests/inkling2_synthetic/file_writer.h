@@ -39,6 +39,8 @@ public:
     void number(std::string_view key, std::uint32_t value);
     void real(std::string_view key, float value);
     void flags(std::string_view key, const std::vector<bool> & values);
+    // An array of i32.
+    void integers(std::string_view key, const std::vector<std::int32_t> & values);
     // The elements of the first dimension must fill whole blocks of `type`.
     void tensor(std::string_view name, FileType type, const Shape & shape);
 

@@ -3,12 +3,18 @@
 
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 namespace {
 
 using luci::Error;
 using luci::Result;
+
+// A temporary Result gives no reference into itself.
+static_assert(std::is_same_v<decltype(*std::declval<Result<int>>()), int>);
+static_assert(std::is_same_v<decltype(std::declval<Result<int>>().error()), Error>);
+static_assert(std::is_same_v<decltype(std::declval<Result<void>>().error()), Error>);
 
 class ResultTest {
 public:

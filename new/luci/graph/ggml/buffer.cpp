@@ -1,8 +1,17 @@
 #include <luci/graph/ggml/buffer.h>
 
+#include <ggml-alloc.h>
 #include <ggml-backend.h>
 
 namespace luci::ggml {
+
+Result<Buffer> Buffer::allocate(ggml_context * context, ggml_backend * backend) {
+    Handle buffer(ggml_backend_alloc_ctx_tensors(context, backend));
+    if (!buffer) {
+        return Error("cannot allocate device memory");
+    }
+    return Buffer(std::move(buffer));
+}
 
 void Buffer::clear() {
     ggml_backend_buffer_clear(buffer_.get(), 0);

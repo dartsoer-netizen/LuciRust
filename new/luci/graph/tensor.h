@@ -1,6 +1,7 @@
 #pragma once
 
 #include <luci/graph/element_type.h>
+#include <luci/graph/result.h>
 #include <luci/graph/shape.h>
 
 #include <array>
@@ -91,7 +92,7 @@ public:
     Tensor custom(const CustomNode & node, std::span<const NodeSource> others) const;
     // Names the tensor itself, not a copy of it, and returns it. ggml keeps 63
     // bytes. An unnamed tensor gets a name from its position in Graph::expand.
-    Tensor named(std::string_view name) const;
+    Tensor named(std::string_view name);
 
     Shape shape() const;
     bool holds(ElementType type) const;
@@ -101,21 +102,22 @@ public:
     // Where the values are, 0 before the graph is compiled. Only to compare.
     std::uintptr_t address() const;
     // Marks a result: its memory is not reused within a run.
-    void keep() const;
+    void keep();
 
     // Changing values needs the owner of the memory, not const: the buffer of a
     // TensorSet or the allocator of a compiled graph.
     void write(ggml::Buffer & owner, std::span<const std::byte> bytes,
-               std::size_t offset = 0) const;
-    void write(ggml::Allocator & owner, std::span<const std::byte> bytes) const;
+               std::size_t offset = 0);
+    void write(ggml::Allocator & owner, std::span<const std::byte> bytes);
     // Sets every byte of its values to zero.
-    void zero(ggml::Buffer & owner) const;
+    void zero(ggml::Buffer & owner);
 
     // These need memory: that of a compiled graph or of a TensorSet. floats()
-    // is for f32, integers() for i32.
+    // is for f32, integers() for i32: an Error for another type or a tensor that
+    // is not contiguous.
     std::vector<std::byte> read(std::size_t offset, std::size_t count) const;
-    std::vector<float> floats() const;
-    std::vector<std::int32_t> integers() const;
+    Result<std::vector<float>> floats() const;
+    Result<std::vector<std::int32_t>> integers() const;
 
     // How ggml describes the node. The views live as long as the tensor.
     std::uintptr_t identity() const { return reinterpret_cast<std::uintptr_t>(tensor_); }
@@ -132,6 +134,8 @@ public:
 
 private:
     Tensor wrap(ggml_tensor * tensor) const { return {context_, tensor}; }
+    // Whether its values can be read as `type`.
+    Result<void> readable(ElementType type) const;
 
     ggml_context * context_;  // borrowed from a ggml::Context; new nodes go there
     ggml_tensor * tensor_;    // borrowed from a ggml::Context

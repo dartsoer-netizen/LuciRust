@@ -46,10 +46,10 @@ public:
     // Every input is among the leafs: else it gets no memory.
     bool holds_inputs() const;
     // Gives every tensor its memory.
-    Result<void> allocate(ggml::Allocator & memory) const { return memory.place(nodes_); }
-    Result<void> run(const ggml::Device & device) const {
-        return device.run(nodes_);
+    Result<ggml::Allocator> allocate(const ggml::Device & device) {
+        return device.allocate(nodes_);
     }
+    Result<void> run(const ggml::Device & device) { return device.run(nodes_); }
 
 private:
     static bool among(const std::vector<Tensor> & tensors, const Tensor & tensor);

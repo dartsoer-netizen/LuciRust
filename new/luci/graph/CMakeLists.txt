@@ -25,4 +25,5 @@ target_compile_options(luci_graph PRIVATE -Wall -Wextra -Wpedantic)
 
 if(LUCI_BUILD_TESTS)
     add_subdirectory(tests)
+    add_subdirectory(ggml/tests)
 endif()

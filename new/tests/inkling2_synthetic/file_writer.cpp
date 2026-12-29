@@ -11,6 +11,7 @@ static_assert(std::endian::native == std::endian::little);
 constexpr std::uint32_t uint32_value = 4;
 constexpr std::uint32_t float32_value = 6;
 constexpr std::uint32_t bool_value = 7;
+constexpr std::uint32_t int32_value = 5;
 constexpr std::uint32_t string_value = 8;
 constexpr std::uint32_t array_value = 9;
 constexpr std::size_t alignment = 32;
@@ -81,6 +82,15 @@ void GgufFile::flags(std::string_view name, const std::vector<bool> & values) {
     metadata_.u64(values.size());
     for (const bool value : values) {
         metadata_.u8(value ? 1 : 0);
+    }
+}
+
+void GgufFile::integers(std::string_view name, const std::vector<std::int32_t> & values) {
+    key(name, array_value);
+    metadata_.u32(int32_value);
+    metadata_.u64(values.size());
+    for (const std::int32_t value : values) {
+        metadata_.u32(static_cast<std::uint32_t>(value));
     }
 }
 

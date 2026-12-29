@@ -27,11 +27,7 @@ ComputeGraph Context::graph(std::size_t capacity) const {
 }
 
 Result<Buffer> Context::allocate_on(ggml_backend * backend) const {
-    ggml_backend_buffer_t buffer = ggml_backend_alloc_ctx_tensors(context_.get(), backend);
-    if (buffer == nullptr) {
-        return Error("cannot allocate device memory");
-    }
-    return Buffer(buffer);
+    return Buffer::allocate(context_.get(), backend);
 }
 
 void Context::Deleter::operator()(ggml_context * context) const {

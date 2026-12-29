@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <memory>
 
+struct ggml_backend_buffer_type;
 struct ggml_gallocr;
 
 namespace luci::ggml {
@@ -13,10 +14,10 @@ namespace luci::ggml {
 // live at the same time share space. Made by Device.
 class Allocator {
 public:
-    explicit Allocator(ggml_gallocr * allocator) : allocator_(allocator) {}
+    // Gives every tensor of `graph` its address, in memory of `type`, which a
+    // Device lends.
+    static Result<Allocator> make(ggml_backend_buffer_type * type, ComputeGraph & graph);
 
-    // Gives every tensor of `graph` its address. Call it once.
-    Result<void> place(const ComputeGraph & graph) { return graph.place_with(allocator_.get()); }
     // Bytes allocated.
     std::size_t size() const;
 
@@ -25,8 +26,11 @@ private:
     public:
         void operator()(ggml_gallocr * allocator) const;
     };
+    using Handle = std::unique_ptr<ggml_gallocr, Deleter>;
 
-    std::unique_ptr<ggml_gallocr, Deleter> allocator_;
+    explicit Allocator(Handle allocator) : allocator_(std::move(allocator)) {}
+
+    Handle allocator_;
 };
 
 }  // namespace luci::ggml

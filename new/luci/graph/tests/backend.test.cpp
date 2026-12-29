@@ -98,6 +98,29 @@ public:
         refuses(std::move(graph), feeds, doubled);
     }
 
+    // floats() and integers() of tensors that have memory.
+    void refuses_to_read_the_wrong_type_or_a_view_with_gaps() {
+        const std::array specs{luci::TensorSpec("f", luci::Shape(2, 3), luci::ElementType::f32),
+                               luci::TensorSpec("i", luci::Shape(2), luci::ElementType::i32)};
+        auto set = backend_.zeros(specs);
+        check_.that(static_cast<bool>(set));
+        if (!set) {
+            return;
+        }
+        luci::Graph graph(8);
+        const luci::Tensor f = graph.use(set->tensors()[0]);
+        const luci::Tensor i = graph.use(set->tensors()[1]);
+        check_.that(f.floats() && i.integers());
+        const auto integers = f.integers();
+        const auto floats = i.floats();
+        check_.that(!integers && !floats &&
+                    floats.error().message() == "the tensor has another type than the one read");
+        const auto swapped = f.permute(luci::Axis::y, luci::Axis::x, luci::Axis::z,
+                                       luci::Axis::w);
+        const auto gaps = swapped.floats();
+        check_.that(!gaps && gaps.error().message() == "the tensor is not contiguous");
+    }
+
     int exit_code() const { return check_.exit_code(); }
 
 private:
@@ -133,5 +156,6 @@ int main() {
     test.refuses_the_wrong_number_of_values();
     test.refuses_values_of_the_wrong_type();
     test.refuses_a_feed_of_another_graph();
+    test.refuses_to_read_the_wrong_type_or_a_view_with_gaps();
     return test.exit_code();
 }

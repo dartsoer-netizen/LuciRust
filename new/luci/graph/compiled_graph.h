@@ -80,7 +80,8 @@ public:
 private:
     Result<void> accepts(std::span<const Feed> feeds, std::span<const Tensor> results) const;
     Result<void> accepts_feeds(std::span<const Feed> feeds) const;
-    Result<std::vector<Values>> run(std::span<const Tensor> results) const;
+    Result<std::vector<Values>> run(std::span<const Tensor> results);
+    static Result<Values> read_back(const Tensor & result);
 
     Graph graph_;
     ggml::Allocator memory_;
