@@ -101,18 +101,23 @@ public:
     // Empty if it was only looked, and the child still runs.
     static Result<std::optional<Ending>> wait(pid_t child, Wait how) {
         const int options = how == Wait::only_look ? WNOHANG : 0;
-        int status = 0;
-        pid_t ended = ::waitpid(child, &status, options);
-        while (ended < 0 && errno == EINTR) {
-            ended = ::waitpid(child, &status, options);
-        }
-        if (ended < 0) {
+        const Waited waited = waitpid_repeated(child, options);
+        if (waited.ended < 0) {
             return failure("wait");
         }
-        if (ended == 0) {
+        if (waited.ended == 0) {
             return std::optional<Ending>();
         }
-        return std::optional<Ending>(Ending(status));
+        return std::optional<Ending>(Ending(waited.status));
+    }
+
+    // Ends a child and waits until it is gone, for a destructor. It has nobody
+    // to give an Error to, so a failure is dropped and no Error is built, which
+    // could throw. No wait follows a failed kill, it might not return.
+    static void end(pid_t child) noexcept {
+        if (::kill(child, SIGKILL) == 0) {
+            static_cast<void>(waitpid_repeated(child, 0));
+        }
     }
 
     static Result<void> kill(pid_t child) {
@@ -123,6 +128,22 @@ public:
     }
 
 private:
+    // What waitpid returned, and the status that it gave.
+    struct Waited {
+        pid_t ended;
+        int status;
+    };
+
+    // waitpid, made again after a signal. errno is that of the last call.
+    static Waited waitpid_repeated(pid_t child, int options) noexcept {
+        int status = 0;
+        pid_t ended = ::waitpid(child, &status, options);
+        while (ended < 0 && errno == EINTR) {
+            ended = ::waitpid(child, &status, options);
+        }
+        return {ended, status};
+    }
+
     static Error failure(std::string_view call) {
         return Error(std::format("{} failed: {}", call, std::system_category().message(errno)));
     }
