@@ -25,7 +25,7 @@ classDiagram
 - `LoopSchedule`: the order of layers, built from the file's metadata; a model without a loop is one pass. It gives two layouts: 48 states for a plain sequence, 60 for a tree, where the last 6 layers run at three depths.
 - `Layer`: one step of the network. It takes one or several `Stream`s and joins their tokens for the heavy matrix products.
 - `Stream`: the tokens of one chunk at one pass: hidden state, earlier blocks, loop messages, and its own `LayerState`. Decode has one stream, wavefront prefill up to three.
-- `LayerState`: KV and convolution state of one visit. It is a view into `KvStorage` and owns no memory.
+- `LayerState`: KV and convolution state of one visit. It is a view into `KvStorage`: it gives the tensors to read and write, owns no memory and computes nothing.
 - `ExpertBank`: expert weights on one GPU. The second bank is the second GPU.
 
 ## The decoder generates
@@ -33,6 +33,10 @@ classDiagram
 ```mermaid
 classDiagram
   direction LR
+  Engine *-- Backend
+  Engine *-- Inkling2Model
+  Engine *-- Workspace
+  Engine *-- "many" Snapshot
   Workspace *-- KvStorage
   Workspace *-- GraphCache
   GraphCache *-- "many" CompiledGraph
@@ -49,14 +53,15 @@ classDiagram
   TreeDecoder *-- TwoDsdDraft
 ```
 
+- `Engine`: the top object of a loaded model. It owns the `Backend`, the model with its drafter, the `Workspace`, the snapshots and the measured step times. It destroys them in this order: `Workspace`, model, `Backend`, because compiled graphs point at KV and weights, and all of them need the device.
 - `Workspace`: lives as long as the loaded model. It owns all device memory that changes and the compiled graphs.
 - `KvStorage`: allocated once, for a plain sequence or for a tree. In the tree layout a plain sequence uses the same memory: its 48 states are 48 of the 60. It also holds what the drafter and verification need: the drafter's context KV, the ring of convolution states for going back after rejected tokens, and the features of the tree nodes.
-- `GraphCache`: compiled graphs by key. The key holds everything that changes the shape: kind of step, number of tokens, taps, split between GPUs.
+- `GraphCache`: compiled graphs by key. The key holds everything that changes the graph, and each kind of step has its own key fields: for the target model the number of tokens, streams, wanted outputs, taps and the split between GPUs; for the DSpark draft the number of drafted tokens and the used KV length, rounded up to a bucket; for a tree phase the rounded row count and path length, and whether later rows follow. A key with a missing field would silently run the wrong graph, so a test changes every field and expects a new build.
 - `Decoder`: one conversation. It is chosen per request, holds the position and the tree nodes, and borrows the `Workspace`. One decoder at a time.
 - `Draft`: guesses tokens ahead; the model then verifies them. Drafter weights are separate immutable models, not part of `Inkling2Model`.
 - `Prefill` and the drafter: the drafter keeps its own context, so it must see every token, the prompt included. `Draft` receives the result of every step; `Prefill` passes it on after each chunk. For a tree the drafter's weights are part of the prefill graph itself, so the `TreeDecoder` builds its `Prefill` together with `TwoDsdDraft`.
 
-A snapshot is a copy of `KvStorage` up to a position. Parking destroys the `Workspace` and the model and loads them again later. Snapshots and the measured step times live outside the `Workspace` and stay.
+A snapshot is a copy of `KvStorage` up to a position. For parking the `Engine` destroys the `Workspace` and the model and loads them again later. Snapshots and step times stay in the `Engine`.
 
 ## Where things are
 
@@ -81,7 +86,7 @@ Unit tests sit next to the code: `tensor.cpp`, `tensor.test.cpp`. `new/tests/` h
 6. **A compiled graph outlives the conversation.** It points at tensors of `KvStorage`, so it is destroyed before them. Fixtures cannot see a needless rebuild, so a test runs two conversations and counts builds: one per key.
 7. **HIP graph capture must keep working.** It gives 7-8% of decode speed (Inkling 2 table in the [root README](../../README.md#one-chip-or-another-card): 81.4 against 75.5 tok/s, 76.3 against 71.2). GPU checks run twice: normally and with `GGML_CUDA_DISABLE_GRAPHS=1`.
 8. **By default our graph equals the old one byte for byte.** A deliberate difference is listed in the spec with its reason.
-9. **Fused operations may cross class boundaries.** One GPU kernel can cover the end of `Experts`, the following convolution and the addition. So `Experts` may return an unfinished result, and `LayerState` completes it.
+9. **Fused operations may cross class boundaries.** One GPU kernel can cover the end of `Experts`, the following convolution and the addition. So `Experts` may return an unfinished result. `Layer` completes it: it builds the fused operation from that result and the tensors that `LayerState` gives.
 
 ## Code rules
 

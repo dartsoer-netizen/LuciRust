@@ -17,7 +17,7 @@ Everything in `new/` is written from scratch. No code is moved or copied from `s
 | `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error`, `Recorder`, and in `ggml/` the wrappers of ggml objects | all of them, on the CPU and the GPU |
 | `new/luci/inkling2/ops/` | fused GPU operations | not started |
 | `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | not started |
-| `new/luci/inkling2/`, state | `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | not started |
+| `new/luci/inkling2/`, state | `Engine`, `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | not started |
 | `new/luci/inkling2/`, generation | `Decoder`, `LinearDecoder`, `TreeDecoder`, `Prefill`, `Draft`, `TwoDsdDraft` | not started |
 | `new/tests/` | fixture copies, `inkling2_graphs/`, `inkling2_synthetic/` | the 32 scenarios are copied to `fixtures/`; graph by graph comparison; writer of the synthetic target model (no drafter files). No scenario is compared yet, only the shape of one graph |
 | `new/docs/spec/inkling2.md` | what the model must compute, deliberate graph differences | written (with `inkling2-2dsd.md`); open: its "Not verified" list, mainly no GPU check of kernel formulas or fused rounding |
@@ -55,7 +55,7 @@ Draft, derived from [`architecture.md`](architecture.md). Every task includes it
 | 4 | Done. `spec/inkling2.md` | | every fact names its source; unverified ones are marked |
 | 5 | Done. Fixture copy, graph recorder, synthetic model for tests | 1 | the recorder writes the fixture format; graphs are compared one by one; a changed graph fails the comparison |
 | 6 | `Inkling2Model`, `LoopSchedule`, GGUF loader | 1, 4 | the synthetic model and a real file load; the schedule gives 48 states, and one pass without a loop; the 60 states of the tree come with task 13 |
-| 7 | `Workspace`, `KvStorage`, `GraphCache`, `LinearState` | 2, 6 | graphs are destroyed before the KV; a repeated key does not build again |
+| 7 | `Engine`, `Workspace`, `KvStorage`, `GraphCache`, `LinearState` | 2, 6 | graphs are destroyed before the KV, the model and the device; a repeated key does not build again; every key field changed on its own builds a new graph |
 | 8 | `Layer` with its parts, `Head`, the `ops/` they need. Start with `decode_t1` `fused`, then the other token counts, then `mixed` | 5, 7 | the target graph matches in 10 scenarios: `decode_*`, `prefill_*` |
 | 9 | `LinearDecoder` with chunked prefill | 8 | two conversations build one graph per key |
 | 10 | First run on the GPU, without a drafter | 3, 9, decision 1 | greedy tokens equal the old engine's; speed is compared by the rule below |
