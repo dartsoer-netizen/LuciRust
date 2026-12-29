@@ -20,7 +20,7 @@ public:
         const luci::Tensor flat = sum.reshape(luci::Shape(6));
         check_.that(sum.shape() == luci::Shape(3, 2));
         check_.that(flat.shape() == luci::Shape(6));
-        graph.expand(flat);
+        graph.result(flat);
 
         const std::array<float, 6> a_values{1, 2, 3, 4, 5, 6};
         const std::array<float, 4> b_values{1, 0, 1, 1};
@@ -32,9 +32,10 @@ public:
         if (!compiled) {
             return;
         }
-        const auto result = compiled->compute(feeds, flat);
+        const auto result = compiled->compute(feeds, std::array{flat});
 
-        check_.that(result == std::vector<float>{11, 23, 35, 13, 27, 41});
+        const std::vector<float> expected{11, 23, 35, 13, 27, 41};
+        check_.that(result == std::vector<luci::Values>{expected});
     }
 
     int exit_code() const { return check_.exit_code(); }

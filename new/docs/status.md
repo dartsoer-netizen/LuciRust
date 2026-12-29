@@ -12,15 +12,16 @@ Everything in `new/` is written from scratch. No code is moved or copied from `s
 
 | Part | Contents | State |
 |---|---|---|
-| `new/deps/llama.cpp/` | vendored ggml, copied as is | built by `new/CMakeLists.txt` for the CPU, or with `-DLUCI_BACKEND=hip` for HIP (with headers in `new/hip_compat/`) |
-| `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error` | all of them, on the CPU and the GPU |
+| `new/deps/llama.cpp/` | vendored ggml, copied as is | built by `new/CMakeLists.txt` for the CPU, or with `-DLUCI_BACKEND=hip` for HIP |
+| `new/hip_compat/` | two small headers the copied ggml needs for HIP | used by the HIP build |
+| `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error`, `Recorder`, and in `ggml/` the wrappers of ggml objects | all of them, on the CPU and the GPU |
 | `new/luci/inkling2/ops/` | fused GPU operations | not started |
 | `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | not started |
 | `new/luci/inkling2/`, state | `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | not started |
 | `new/luci/inkling2/`, generation | `Decoder`, `LinearDecoder`, `TreeDecoder`, `Prefill`, `Draft`, `TwoDsdDraft` | not started |
-| `new/tests/` | fixture copies, `inkling2_graphs/` | not started |
+| `new/tests/` | fixture copies, `inkling2_graphs/`, `inkling2_synthetic/` | the 32 scenarios are copied to `fixtures/`; graph by graph comparison; writer of the synthetic target model (no drafter files). No scenario is compared yet, only the shape of one graph |
 | `new/docs/spec/inkling2.md` | what the model must compute, deliberate graph differences | written (with `inkling2-2dsd.md`); open: its "Not verified" list, mainly no GPU check of kernel formulas or fused rounding |
-| `.github/ci/test_new_boundary.py` | include rules between `new/` and `server/` | written; the rules are in `check_new_boundary.py` |
+| `.github/ci/test_new_boundary.py` | include rules between `new/` and `server/`, and who may include ggml | written; the rules are in `check_new_boundary.py` |
 | Build | CMake files for `new/` | CPU build and tests; CI job `build-new`. HIP build and GPU tests by hand only |
 
 The checks in `.github/ci/` for encapsulation, manual frees, model isolation and architecture names scan `server/src/` only. Nothing checks these rules in `new/` yet.

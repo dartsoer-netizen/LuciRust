@@ -33,3 +33,4 @@ endif()
 
 enable_testing()
 add_subdirectory(luci/graph)
+add_subdirectory(tests)

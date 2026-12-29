@@ -7,6 +7,9 @@
 
 namespace luci {
 
+// A dimension of a Shape: x is the contiguous one.
+enum class Axis { x, y, z, w };
+
 // Sizes of a tensor in ggml order: the first one is contiguous in memory.
 // There are always four; the ones not given are 1.
 class Shape {

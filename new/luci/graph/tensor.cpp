@@ -1,71 +1,169 @@
 #include <luci/graph/tensor.h>
 
+#include <luci/graph/ggml/type_map.h>
+
 #include <ggml-backend.h>
 #include <ggml.h>
 
+#include <string>
+
 namespace luci {
+void Tensor::expand_into(ggml_cgraph * graph) const {
+    ggml_build_forward_expand(graph, tensor_);
+}
 
 Tensor Tensor::mul_mat(const Tensor & right) const {
-    return {context_, ggml_mul_mat(context_, tensor_, right.tensor_)};
+    return wrap(ggml_mul_mat(context_, tensor_, right.tensor_));
 }
 
 Tensor Tensor::add(const Tensor & right) const {
-    return {context_, ggml_add(context_, tensor_, right.tensor_)};
+    return wrap(ggml_add(context_, tensor_, right.tensor_));
 }
 
 Tensor Tensor::reshape(const Shape & shape) const {
     const auto sizes = shape.sizes();
-    return {context_,
-            ggml_reshape_4d(context_, tensor_, sizes[0], sizes[1], sizes[2], sizes[3])};
+    return wrap(ggml_reshape_4d(context_, tensor_, sizes[0], sizes[1], sizes[2], sizes[3]));
 }
 
 Tensor Tensor::rows(const Tensor & indices) const {
-    return {context_, ggml_get_rows(context_, tensor_, indices.tensor_)};
+    return wrap(ggml_get_rows(context_, tensor_, indices.tensor_));
 }
 
 Tensor Tensor::copy_to(const Tensor & target) const {
-    return {context_, ggml_cpy(context_, tensor_, target.tensor_)};
+    return wrap(ggml_cpy(context_, tensor_, target.tensor_));
+}
+
+Tensor Tensor::slice(Axis axis, std::int64_t offset, std::int64_t count) const {
+    const auto dimension = static_cast<std::size_t>(axis);
+    std::array<std::int64_t, 4> sizes{tensor_->ne[0], tensor_->ne[1], tensor_->ne[2],
+                                      tensor_->ne[3]};
+    sizes[dimension] = count;
+    return wrap(ggml_view_4d(context_, tensor_, sizes[0], sizes[1], sizes[2], sizes[3],
+                             tensor_->nb[1], tensor_->nb[2], tensor_->nb[3],
+                             static_cast<std::size_t>(offset) * tensor_->nb[dimension]));
+}
+
+Tensor Tensor::cont() const {
+    return wrap(ggml_cont(context_, tensor_));
+}
+
+Tensor Tensor::permute(Axis x, Axis y, Axis z, Axis w) const {
+    return wrap(ggml_permute(context_, tensor_, static_cast<int>(x), static_cast<int>(y),
+                             static_cast<int>(z), static_cast<int>(w)));
+}
+
+Tensor Tensor::mul(const Tensor & right) const {
+    return wrap(ggml_mul(context_, tensor_, right.tensor_));
+}
+
+Tensor Tensor::rms_norm(float epsilon) const {
+    return wrap(ggml_rms_norm(context_, tensor_, epsilon));
+}
+
+Tensor Tensor::rope_neox(const Tensor & positions, int dimensions, float base) const {
+    // No context extension: scale 1, no extrapolation, attention factor 1.
+    return wrap(ggml_rope_ext(context_, tensor_, positions.tensor_, nullptr, dimensions,
+                              GGML_ROPE_TYPE_NEOX, 0, base, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f));
+}
+
+Tensor Tensor::set_rows(const Tensor & values, const Tensor & rows) const {
+    return wrap(ggml_set_rows(context_, tensor_, values.tensor_, rows.tensor_));
+}
+
+Tensor Tensor::named(std::string_view name) const {
+    ggml_set_name(tensor_, std::string(name).c_str());
+    return *this;
 }
 
 Shape Tensor::shape() const {
     return Shape(tensor_->ne[0], tensor_->ne[1], tensor_->ne[2], tensor_->ne[3]);
 }
 
+bool Tensor::holds(ElementType type) const {
+    return tensor_->type == ggml::TypeMap::of(type);
+}
+
+bool Tensor::contiguous() const {
+    return ggml_is_contiguous(tensor_);
+}
+
+std::size_t Tensor::bytes() const {
+    return ggml_nbytes(tensor_);
+}
+
 std::uintptr_t Tensor::address() const {
     return reinterpret_cast<std::uintptr_t>(tensor_->data);
 }
 
-ggml_tensor * Tensor::create(ggml_context * context, const Shape & shape, ElementType type) {
-    const auto sizes = shape.sizes();
-    const ggml_type stored = type == ElementType::f32 ? GGML_TYPE_F32 : GGML_TYPE_I32;
-    return ggml_new_tensor_4d(context, stored, sizes[0], sizes[1], sizes[2], sizes[3]);
-}
-
-bool Tensor::holds(ElementType type) const {
-    return tensor_->type == (type == ElementType::f32 ? GGML_TYPE_F32 : GGML_TYPE_I32);
-}
-
-bool Tensor::is_node_of(ggml_cgraph * graph) const {
-    for (int i = 0; i < ggml_graph_n_nodes(graph); ++i) {
-        if (ggml_graph_node(graph, i) == tensor_) {
-            return true;
-        }
+void Tensor::keep() const {
+    ggml_set_output(tensor_);
+    // ggml-alloc frees the memory of a view by the flag of its source. A source
+    // with data is a persistent tensor, which is never freed.
+    if (tensor_->view_src != nullptr && tensor_->view_src->data == nullptr) {
+        ggml_set_output(tensor_->view_src);
     }
-    return false;
 }
 
-void Tensor::expand_into(ggml_cgraph * graph) const {
-    ggml_build_forward_expand(graph, tensor_);
-}
-
-void Tensor::upload(std::span<const std::byte> bytes) const {
+void Tensor::write(std::span<const std::byte> bytes) const {
     ggml_backend_tensor_set(tensor_, bytes.data(), 0, bytes.size());
 }
 
-std::vector<float> Tensor::download() const {
+std::vector<float> Tensor::floats() const {
     std::vector<float> values(static_cast<std::size_t>(ggml_nelements(tensor_)));
     ggml_backend_tensor_get(tensor_, values.data(), 0, ggml_nbytes(tensor_));
     return values;
+}
+
+std::vector<std::int32_t> Tensor::integers() const {
+    std::vector<std::int32_t> values(static_cast<std::size_t>(ggml_nelements(tensor_)));
+    ggml_backend_tensor_get(tensor_, values.data(), 0, ggml_nbytes(tensor_));
+    return values;
+}
+
+std::string_view Tensor::name() const {
+    return tensor_->name;
+}
+
+std::string_view Tensor::type_name() const {
+    return ggml_type_name(tensor_->type);
+}
+
+std::string_view Tensor::operation() const {
+    return ggml_op_desc(tensor_);
+}
+
+std::array<std::size_t, 4> Tensor::strides() const {
+    return {tensor_->nb[0], tensor_->nb[1], tensor_->nb[2], tensor_->nb[3]};
+}
+
+std::size_t Tensor::view_offset() const {
+    return tensor_->view_offs;
+}
+
+std::optional<Tensor> Tensor::view_source() const {
+    if (tensor_->view_src == nullptr) {
+        return std::nullopt;
+    }
+    return wrap(tensor_->view_src);
+}
+
+int Tensor::sources() const {
+    int used = GGML_MAX_SRC;
+    while (used > 0 && tensor_->src[used - 1] == nullptr) {
+        --used;
+    }
+    return used;
+}
+
+std::optional<Tensor> Tensor::source(int index) const {
+    if (tensor_->src[index] == nullptr) {
+        return std::nullopt;
+    }
+    return wrap(tensor_->src[index]);
+}
+
+std::span<const std::int32_t> Tensor::parameters() const {
+    return {tensor_->op_params, GGML_MAX_OP_PARAMS / sizeof(std::int32_t)};
 }
 
 }  // namespace luci

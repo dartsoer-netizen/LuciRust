@@ -1,50 +1,82 @@
 #include <luci/graph/compiled_graph.h>
 
-#include <ggml.h>
-
+#include <algorithm>
 #include <string>
 
 namespace luci {
 
-bool Feed::fits(const Graph & graph) const {
-    // Every element type has four bytes.
-    return graph.takes(input_) && input_.holds(type_) &&
-           static_cast<std::size_t>(input_.shape().elements()) * 4 == bytes_.size();
+bool CompiledGraph::accepts(std::span<const Feed> feeds, std::span<const Tensor> results) {
+    for (const Tensor & result : results) {
+        if (!graph_.declares(result) || !result.contiguous() ||
+            !(result.holds(ElementType::f32) || result.holds(ElementType::i32))) {
+            error_ = Error("a result is not declared, not contiguous, or neither f32 nor i32");
+            return false;
+        }
+    }
+    return accepts_feeds(feeds);
 }
 
-bool CompiledGraph::accepts(std::span<const Feed> feeds, const Tensor & result) {
-    if (!graph_.computes(result) || !result.holds(ElementType::f32)) {
-        error_ = Error("the result is not an f32 node of the graph");
-        return false;
-    }
+bool CompiledGraph::accepts_feeds(std::span<const Feed> feeds) {
     for (const Feed & feed : feeds) {
-        if (!feed.fits(graph_)) {
+        const Tensor & input = feed.input();
+        if (!graph_.takes(input) || !input.holds(feed.type()) ||
+            input.bytes() != feed.bytes().size()) {
             error_ = Error("a feed is not for an input of this graph, or has the wrong type "
                            "or number of values");
             return false;
         }
     }
-    if (feeds.size() != graph_.inputs() || !graph_.fed_by(feeds)) {
+    const bool distinct = std::ranges::all_of(feeds, [&](const Feed & feed) {
+        return std::ranges::count_if(feeds, [&](const Feed & other) {
+                   return other.input().same(feed.input());
+               }) == 1;
+    });
+    if (feeds.size() != graph_.inputs() || !distinct) {
         error_ = Error("every input needs exactly one feed");
         return false;
     }
     return true;
 }
 
-std::optional<std::vector<float>> CompiledGraph::compute(std::span<const Feed> feeds,
-                                                         const Tensor & result) {
-    if (!accepts(feeds, result)) {
+std::optional<std::vector<Values>> CompiledGraph::compute(std::span<const Feed> feeds,
+                                                          std::span<const Tensor> results) {
+    if (!accepts(feeds, results)) {
         return std::nullopt;
     }
     for (const Feed & feed : feeds) {
-        feed.upload();
+        feed.input().write(feed.bytes());
     }
-    const auto status = static_cast<ggml_status>(graph_.run(backend_));
-    if (status != GGML_STATUS_SUCCESS) {
-        error_ = Error(std::string("compute failed: ") + ggml_status_to_string(status));
+    return run(results);
+}
+
+std::optional<std::vector<Values>> CompiledGraph::compute(std::span<const Feed> feeds,
+                                                          std::span<const Tensor> results,
+                                                          Recorder & recorder) {
+    if (!accepts(feeds, results)) {
         return std::nullopt;
     }
-    return result.download();
+    for (const Feed & feed : feeds) {
+        feed.input().write(feed.bytes());
+        recorder.upload(feed.input(), 0, feed.bytes());
+    }
+    recorder.record(graph_);
+    return run(results);
+}
+
+std::optional<std::vector<Values>> CompiledGraph::run(std::span<const Tensor> results) {
+    if (const auto failure = graph_.run(device_)) {
+        error_ = Error("compute failed: " + std::string(*failure));
+        return std::nullopt;
+    }
+    std::vector<Values> values;
+    for (const Tensor & result : results) {
+        if (result.holds(ElementType::i32)) {
+            values.emplace_back(result.integers());
+        } else {
+            values.emplace_back(result.floats());
+        }
+    }
+    return values;
 }
 
 }  // namespace luci

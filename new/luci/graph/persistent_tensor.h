@@ -1,6 +1,7 @@
 #pragma once
 
-#include <luci/graph/handles.h>
+#include <luci/graph/ggml/buffer.h>
+#include <luci/graph/ggml/context.h>
 #include <luci/graph/shape.h>
 #include <luci/graph/tensor.h>
 
@@ -15,21 +16,18 @@ namespace luci {
 // and those must be computed by the Backend that made it.
 class PersistentTensor {
 public:
-    Shape shape() const { return in(context_.get()).shape(); }
-
-private:
-    PersistentTensor(ContextHandle context, BufferHandle memory, ggml_tensor * tensor)
+    // `tensor` is a tensor of `context` with its memory in `memory`.
+    PersistentTensor(ggml::Context context, ggml::Buffer memory, const Tensor & tensor)
         : context_(std::move(context)), memory_(std::move(memory)), tensor_(tensor) {}
 
-    // This tensor as a handle whose operations make their nodes in `context`.
-    Tensor in(ggml_context * context) const { return {context, tensor_}; }
+    Shape shape() const { return tensor_.shape(); }
+    // Its handle for a graph, whose operations make their nodes in `context`.
+    Tensor in(const ggml::Context & context) const { return context.adopt(tensor_); }
 
-    ContextHandle context_;
-    BufferHandle memory_;
-    ggml_tensor * tensor_;  // borrowed from context_
-
-    friend class Backend;
-    friend class Graph;
+private:
+    ggml::Context context_;
+    ggml::Buffer memory_;
+    Tensor tensor_;  // borrows context_
 };
 
 }  // namespace luci

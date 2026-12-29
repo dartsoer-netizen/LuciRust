@@ -1,0 +1,2 @@
+add_subdirectory(inkling2_graphs)
+add_subdirectory(inkling2_synthetic)

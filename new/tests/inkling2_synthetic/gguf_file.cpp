@@ -1,0 +1,118 @@
+#include <tests/inkling2_synthetic/gguf_file.h>
+
+#include <bit>
+#include <fstream>
+
+namespace luci::fixtures {
+namespace {
+
+static_assert(std::endian::native == std::endian::little);
+
+constexpr std::uint32_t uint32_value = 4;
+constexpr std::uint32_t float32_value = 6;
+constexpr std::uint32_t bool_value = 7;
+constexpr std::uint32_t string_value = 8;
+constexpr std::uint32_t array_value = 9;
+constexpr std::size_t alignment = 32;
+
+// How ggml stores elements: in blocks of a fixed number of bytes.
+class Blocks {
+public:
+    static std::uint64_t bytes(FileType type, std::int64_t elements) {
+        const auto count = static_cast<std::uint64_t>(elements);
+        switch (type) {
+            case FileType::f32: return count * 4;
+            case FileType::f16: return count * 2;
+            case FileType::q8_0: return count / 32 * 34;
+            case FileType::q4_0:
+            case FileType::iq4_nl: return count / 32 * 18;
+        }
+        return 0;
+    }
+
+    static std::uint64_t aligned(std::uint64_t size) {
+        return (size + alignment - 1) / alignment * alignment;
+    }
+};
+
+}  // namespace
+
+void GgufFile::Bytes::string(std::string_view value) {
+    u64(value.size());
+    data_.append(value);
+}
+
+void GgufFile::Bytes::pad() {
+    data_.resize(Blocks::aligned(data_.size()));
+}
+
+void GgufFile::key(std::string_view name, std::uint32_t value_type) {
+    metadata_.string(name);
+    metadata_.u32(value_type);
+    ++entries_;
+}
+
+void GgufFile::text(std::string_view name, std::string_view value) {
+    key(name, string_value);
+    metadata_.string(value);
+}
+
+void GgufFile::number(std::string_view name, std::uint32_t value) {
+    key(name, uint32_value);
+    metadata_.u32(value);
+}
+
+void GgufFile::real(std::string_view name, float value) {
+    key(name, float32_value);
+    metadata_.f32(value);
+}
+
+void GgufFile::flags(std::string_view name, const std::vector<bool> & values) {
+    key(name, array_value);
+    metadata_.u32(bool_value);
+    metadata_.u64(values.size());
+    for (const bool value : values) {
+        metadata_.u8(value ? 1 : 0);
+    }
+}
+
+void GgufFile::tensor(std::string_view name, FileType type, const Shape & shape) {
+    const auto sizes = shape.sizes();
+    std::uint32_t dimensions = sizes.size();
+    while (dimensions > 1 && sizes[dimensions - 1] == 1) {
+        --dimensions;
+    }
+    tensors_.string(name);
+    tensors_.u32(dimensions);
+    for (std::uint32_t i = 0; i < dimensions; ++i) {
+        tensors_.u64(static_cast<std::uint64_t>(sizes[i]));
+    }
+    tensors_.u32(static_cast<std::uint32_t>(type));
+    tensors_.u64(data_size_);
+    data_size_ += Blocks::aligned(Blocks::bytes(type, shape.elements()));
+    ++count_;
+}
+
+bool GgufFile::write(const std::filesystem::path & path) {
+    Bytes head;
+    for (const char letter : std::string_view("GGUF")) {
+        head.u8(static_cast<std::uint8_t>(letter));
+    }
+    head.u32(3);
+    head.u64(count_);
+    head.u64(entries_);
+    head.append(metadata_);
+    head.append(tensors_);
+    head.pad();
+
+    std::ofstream stream(path, std::ios::binary);
+    stream << head.data() << std::string(data_size_, '\0');
+    stream.close();
+    if (!stream) {
+        error_ = Error("cannot write " + path.string());
+        return false;
+    }
+    return true;
+}
+
+}  // namespace luci::fixtures

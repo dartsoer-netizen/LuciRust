@@ -7,6 +7,8 @@ of every #include is checked:
 
 - new/ may not use "..", may not reach into server/, and may not name a header
   through deps/, which would get past the CMake rule that hides ggml;
+- in new/luci/, only the ggml wrappers (graph/ggml/ and graph/tensor.cpp) and
+  <model>/ops/ may include a ggml header (testing/ holds the probes of this);
 - server/ may not include anything of new/.
 
 new/deps/ is vendored and not scanned. Neither are build directories, the
@@ -58,6 +60,10 @@ def beside(source: str, include: str) -> str:
     return posixpath.normpath(posixpath.join(posixpath.dirname(source), include))
 
 
+# Where new/luci/ may see ggml.
+SEES_GGML = re.compile(r"new/luci/(graph/ggml/|graph/tensor\.cpp$|[^/]+/ops/|testing/)")
+
+
 def new_problem(root: Path, source: str, include: str) -> str | None:
     if ".." in include.split("/"):
         return 'new/ includes are written from the root, without ".."'
@@ -65,6 +71,10 @@ def new_problem(root: Path, source: str, include: str) -> str | None:
         return "a path through deps/ gets past the rule that hides ggml"
     if include.startswith("server/"):
         return "new/ includes server/"
+    header = posixpath.basename(include)
+    if header.startswith(("ggml", "gguf")) and source.startswith("new/luci/"):
+        if not SEES_GGML.match(source):
+            return "ggml is included only by its wrappers and by ops/"
     own = (beside(source, include), posixpath.join("new", include))
     if any((root / path).is_file() for path in own):
         return None
@@ -101,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     found = violations(args.root)
     for line in found:
         print(line)
-    print(f"{len(found)} includes cross the boundary between new/ and server/", file=sys.stderr)
+    print(f"{len(found)} includes break the include rules of new/ and server/", file=sys.stderr)
     return 1 if found else 0
 
 

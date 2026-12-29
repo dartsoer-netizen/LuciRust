@@ -1,20 +1,20 @@
 #pragma once
 
 #include <luci/graph/element_type.h>
-#include <luci/graph/handles.h>
+#include <luci/graph/ggml/allocator.h>
+#include <luci/graph/ggml/compute_graph.h>
+#include <luci/graph/ggml/context.h>
+#include <luci/graph/ggml/device.h>
+#include <luci/graph/persistent_tensor.h>
 #include <luci/graph/shape.h>
 #include <luci/graph/tensor.h>
 
 #include <cstddef>
-#include <span>
+#include <optional>
+#include <string_view>
 #include <vector>
 
-struct ggml_cgraph;
-
 namespace luci {
-
-class Feed;
-class PersistentTensor;
 
 // The description of a computation: its tensors and the order of its nodes.
 // It holds no element data. It adds no nodes and gives no names of its own.
@@ -22,36 +22,41 @@ class PersistentTensor;
 class Graph {
 public:
     // `capacity` bounds both the tensors and the nodes. ggml aborts beyond it.
-    explicit Graph(std::size_t capacity);
+    explicit Graph(std::size_t capacity)
+        : context_(capacity, capacity), nodes_(context_.graph(capacity)) {}
 
     // A tensor whose values are given each time the graph is computed.
     Tensor input(const Shape & shape, ElementType type = ElementType::f32);
     // A tensor that lives outside the graph. The graph borrows it, see
     // PersistentTensor.
-    Tensor use(const PersistentTensor & persistent);
-    // Appends `result` and what it needs to the nodes to compute, in the order
+    Tensor use(const PersistentTensor & persistent) { return persistent.in(context_); }
+    // Appends `tensor` and what it needs to the nodes to compute, in the order
     // of ggml_build_forward_expand.
-    void expand(const Tensor & result);
+    void expand(const Tensor & tensor) { nodes_.expand(tensor); }
+    // Expands `tensor` and declares that its values can be read after a run.
+    // Declare every result before the graph is compiled.
+    void result(const Tensor & tensor);
+
+    bool declares(const Tensor & tensor) const { return among(results_, tensor); }
+    bool takes(const Tensor & input) const { return among(inputs_, input); }
+    std::size_t inputs() const { return inputs_.size(); }
+    const ggml::ComputeGraph & nodes() const { return nodes_; }
+    // Every input is among the leafs: else it gets no memory.
+    bool holds_inputs() const;
+    // Gives every tensor its memory.
+    bool allocate(ggml::Allocator & memory) const { return memory.place(nodes_); }
+    // Why it failed, or nothing.
+    std::optional<std::string_view> run(const ggml::Device & device) const {
+        return device.run(nodes_);
+    }
 
 private:
-    bool empty() const;
-    bool computes(const Tensor & tensor) const;
-    bool takes(const Tensor & input) const;
-    bool fed_by(std::span<const Feed> feeds) const;
-    std::size_t inputs() const { return inputs_.size(); }
-    // One buffer for every tensor of the graph. Null if it cannot be had, or if
-    // no tensor needs memory, as in a graph of views alone.
-    BufferHandle allocate(ggml_backend * backend);
-    // Returns a ggml_status.
-    int run(ggml_backend * backend);
+    static bool among(const std::vector<Tensor> & tensors, const Tensor & tensor);
 
-    ContextHandle context_;
-    ggml_cgraph * graph_;  // borrowed from context_
+    ggml::Context context_;
+    ggml::ComputeGraph nodes_;
     std::vector<Tensor> inputs_;
-
-    friend class Backend;
-    friend class CompiledGraph;
-    friend class Feed;
+    std::vector<Tensor> results_;
 };
 
 }  // namespace luci

@@ -1,16 +1,23 @@
 add_library(luci_graph STATIC
     backend.cpp
     compiled_graph.cpp
+    ggml/allocator.cpp
+    ggml/buffer.cpp
+    ggml/compute_graph.cpp
+    ggml/context.cpp
+    ggml/device.cpp
     graph.cpp
-    handles.cpp
+    recorder.cpp
     tensor.cpp)
 # The root of includes such as <luci/graph/tensor.h>.
 target_include_directories(luci_graph PUBLIC "${PROJECT_SOURCE_DIR}")
 # PRIVATE: a target that links luci_graph gets no ggml include path.
 target_link_libraries(luci_graph PRIVATE ggml)
+# ComputeGraph reads the leafs of a graph, which only ggml-impl.h shows.
+target_include_directories(luci_graph PRIVATE "${PROJECT_SOURCE_DIR}/deps/llama.cpp/ggml/src")
 target_compile_options(luci_graph PRIVATE -Wall -Wextra -Wpedantic)
 
-foreach(name IN ITEMS backend compiled_graph graph)
+foreach(name IN ITEMS backend compiled_graph graph recorder)
     add_executable(luci_${name}_test ${name}.test.cpp)
     target_link_libraries(luci_${name}_test PRIVATE luci_graph)
     target_compile_options(luci_${name}_test PRIVATE -Wall -Wextra -Wpedantic)

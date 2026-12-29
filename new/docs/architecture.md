@@ -62,7 +62,8 @@ A snapshot is a copy of `KvStorage` up to a position. Parking destroys the `Work
 
 | Folder | Contents |
 |---|---|
-| `luci/graph/` | C++ wrapper over ggml: `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error` |
+| `luci/graph/` | C++ wrapper over ggml: `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error`, `Recorder` |
+| `luci/graph/ggml/` | One wrapper per ggml object: `Context`, `ComputeGraph`, `Device`, `Buffer`, `Allocator` (`Tensor` is the sixth) |
 | `luci/inkling2/` | The classes above and the GGUF loader |
 | `luci/inkling2/ops/` | Fused GPU operations of this model |
 | `deps/llama.cpp/` | ggml, copied as is |
@@ -73,7 +74,7 @@ Unit tests sit next to the code: `tensor.cpp`, `tensor.test.cpp`. `new/tests/` h
 ## Invariants
 
 1. **`new` never includes `old`, and `old` never includes `new`.** Includes are written from the root: `<luci/graph/tensor.h>`. No `../`: the compiler would accept it, so CI checks (`.github/ci/test_new_boundary.py`).
-2. **Only `graph/` and `ops/` see ggml.** Elsewhere `#include <ggml.h>` does not compile.
+2. **Only `graph/` and `ops/` see ggml.** Elsewhere `#include <ggml.h>` does not compile. Inside `graph/` only `ggml/` and `tensor.cpp` include it (CI checks). A wrapper never returns its ggml pointer: it lends it to another wrapper for one call.
 3. **Dependencies go one way:** `inkling2` → `ops` → `graph` → ggml. `graph/` knows nothing about models.
 4. **Models are immutable.** Changing state is in the `Workspace` or in the decoder.
 5. **KV exists once.** Changing the decoder never allocates or copies KV.

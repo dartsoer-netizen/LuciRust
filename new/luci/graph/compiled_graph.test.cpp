@@ -1,10 +1,12 @@
 #include <luci/graph/backend.h>
+#include <luci/graph/recorder.h>
 #include <luci/testing/check.h>
 
 #include <array>
 #include <cstdint>
 #include <cstdio>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -23,23 +25,25 @@ public:
         luci::Graph graph(16);
         const luci::Tensor a = graph.input(luci::Shape(2, 2));
         const luci::Tensor x = graph.input(luci::Shape(2));
-        const luci::Tensor y = a.mul_mat(x).add(x);
-        graph.expand(y);
+        const luci::Tensor product = a.mul_mat(x);
+        const luci::Tensor y = product.add(x);
+        graph.result(y);
         auto compiled = backend_.compile(std::move(graph));
         check_.that(compiled.has_value());
         if (!compiled) {
             return;
         }
-        const std::array addresses{a.address(), x.address(), y.address()};
+        const std::array addresses{a.address(), x.address(), product.address(), y.address()};
         check_.that(y.address() != 0);
         const std::array<float, 4> a_values{1, 2, 3, 4};
         for (int run = 0; run < kRuns; ++run) {
             const float r = static_cast<float>(run);
             const std::array<float, 2> x_values{r, 1};
             const std::array feeds{luci::Feed(a, a_values), luci::Feed(x, x_values)};
-            const auto result = compiled->compute(feeds, y);
-            check_.that(result == std::vector<float>{2 * r + 2, 3 * r + 5});
-            check_.that(addresses == std::array{a.address(), x.address(), y.address()});
+            check_.that(compiled->compute(feeds, std::array{y}) ==
+                        floats({2 * r + 2, 3 * r + 5}));
+            check_.that(addresses == std::array{a.address(), x.address(), product.address(),
+                                                y.address()});
         }
     }
 
@@ -53,12 +57,12 @@ public:
         luci::Graph writing(8);
         const luci::Tensor in = writing.input(luci::Shape(3));
         const luci::Tensor written = in.add(in).copy_to(writing.use(*state));
-        writing.expand(written);
+        writing.result(written);
         luci::Graph reading(8);
         const luci::Tensor bias = reading.input(luci::Shape(3));
         const luci::Tensor stored = reading.use(*state);
         const luci::Tensor sum = stored.add(bias);
-        reading.expand(sum);
+        reading.result(sum);
         auto writer = backend_.compile(std::move(writing));
         auto reader = backend_.compile(std::move(reading));
         check_.that(writer.has_value() && reader.has_value());
@@ -72,7 +76,7 @@ public:
         const luci::Tensor table = graph.input(luci::Shape(2, 3));
         const luci::Tensor ids = graph.input(luci::Shape(2), luci::ElementType::i32);
         const luci::Tensor picked = table.rows(ids);
-        graph.expand(picked);
+        graph.result(picked);
         auto compiled = backend_.compile(std::move(graph));
         check_.that(compiled.has_value());
         if (!compiled) {
@@ -83,28 +87,162 @@ public:
             const std::array<std::int32_t, 2> picks{run % 3, 0};
             const std::array feeds{luci::Feed(table, rows), luci::Feed(ids, picks)};
             const float first = static_cast<float>(2 * (run % 3));
-            check_.that(compiled->compute(feeds, picked) ==
-                        std::vector<float>{first + 1, first + 2, 1, 2});
+            check_.that(compiled->compute(feeds, std::array{picked}) ==
+                        floats({first + 1, first + 2, 1, 2}));
+        }
+    }
+
+    void does_not_grow_with_the_length_of_a_chain() {
+        const std::size_t short_chain = memory_of_chain(4);
+        check_.that(short_chain != 0);
+        check_.that(memory_of_chain(64) == short_chain);
+    }
+
+    // `early` is a view of an intermediate node and is read by a later node, and
+    // `late` is read last: neither may be overwritten.
+    void keeps_inputs_and_results_until_they_are_read() {
+        luci::Graph graph(32);
+        const luci::Tensor a = graph.input(luci::Shape(2));
+        const luci::Tensor late = graph.input(luci::Shape(2));
+        const luci::Tensor ids = graph.input(luci::Shape(2), luci::ElementType::i32);
+        const luci::Tensor early = a.add(a).reshape(luci::Shape(1, 2));
+        graph.result(early);
+        const luci::Tensor sum = early.reshape(luci::Shape(2)).add(a).add(a).add(a).add(late);
+        graph.result(sum);
+        const luci::Tensor copied = ids.cont();
+        graph.result(copied);
+        auto compiled = backend_.compile(std::move(graph));
+        check_.that(compiled.has_value());
+        if (!compiled) {
+            return;
+        }
+        const std::array<float, 2> a_values{1, 2};
+        const std::array<float, 2> late_values{100, 200};
+        const std::array<std::int32_t, 2> id_values{7, -3};
+        const std::array feeds{luci::Feed(a, a_values), luci::Feed(late, late_values),
+                               luci::Feed(ids, id_values)};
+        const std::vector<luci::Values> expected{std::vector<float>{105, 210},
+                                                 std::vector<float>{2, 4},
+                                                 std::vector<std::int32_t>{7, -3}};
+        for (int run = 0; run < kRuns; ++run) {
+            check_.that(compiled->compute(feeds, std::array{sum, early, copied}) == expected);
+        }
+    }
+
+    // Graphs that need no memory of their own: views, and a copy from one
+    // persistent tensor to another.
+    void computes_graphs_without_own_memory() {
+        const auto from = backend_.persistent(luci::Shape(2));
+        const auto to = backend_.persistent(luci::Shape(2));
+        check_.that(from.has_value() && to.has_value());
+        if (!from || !to) {
+            return;
+        }
+        luci::Graph filling(8);
+        const luci::Tensor in = filling.input(luci::Shape(2));
+        filling.expand(in.copy_to(filling.use(*from)));
+        luci::Graph copying(8);
+        copying.expand(copying.use(*from).copy_to(copying.use(*to)));
+        luci::Graph viewing(8);
+        const luci::Tensor view = viewing.use(*to).reshape(luci::Shape(1, 2));
+        viewing.result(view);
+        auto filler = backend_.compile(std::move(filling));
+        auto copier = backend_.compile(std::move(copying));
+        auto viewer = backend_.compile(std::move(viewing));
+        check_.that(filler && copier && viewer);
+        if (!filler || !copier || !viewer) {
+            return;
+        }
+        check_.that(copier->memory() == 0 && viewer->memory() == 0);
+        for (int run = 0; run < kRuns; ++run) {
+            const std::array<float, 2> values{static_cast<float>(run), 5};
+            const std::array feeds{luci::Feed(in, values)};
+            check_.that(filler->compute(feeds, {}).has_value());
+            check_.that(copier->compute({}, {}).has_value());
+            check_.that(viewer->compute({}, std::array{view}) ==
+                        floats({static_cast<float>(run), 5}));
+        }
+    }
+
+    // The uploads come in the order of the feeds, and compiling changes nothing
+    // that is recorded.
+    void records_what_runs() {
+        const auto cache = backend_.persistent(luci::Shape(2), luci::ElementType::f32,
+                                               "cache.k.0");
+        check_.that(cache.has_value());
+        if (!cache) {
+            return;
+        }
+        luci::Graph graph(16);
+        const luci::Tensor a = graph.input(luci::Shape(2));
+        const luci::Tensor b = graph.input(luci::Shape(2)).named("b");
+        const luci::Tensor sum = a.add(b).add(graph.use(*cache));
+        graph.result(sum);
+        luci::Recorder before;
+        const std::string described = before.record(graph).graph();
+        auto compiled = backend_.compile(std::move(graph));
+        check_.that(compiled.has_value());
+        if (!compiled) {
+            return;
+        }
+        const std::array<float, 2> values{1, 2};
+        const std::array feeds{luci::Feed(b, values), luci::Feed(a, values)};
+        luci::Recorder recorder;
+        check_.that(!recorder.last());
+        check_.that(compiled->compute(feeds, std::array{sum}, recorder) == floats({2, 4}));
+        const auto recording = recorder.last();
+        check_.that(recording.has_value());
+        if (recording) {
+            check_.that(recording->graph() == described);
+            check_.that(described.find(" cache.k.0 f32 2,1,1,1\n") != std::string::npos);
+            check_.that(recording->uploads().starts_with("uploads 2 graph 0\nU0 L1 b "));
+            check_.that(recording->uploads().find("\nU1 L0 leaf_0 ") != std::string::npos);
         }
     }
 
     int exit_code() const { return check_.exit_code(); }
 
 private:
+    static std::vector<luci::Values> floats(std::vector<float> values) {
+        return {luci::Values(std::move(values))};
+    }
+
+    // The memory of a chain of `length` products with an identity matrix.
+    std::size_t memory_of_chain(int length) {
+        luci::Graph graph(256);
+        const luci::Tensor identity = graph.input(luci::Shape(2, 2));
+        const luci::Tensor x = graph.input(luci::Shape(2));
+        luci::Tensor y = x;
+        for (int i = 0; i < length; ++i) {
+            y = identity.mul_mat(y);
+        }
+        graph.result(y);
+        auto compiled = backend_.compile(std::move(graph));
+        check_.that(compiled.has_value());
+        if (!compiled) {
+            return 0;
+        }
+        const std::array<float, 4> identity_values{1, 0, 0, 1};
+        const std::array<float, 2> x_values{3, 4};
+        const std::array feeds{luci::Feed(identity, identity_values), luci::Feed(x, x_values)};
+        check_.that(compiled->compute(feeds, std::array{y}) == floats({3, 4}));
+        return compiled->memory();
+    }
+
     void write_and_read(luci::CompiledGraph & writer, const luci::Tensor & in,
                         const luci::Tensor & written, luci::CompiledGraph & reader,
                         const luci::Tensor & bias, const luci::Tensor & sum) {
         const std::array<float, 3> bias_values{100, 200, 300};
         const std::array read_feeds{luci::Feed(bias, bias_values)};
         // A persistent tensor starts as zeros.
-        check_.that(reader.compute(read_feeds, sum) == std::vector<float>{100, 200, 300});
+        check_.that(reader.compute(read_feeds, std::array{sum}) == floats({100, 200, 300}));
         for (int run = 0; run < kRuns; ++run) {
             const float r = static_cast<float>(run);
             const std::array<float, 3> in_values{r, r + 1, r + 2};
             const std::array write_feeds{luci::Feed(in, in_values)};
-            check_.that(writer.compute(write_feeds, written).has_value());
-            check_.that(reader.compute(read_feeds, sum) ==
-                        std::vector<float>{100 + 2 * r, 202 + 2 * r, 304 + 2 * r});
+            check_.that(writer.compute(write_feeds, std::array{written}).has_value());
+            check_.that(reader.compute(read_feeds, std::array{sum}) ==
+                        floats({100 + 2 * r, 202 + 2 * r, 304 + 2 * r}));
         }
     }
 
@@ -128,5 +266,9 @@ int main(int argc, char ** argv) {
     test.computes_again_in_the_same_memory();
     test.shares_a_persistent_tensor();
     test.looks_up_rows_by_integer_inputs();
+    test.does_not_grow_with_the_length_of_a_chain();
+    test.keeps_inputs_and_results_until_they_are_read();
+    test.computes_graphs_without_own_memory();
+    test.records_what_runs();
     return test.exit_code();
 }

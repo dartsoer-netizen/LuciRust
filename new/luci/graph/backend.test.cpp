@@ -19,10 +19,27 @@ public:
         check_.that(!backend_.error().message().empty());
     }
 
+    void refuses_an_input_that_is_not_in_the_graph() {
+        luci::Graph graph(8);
+        const luci::Tensor x = graph.input(luci::Shape(2));
+        graph.input(luci::Shape(2));
+        graph.expand(x.add(x));
+        check_.that(!backend_.compile(std::move(graph)));
+    }
+
+    void refuses_an_expanded_result_that_was_not_declared() {
+        luci::Graph graph(8);
+        const luci::Tensor x = graph.input(luci::Shape(2));
+        const luci::Tensor doubled = x.add(x);
+        graph.expand(doubled);
+        const std::array feeds{luci::Feed(x, values_)};
+        refuses(std::move(graph), feeds, doubled);
+    }
+
     void refuses_a_result_that_was_not_expanded() {
         luci::Graph graph(8);
         const luci::Tensor x = graph.input(luci::Shape(2));
-        graph.expand(x.add(x));
+        graph.result(x.add(x));
         const luci::Tensor other = x.add(x);
         const std::array feeds{luci::Feed(x, values_)};
         refuses(std::move(graph), feeds, other);
@@ -33,7 +50,7 @@ public:
         const luci::Tensor x = graph.input(luci::Shape(2));
         const luci::Tensor y = graph.input(luci::Shape(2));
         const luci::Tensor sum = x.add(y);
-        graph.expand(sum);
+        graph.result(sum);
         const std::array feeds{luci::Feed(x, values_)};
         refuses(std::move(graph), feeds, sum);
     }
@@ -43,7 +60,7 @@ public:
         const luci::Tensor x = graph.input(luci::Shape(2));
         const luci::Tensor y = graph.input(luci::Shape(2));
         const luci::Tensor sum = x.add(y);
-        graph.expand(sum);
+        graph.result(sum);
         const std::array feeds{luci::Feed(x, values_), luci::Feed(x, values_)};
         refuses(std::move(graph), feeds, sum);
     }
@@ -52,7 +69,7 @@ public:
         luci::Graph graph(8);
         const luci::Tensor x = graph.input(luci::Shape(3));
         const luci::Tensor doubled = x.add(x);
-        graph.expand(doubled);
+        graph.result(doubled);
         const std::array feeds{luci::Feed(x, values_)};
         refuses(std::move(graph), feeds, doubled);
     }
@@ -61,7 +78,7 @@ public:
         luci::Graph graph(8);
         const luci::Tensor x = graph.input(luci::Shape(2));
         const luci::Tensor doubled = x.add(x);
-        graph.expand(doubled);
+        graph.result(doubled);
         const std::array<std::int32_t, 2> integers{1, 2};
         const std::array feeds{luci::Feed(x, integers)};
         refuses(std::move(graph), feeds, doubled);
@@ -73,7 +90,7 @@ public:
         const luci::Tensor x = graph.input(luci::Shape(2));
         const luci::Tensor foreign = other.input(luci::Shape(2));
         const luci::Tensor doubled = x.add(x);
-        graph.expand(doubled);
+        graph.result(doubled);
         const std::array feeds{luci::Feed(foreign, values_)};
         refuses(std::move(graph), feeds, doubled);
     }
@@ -86,7 +103,7 @@ private:
         auto compiled = backend_.compile(std::move(graph));
         check_.that(compiled.has_value());
         if (compiled) {
-            check_.that(!compiled->compute(feeds, result));
+            check_.that(!compiled->compute(feeds, std::array{result}));
             check_.that(!compiled->error().message().empty());
         }
     }
@@ -106,6 +123,8 @@ int main() {
     }
     BackendTest test(*backend);
     test.refuses_a_graph_without_nodes();
+    test.refuses_an_input_that_is_not_in_the_graph();
+    test.refuses_an_expanded_result_that_was_not_declared();
     test.refuses_a_result_that_was_not_expanded();
     test.refuses_a_missing_feed();
     test.refuses_two_feeds_of_one_input();

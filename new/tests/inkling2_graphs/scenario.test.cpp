@@ -1,0 +1,79 @@
+#include <luci/testing/check.h>
+#include <tests/inkling2_graphs/scenario.h>
+
+#include <string>
+#include <string_view>
+
+namespace {
+
+constexpr std::string_view graphs =
+    "# a header\n"
+    "graph 0 leafs 1 nodes 1\n"
+    "L0 a f32 1,1,1,1\n"
+    "N0 CONT\n"
+    "graph 1 leafs 1 nodes 0\n"
+    "L0 b f32 1,1,1,1\n";
+constexpr std::string_view uploads =
+    "# a header\n"
+    "uploads 1 graph 1\n"
+    "U0 L0 b off=0 size=4 fnv=00\n";
+
+class ScenarioTest {
+public:
+    void splits_by_graph() {
+        check_.that(scenario_.graph(0) ==
+                    "graph 0 leafs 1 nodes 1\nL0 a f32 1,1,1,1\nN0 CONT\n");
+        check_.that(scenario_.graph(1) == "graph 1 leafs 1 nodes 0\nL0 b f32 1,1,1,1\n");
+        check_.that(scenario_.graph(2).empty());
+        check_.that(scenario_.uploads(0).empty());
+        check_.that(scenario_.matches_graph(0, scenario_.graph(0)));
+        check_.that(scenario_.matches_uploads(0, ""));
+    }
+
+    void names_the_first_differing_line() {
+        check_.that(!scenario_.matches_graph(
+            0, "graph 0 leafs 1 nodes 2\nL0 a f32 1,1,1,1\nN0 VIEW\nN1 CONT\n"));
+        check_.that(scenario_.error().message() ==
+                    "test/case: graph 0 at N0\n  expected: N0 CONT\n  actual:   N0 VIEW");
+    }
+
+    void reports_missing_lines_and_counts() {
+        check_.that(!scenario_.matches_graph(1, "graph 1 leafs 1 nodes 0\n"));
+        check_.that(message_has("at L0") && message_has("actual:   <no line>"));
+        check_.that(!scenario_.matches_graph(1, "graph 1 leafs 2 nodes 0\nL0 b f32 1,1,1,1\n"));
+        check_.that(message_has("at the first line"));
+        check_.that(!scenario_.matches_graph(1, "graph 1 leafs 1 nodes 0\nL0 b f32 1,1,1,1"));
+        check_.that(message_has("line endings"));
+        check_.that(!scenario_.matches_graph(2, ""));
+        check_.that(message_has("no graph 2"));
+    }
+
+    void compares_uploads() {
+        check_.that(!scenario_.matches_uploads(1, ""));
+        check_.that(message_has("uploads of graph 1 at U0") && message_has("actual:   <no line>"));
+        check_.that(!scenario_.matches_uploads(
+            1, "uploads 1 graph 1\nU0 L0 b off=0 size=4 fnv=01\n"));
+        check_.that(message_has("at U0"));
+    }
+
+    int exit_code() const { return check_.exit_code(); }
+
+private:
+    bool message_has(std::string_view part) const {
+        return scenario_.error().message().find(part) != std::string::npos;
+    }
+
+    luci::fixtures::Scenario scenario_{"test/case", std::string(graphs), std::string(uploads)};
+    luci::testing::Check check_;
+};
+
+}  // namespace
+
+int main() {
+    ScenarioTest test;
+    test.splits_by_graph();
+    test.names_the_first_differing_line();
+    test.reports_missing_lines_and_counts();
+    test.compares_uploads();
+    return test.exit_code();
+}
