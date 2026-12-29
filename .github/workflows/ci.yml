@@ -113,7 +113,19 @@ jobs:
         # Includes .github/ci. server/model/slow-marked tests need a running
         # luce_server or local model files; no CI job runs them yet, so run
         # them by hand with --base-url/--launch.
-        run: uv run --frozen --no-sync pytest -q -m "not server and not model and not slow"
+        # The tests of the old engine run only when the workflow is started by hand.
+        run: |
+          old=()
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            old=(
+              # --ignore does not leave out a directory of testpaths.
+              --ignore-glob='server/test/python/*'
+              --ignore=.github/ci/test_check_encapsulation.py
+              --ignore=.github/ci/test_function_length.py
+              --ignore=.github/ci/test_sccache_launcher.py
+            )
+          fi
+          uv run --frozen --no-sync pytest -q -m "not server and not model and not slow" "${old[@]}"
 
   build:
     name: Build (cmake + C++ CPU unit tests)

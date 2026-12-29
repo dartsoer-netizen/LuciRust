@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -223,6 +224,40 @@ def test_the_clang_tidy_step(
     assert (got, out) == (code, expected[case])
 
 
+# The tests of the old engine, which only a start by hand runs.
+OLD_TESTS = (
+    "server/test/python",
+    ".github/ci/test_check_encapsulation.py",
+    ".github/ci/test_function_length.py",
+    ".github/ci/test_sccache_launcher.py",
+)
+
+
+def collected_by_the_step(work: Path, event: str) -> set[str]:
+    """The tests that the Python step of ci.yml would run on `event`."""
+    # `uv run --frozen --no-sync` is left off and pytest only collects.
+    pytest_here = f"{shlex.quote(sys.executable)} -m"
+    collect = "--collect-only -p no:cacheprovider"
+    repository = shlex.quote(str(Path(__file__).parents[2]))
+    uv = {"uv": f'shift 3\ncd {repository} && exec {pytest_here} "$@" {collect}'}
+    env = {"GITHUB_EVENT_NAME": event}
+    name = "Python unit tests (no GPU/server/model required)"
+    got, out = run_step(name, work, uv, env, job="uv-workspace")
+    assert got == 0
+    return {line for line in out.splitlines() if "::" in line}
+
+
+@pytest.mark.parametrize("event", ["pull_request", "merge_group", "push"])
+def test_the_old_tests_run_only_by_hand(tmp_path: Path, event: str) -> None:
+    by_hand = collected_by_the_step(tmp_path / "by_hand", "workflow_dispatch")
+    old = {test for test in by_hand if test.startswith(OLD_TESTS)}
+    # Each of the old paths has tests that a start by hand runs.
+    assert all(any(test.startswith(path) for test in old) for path in OLD_TESTS)
+    got = collected_by_the_step(tmp_path / "event", event)
+    assert got <= by_hand
+    assert by_hand - got == old
+
+
 BY_HAND = "github.event_name == 'workflow_dispatch' && "
 
 
@@ -290,6 +325,19 @@ WRONG_WORKFLOWS = {
         '"${BASE#origin/}"',
         '"$BASE"',
         lambda work: test_the_base_of_build_is_resolved_in_a_shallow_checkout(work, "origin/main"),
+    ),
+    "old tests on a pull request": (
+        "ci.yml",
+        ' "${old[@]}"',
+        "",
+        lambda work: test_the_old_tests_run_only_by_hand(work, "pull_request"),
+    ),
+    # pytest does not ignore a directory of testpaths that --ignore names.
+    "old directory named to --ignore": (
+        "ci.yml",
+        "--ignore-glob='server/test/python/*'",
+        "--ignore=server/test/python",
+        lambda work: test_the_old_tests_run_only_by_hand(work, "pull_request"),
     ),
     "new checks on another branch": (
         "new-checks.yml",
