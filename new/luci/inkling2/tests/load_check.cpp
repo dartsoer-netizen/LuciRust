@@ -53,7 +53,10 @@ private:
 class DeviceMemory {
 public:
     static double gib(std::size_t bytes) {
-        return static_cast<double>(bytes) / (1024.0 * 1024.0 * 1024.0);
+        // A binary unit is 1024 of the one below: bytes, KiB, MiB, GiB.
+        constexpr double unit = 1024.0;
+        constexpr double bytes_per_gib = unit * unit * unit;
+        return static_cast<double>(bytes) / bytes_per_gib;
     }
     // What a newly opened GPU reports.
     static std::string free() {

@@ -20,48 +20,77 @@ constexpr std::size_t reserve = std::size_t{9} << 29U;  // 4.5 GiB
 // token takes 2 states * 2 (K, V) * 2 heads * 34 = 272 bytes.
 constexpr std::size_t per_token = 272;
 
+constexpr std::uint32_t head_width = 32;
+constexpr std::uint32_t sliding_window = 1024;
+constexpr std::uint32_t long_context_length = 262144;
+constexpr std::int64_t chunk = 512;
+// The most tokens taken from the context length without a configured value.
+constexpr std::int64_t longest_default_ctx = 65536;
+// The fewest tokens that a fit to the memory gives.
+constexpr std::int64_t fitted_floor = 4096;
+// The memory beside the reserve holds this many tokens.
+constexpr std::size_t tokens_that_fit = 10000;
+
 class CacheSizeTest {
 public:
     void keeps_the_configured_value() {
-        check_.that(size(262144, {512, KvType::q8_0, Fit::off, 12345}, 0).max_ctx() == 12345);
+        constexpr std::int64_t configured_ctx = 12345;
+        const CacheSettings settings(chunk, KvType::q8_0, Fit::off, configured_ctx);
+        check_.that(size(long_context_length, settings, 0).max_ctx() == configured_ctx);
     }
 
     void takes_the_context_length() {
-        const CacheSettings unset(512, KvType::q8_0, Fit::off);
-        check_.that(size(262144, unset, 0).max_ctx() == 65536);
-        check_.that(size(10000, unset, 0).max_ctx() == 10000);
-        check_.that(size(0, unset, 0).max_ctx() == 32768);
+        constexpr std::uint32_t short_context_length = 10000;
+        constexpr std::int64_t ctx_without_length = 32768;
+        const CacheSettings unset(chunk, KvType::q8_0, Fit::off);
+        check_.that(size(long_context_length, unset, 0).max_ctx() == longest_default_ctx);
+        check_.that(size(short_context_length, unset, 0).max_ctx() == short_context_length);
+        check_.that(size(0, unset, 0).max_ctx() == ctx_without_length);
     }
 
     void fits_the_memory() {
-        const CacheSettings fit(512, KvType::q8_0, Fit::to_memory);
+        const CacheSettings fit(chunk, KvType::q8_0, Fit::to_memory);
         // 10000 tokens fit: 39 * 256 = 9984.
-        check_.that(size(262144, fit, reserve + per_token * 10000).max_ctx() == 9984);
+        constexpr std::int64_t fitted_ctx = 9984;
+        const std::size_t memory = reserve + per_token * tokens_that_fit;
+        check_.that(size(long_context_length, fit, memory).max_ctx() == fitted_ctx);
         // More fit than are wanted: 65536.
-        check_.that(size(262144, fit, reserve + per_token * 70000).max_ctx() == 65536);
+        constexpr std::size_t more_than_wanted = 70000;
+        check_.that(size(long_context_length, fit, reserve + per_token * more_than_wanted)
+                        .max_ctx() == longest_default_ctx);
         // F16 rows are 64 bytes, 512 per token: 5312 tokens, 20 * 256 = 5120.
-        const CacheSettings wide(512, KvType::f16, Fit::to_memory);
-        check_.that(size(262144, wide, reserve + per_token * 10000).max_ctx() == 5120);
+        constexpr std::int64_t fitted_f16_ctx = 5120;
+        const CacheSettings wide(chunk, KvType::f16, Fit::to_memory);
+        check_.that(size(long_context_length, wide, memory).max_ctx() == fitted_f16_ctx);
     }
 
     void has_floors_and_rounds() {
-        const CacheSettings fit(512, KvType::q8_0, Fit::to_memory);
-        check_.that(size(262144, fit, reserve + per_token * 100).max_ctx() == 4096);
-        check_.that(size(262144, fit, reserve - 1).max_ctx() == 4096);
+        const CacheSettings fit(chunk, KvType::q8_0, Fit::to_memory);
+        constexpr std::size_t too_few_tokens = 100;
+        check_.that(size(long_context_length, fit, reserve + per_token * too_few_tokens)
+                        .max_ctx() == fitted_floor);
+        check_.that(size(long_context_length, fit, reserve - 1).max_ctx() == fitted_floor);
         // 6000 / 256 = 23, 23 * 256 = 5888.
-        const CacheSettings small(512, KvType::q8_0, Fit::to_memory, 6000);
-        check_.that(size(262144, small, reserve + per_token * 10000).max_ctx() == 5888);
+        constexpr std::int64_t rounded_ctx = 5888;
+        const std::size_t memory = reserve + per_token * tokens_that_fit;
+        const CacheSettings small(chunk, KvType::q8_0, Fit::to_memory, 6000);
+        check_.that(size(long_context_length, small, memory).max_ctx() == rounded_ctx);
         // The floor of the fit is above a small configured value, as in old.
-        const CacheSettings tiny(512, KvType::q8_0, Fit::to_memory, 1000);
-        check_.that(size(262144, tiny, reserve + per_token * 10000).max_ctx() == 4096);
-        const CacheSettings unfitted(512, KvType::q8_0, Fit::off, 1000);
-        check_.that(size(262144, unfitted, 0).max_ctx() == 2048);
+        constexpr std::int64_t least_ctx = 2048;
+        const CacheSettings tiny(chunk, KvType::q8_0, Fit::to_memory, 1000);
+        check_.that(size(long_context_length, tiny, memory).max_ctx() == fitted_floor);
+        const CacheSettings unfitted(chunk, KvType::q8_0, Fit::off, 1000);
+        check_.that(size(long_context_length, unfitted, 0).max_ctx() == least_ctx);
     }
 
     void sizes_the_sliding_ring() {
         // 1024 + max(512, 1536) + 8 and 1024 + 2000 + 8.
-        check_.that(size(0, {512, KvType::q8_0, Fit::off}, 0).sliding() == 2568);
-        check_.that(size(0, {2000, KvType::q8_0, Fit::off}, 0).sliding() == 3032);
+        constexpr std::int64_t long_chunk = 2000;
+        constexpr std::int64_t ring_of_least_chunk = 2568;
+        constexpr std::int64_t ring_of_long_chunk = 3032;
+        check_.that(size(0, {chunk, KvType::q8_0, Fit::off}, 0).sliding() == ring_of_least_chunk);
+        check_.that(size(0, {long_chunk, KvType::q8_0, Fit::off}, 0).sliding() ==
+                    ring_of_long_chunk);
     }
 
     int exit_code() const { return check_.exit_code(); }
@@ -71,9 +100,9 @@ private:
     static CacheSize size(std::uint32_t context_length, const CacheSettings & settings,
                           std::size_t free_memory) {
         Config::Sizes sizes{};
-        sizes.at(static_cast<std::size_t>(Size::head_width)) = 32;
+        sizes.at(static_cast<std::size_t>(Size::head_width)) = head_width;
         sizes.at(static_cast<std::size_t>(Size::key_value_heads)) = 2;
-        sizes.at(static_cast<std::size_t>(Size::sliding_window)) = 1024;
+        sizes.at(static_cast<std::size_t>(Size::sliding_window)) = sliding_window;
         sizes.at(static_cast<std::size_t>(Size::context_length)) = context_length;
         const Config config(sizes, {},
                             {Window::sliding, Window::sliding, Window::global, Window::global});

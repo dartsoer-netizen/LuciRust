@@ -28,6 +28,11 @@ using luci::inkling2::Inkling2Model;
 using luci::inkling2::QueryWeights;
 using luci::inkling2::TapWeights;
 
+// Of the synthetic model. Its loop runs the layers from core_start on.
+constexpr std::size_t layers = 24;
+constexpr int core_start = 6;
+constexpr int core_layers = 12;
+
 // The weight leafs of a fixture as "name type shape". The other leafs belong to
 // caches, inputs and the DSpark drafter; their names are kept apart.
 class Leafs {
@@ -67,12 +72,12 @@ private:
 class Derived {
 public:
     Derived() {
-        for (int layer = 0; layer < 24; ++layer) {
+        for (std::size_t layer = 0; layer < layers; ++layer) {
             add_layer("blk." + std::to_string(layer) + ".");
         }
-        for (int core = 0; core < 12; ++core) {
+        for (int core = 0; core < core_layers; ++core) {
             add_controllers("loop." + std::to_string(core) + ".",
-                            "blk." + std::to_string(6 + core) + ".loop_");
+                            "blk." + std::to_string(core_start + core) + ".loop_");
         }
     }
 
@@ -118,17 +123,25 @@ private:
 class Q8 {
 public:
     static bool holds(const std::vector<std::byte> & blocks, const std::vector<float> & values) {
-        constexpr std::size_t block = 34;  // an f16 scale and 32 int8
-        if (blocks.size() != values.size() / 32 * block) {
+        // A Q8_0 block is an f16 scale and one int8 for each of its 32 values.
+        constexpr std::size_t block_values = 32;
+        constexpr std::size_t block_bytes = 34;
+        // A value is off by at most half a step of its block, plus some slack
+        // for the arithmetic in float.
+        constexpr float steps_off = 0.6f;
+        constexpr float slack = 1e-6f;
+        if (blocks.size() != values.size() / block_values * block_bytes) {
             return false;
         }
         for (std::size_t i = 0; i < values.size(); ++i) {
             std::uint16_t half = 0;
-            std::memcpy(&half, &blocks.at(i / 32 * block), sizeof(half));
+            const std::size_t block = i / block_values * block_bytes;
+            std::memcpy(&half, &blocks.at(block), sizeof(half));
             const float scale = as_float(half);
-            const auto step = static_cast<std::int8_t>(blocks.at(i / 32 * block + 2 + i % 32));
+            const auto step = static_cast<std::int8_t>(
+                blocks.at(block + sizeof(half) + i % block_values));
             const float value = scale * static_cast<float>(step);
-            if (std::abs(value - values.at(i)) > 0.6f * std::abs(scale) + 1e-6f) {
+            if (std::abs(value - values.at(i)) > steps_off * std::abs(scale) + slack) {
                 return false;
             }
         }
@@ -137,12 +150,14 @@ public:
 
 private:
     static float as_float(std::uint16_t half) {
+        // IEEE half: a sign bit, five exponent bits and ten mantissa bits.
+        constexpr std::uint32_t sign_bit = 0x8000U;
         const std::uint32_t bits = half;
         // Five and ten bits: both fit an int.
         const auto exponent = static_cast<int>((bits >> 10U) & 31U);
         const int mantissa = static_cast<int>(bits & 1023U) + (exponent == 0 ? 0 : 1024);
         const float value = std::ldexp(static_cast<float>(mantissa), std::max(exponent, 1) - 25);
-        return (bits & 0x8000U) != 0 ? -value : value;
+        return (bits & sign_bit) != 0 ? -value : value;
     }
 };
 
@@ -166,7 +181,9 @@ public:
         check_.that(loaded == leafs.weights() && loaded.size() == model->tensors().size());
         report(name, leafs, loaded);
         chooses_weights(*model, variant);
-        check_.that(model->layers().size() == 24 && model->schedule().visits().size() == 48);
+        constexpr std::size_t looped_visits = 48;
+        check_.that(model->layers().size() == layers &&
+                    model->schedule().visits().size() == looped_visits);
     }
 
     // Each loaded tensor against the bytes of its sources in the file.
@@ -194,13 +211,15 @@ public:
         if (!model) {
             return;
         }
-        check_.that(model->schedule().visits().size() == 24);
+        check_.that(model->schedule().visits().size() == layers);
         for (const luci::StoredTensor & tensor : model->tensors()) {
             check_.that(!tensor.name().starts_with("loop."));
         }
         // A sliding layer of the core needs no paths for loop messages.
-        const auto & sliding = luci::testing::Element::at(model->layers(), 6);
-        check_.that(sliding.attention().tensors().size() == 8);
+        constexpr std::size_t sliding_core_layer = 6;
+        constexpr std::size_t tensors_without_loop_paths = 8;
+        const auto & sliding = luci::testing::Element::at(model->layers(), sliding_core_layer);
+        check_.that(sliding.attention().tensors().size() == tensors_without_loop_paths);
     }
 
     void refuses_wrong_files() {
@@ -217,7 +236,9 @@ public:
         const auto path = written(Variant::fused, FileData::zeros, Defect::none);
         std::filesystem::resize_file(path, std::filesystem::file_size(path) / 2);
         fails_with(load(path), "the file is truncated");
-        std::filesystem::resize_file(path, 100);
+        // Too short for the header of a GGUF file.
+        constexpr std::uintmax_t cut_header_bytes = 100;
+        std::filesystem::resize_file(path, cut_header_bytes);
         fails_with(load(path), "cannot read the GGUF header");
         fails_with(load(directory_ / "none.gguf"), "cannot read the GGUF header");
     }
@@ -271,7 +292,9 @@ private:
     void chooses_weights(const Inkling2Model & model, Variant variant) {
         const bool fused = variant == Variant::fused;
         const auto & sliding = model.layers().front().attention();
-        const auto & global = luci::testing::Element::at(model.layers(), 5).attention();
+        constexpr std::size_t global_layer = 5;
+        const auto & global =
+            luci::testing::Element::at(model.layers(), global_layer).attention();
         check_.that(sliding.query_weights() ==
                     (fused ? QueryWeights::all_joined : QueryWeights::separate));
         check_.that(global.query_weights() ==

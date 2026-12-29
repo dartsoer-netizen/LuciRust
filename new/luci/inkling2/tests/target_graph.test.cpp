@@ -172,8 +172,9 @@ public:
         using luci::fixtures::Change;
         using luci::fixtures::FileData;
         using luci::fixtures::Heads;
+        constexpr std::uint32_t most_passes = 64;
         Result<Engine> engine = load(Variant::mixed, FileData::zeros, Heads::recorded,
-                                     {Change::set("loop.count", 64)});
+                                     {Change::set("loop.count", most_passes)});
         check_.that(static_cast<bool>(engine));
         if (!engine) {
             return;
@@ -325,12 +326,15 @@ private:
     }
 
     static std::uint64_t hash(const std::vector<luci::Values> & all) {
-        std::uint64_t value = 1469598103934665603ULL;
+        // Byte-wise FNV-1a, to compare runs: any fixed start value serves.
+        constexpr std::uint64_t hash_start = 1469598103934665603ULL;
+        constexpr std::uint64_t fnv_prime = 1099511628211ULL;
+        std::uint64_t value = hash_start;
         for (const luci::Values & values : all) {
             std::visit(
                 [&](const auto & numbers) {
                     for (const std::byte byte : std::as_bytes(std::span(numbers))) {
-                        value = (value ^ std::to_integer<std::uint64_t>(byte)) * 1099511628211ULL;
+                        value = (value ^ std::to_integer<std::uint64_t>(byte)) * fnv_prime;
                     }
                 },
                 values);
@@ -353,8 +357,10 @@ int main(int argc, char ** argv) {
                  luci::testing::Takes::folder_and_fixtures, luci::testing::GpuWord::allowed)
         .run([](const Start & arguments) {
         const bool gpu = arguments.device() == luci::DeviceKind::gpu;
+        // The exit code that CTest reads as a skip.
+        constexpr int skipped = 77;
         if (gpu && !Backend::gpu()) {
-            return 77;
+            return skipped;
         }
         const Step decode("decode_t1", 1, 512, Extra::none);
         const Step start("prefill_t512_pos0", 512, 0, Extra::none);

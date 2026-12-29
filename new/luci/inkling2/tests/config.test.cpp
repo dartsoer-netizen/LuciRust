@@ -21,6 +21,11 @@ using luci::inkling2::Size;
 
 using luci::fixtures::Change;
 
+// Of the logits of the synthetic model.
+constexpr std::uint32_t vocabulary_size = 1088;
+// The head width that the GPU kernels take.
+constexpr std::uint32_t gpu_head_width = 128;
+
 // Reads the metadata of the synthetic model with some keys changed.
 class ConfigTest {
 public:
@@ -37,7 +42,7 @@ public:
             {Size::heads, 4},               {Size::key_value_heads, 2},
             {Size::head_width, 32},         {Size::expert_width, 64},
             {Size::experts, 8},             {Size::experts_used, 2},
-            {Size::vocabulary, 1088},       {Size::vocabulary_unpadded, 1024},
+            {Size::vocabulary, vocabulary_size},       {Size::vocabulary_unpadded, 1024},
             {Size::sliding_window, 1024},   {Size::relative_width, 16},
             {Size::relative_extent, 1024},  {Size::taps, 4},
             {Size::block_size, 6},          {Size::log_scale_floor, 8192},
@@ -56,9 +61,13 @@ public:
         for (const auto & [constant, value] : constants) {
             check_.that(config->constant(constant) == value);
         }
+        constexpr std::size_t loop_start = 6;
+        constexpr std::size_t loop_end = 18;
+        constexpr std::size_t loop_passes = 3;
+        constexpr std::size_t loop_gate_rank = 64;
         const auto & loop = config->loop();
-        check_.that(loop && loop->start() == 6 && loop->end() == 18 && loop->passes() == 3 &&
-                    loop->gate_rank() == 64);
+        check_.that(loop && loop->start() == loop_start && loop->end() == loop_end &&
+                    loop->passes() == loop_passes && loop->gate_rank() == loop_gate_rank);
     }
 
     void refuses_missing_keys() {
@@ -83,42 +92,57 @@ public:
     void takes_neighbouring_keys() {
         const auto vocabulary = read({Change::omit("vocab_size_unpadded")});
         check_.that(accepted(vocabulary) &&
-                    vocabulary->size(Size::vocabulary_unpadded) == 1088);
-        const auto token = read({Change::omit("tokenizer.ggml.eot_token_id"),
-                                 Change::set("tokenizer.ggml.eos_token_id", 7)});
-        check_.that(accepted(token) && token->size(Size::eot_token) == 7);
+                    vocabulary->size(Size::vocabulary_unpadded) == vocabulary_size);
+        constexpr std::uint32_t changed_eos_token = 7;
+        const auto token =
+            read({Change::omit("tokenizer.ggml.eot_token_id"),
+                  Change::set("tokenizer.ggml.eos_token_id", changed_eos_token)});
+        check_.that(accepted(token) && token->size(Size::eot_token) == changed_eos_token);
+        constexpr std::uint32_t neighbour_width = 96;
         const auto width = read({Change::omit("expert_feed_forward_length"),
-                                 Change::set("feed_forward_length", 96)});
-        check_.that(accepted(width) && width->size(Size::expert_width) == 96);
+                                 Change::set("feed_forward_length", neighbour_width)});
+        check_.that(accepted(width) && width->size(Size::expert_width) == neighbour_width);
     }
 
     void refuses_what_the_kernels_cannot_run() {
-        refuses_value("shortconv.l_cache", 5, "the kernels take 4");
+        constexpr std::uint32_t unsupported_taps = 5;
+        constexpr std::uint32_t too_wide_relative = 17;
+        constexpr std::uint32_t too_many_experts = 257;
+        constexpr std::uint32_t allowed_experts = 32;
+        constexpr std::uint32_t too_many_used = 17;
+        constexpr std::uint32_t more_used_than_experts = 9;
+        constexpr std::uint32_t vocabulary_beyond_logits = 1089;
+        refuses_value("shortconv.l_cache", unsupported_taps, "the kernels take 4");
         refuses_value("attn_res.block_size", 3,
                       "24 layers make 8 blocks, the kernels mix at most 7");
-        refuses_value("attention.relative_length", 17, "the kernels take at most 16");
-        refuses_value("expert_count", 257, "the kernels take at most 256");
-        refuses({Change::set("expert_count", 32), Change::set("expert_used_count", 17)},
+        refuses_value("attention.relative_length", too_wide_relative,
+                      "the kernels take at most 16");
+        refuses_value("expert_count", too_many_experts, "the kernels take at most 256");
+        refuses({Change::set("expert_count", allowed_experts),
+                 Change::set("expert_used_count", too_many_used)},
                 "the key inkling2_loop.expert_used_count is 17: the kernels take at most 16");
-        refuses_value("expert_used_count", 9, "the model has only 8 experts");
-        refuses_value("vocab_size_unpadded", 1089, "the logits have only 1088");
+        refuses_value("expert_used_count", more_used_than_experts, "the model has only 8 experts");
+        refuses_value("vocab_size_unpadded", vocabulary_beyond_logits, "the logits have only 1088");
         // 24 layers in blocks of 4 are 6, of 7 with a rest 4.
         for (const std::uint32_t size : {4U, 7U}) {
             check_.that(accepted(read({Change::set("attn_res.block_size", size)})));
         }
-        check_.that(accepted(read({Change::set("expert_count", 256),
-                                   Change::set("expert_used_count", 16)})));
+        constexpr std::uint32_t most_experts = 256;
+        constexpr std::uint32_t most_experts_used = 16;
+        check_.that(accepted(read({Change::set("expert_count", most_experts),
+                                   Change::set("expert_used_count", most_experts_used)})));
     }
 
     // What loading onto a GPU asks for. Reading the metadata accepts both.
     void refuses_heads_the_gpu_cannot_run() {
         refuses_on_gpu({}, "the key inkling2_loop.attention.key_length is 32: the GPU kernels "
                            "take 128");
-        refuses_on_gpu({Change::set("attention.key_length", 128)},
+        refuses_on_gpu({Change::set("attention.key_length", gpu_head_width)},
                        "the key inkling2_loop.attention.head_count is 4: the GPU kernels take 3 "
                        "times head_count_kv, 6");
-        const auto config = read({Change::set("attention.key_length", 128),
-                                  Change::set("attention.head_count", 6)});
+        constexpr std::uint32_t gpu_heads = 6;
+        const auto config = read({Change::set("attention.key_length", gpu_head_width),
+                                  Change::set("attention.head_count", gpu_heads)});
         check_.that(accepted(config) &&
                     static_cast<bool>(KernelLimits::check_on_gpu(*config)));
     }

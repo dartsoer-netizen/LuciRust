@@ -49,11 +49,15 @@ class Prompt {
 public:
     // `count` token ids, other ones for another `seed`.
     static std::vector<std::int32_t> of(std::size_t count, std::int32_t seed) {
+        // Arbitrary, so that the ids vary along a prompt and between seeds.
+        constexpr std::int32_t stride_offset = 37;
+        constexpr std::int32_t square_period = 11;
         std::vector<std::int32_t> ids;
         ids.reserve(count);
         for (std::size_t i = 0; i < count; ++i) {
             const auto step = static_cast<std::int32_t>(i);
-            ids.push_back((step * (seed * 2 + 37) + seed + step * step % 11) % vocabulary);
+            ids.push_back((step * (seed * 2 + stride_offset) + seed + step * step % square_period) %
+                          vocabulary);
         }
         return ids;
     }
@@ -93,8 +97,10 @@ public:
 
     void splits() {
         const std::vector<std::int32_t> ids = Prompt::of(long_prompt, 1);
-        splits(ids, chunk, {512, 512, 76});
-        splits(std::span(ids).first(1024), chunk, {512, 512});
+        constexpr std::size_t two_chunks = 1024;
+        constexpr std::size_t remainder = 76;
+        splits(ids, chunk, {chunk, chunk, remainder});
+        splits(std::span(ids).first(two_chunks), chunk, {chunk, chunk});
         splits(std::span(ids).first(1), chunk, {1});
         check_.that(!Prefill::chunks(ids, 0));
         chunk_of(chunk, short_context, chunk);
@@ -115,11 +121,15 @@ public:
             TargetKey(StreamTokens(3), Outputs::last_token, NoTaps()),
             [&](StepGraph & graph) -> Result<void> {
                 const std::vector<std::int32_t> ids{5, 6, 7};
-                const StepValues values(ids, 11);
+                constexpr std::int32_t first_position = 11;
+                // The position of the first token and the KV length after the last.
+                constexpr std::int32_t kv_length = 14;
+                const std::vector<std::int32_t> positions{first_position, 12, 13};
+                const StepValues values(ids, first_position);
                 const auto feeds = values.feeds(graph);
                 check_.that(holds(feeds.at(0), ids));
-                check_.that(holds(feeds.at(1), {11, 12, 13}));
-                check_.that(holds(feeds.at(2), {11, 14, 0, 14}));
+                check_.that(holds(feeds.at(1), positions));
+                check_.that(holds(feeds.at(2), {first_position, kv_length, 0, kv_length}));
                 return {};
             });
         check_.that(static_cast<bool>(fed));
@@ -318,8 +328,10 @@ int main(int argc, char ** argv) {
     return Start(argc, argv, luci::testing::Takes::folder, luci::testing::GpuWord::allowed)
         .run([](const Start & arguments) {
         const bool gpu = arguments.device() == luci::DeviceKind::gpu;
+        // The exit code that CTest reads as a skip.
+        constexpr int skipped = 77;
         if (gpu && !Backend::gpu()) {
-            return 77;
+            return skipped;
         }
         LinearDecoderTest test(arguments.device(), arguments.folder());
         test.refuses();

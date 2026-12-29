@@ -40,6 +40,11 @@ using luci::testing::MemoryRecord;
 
 using Device = luci::DeviceKind;
 
+// The KV states of the synthetic model: one for every visit of a layer.
+constexpr std::size_t kv_states = 48;
+// All tensors of the KV storage, the rings of the verification included.
+constexpr std::size_t cache_tensors = 192;
+
 // Layer by layer the tiny model has no compute methods yet, so the graphs here
 // are small ones over its real KV storage.
 class Graphs {
@@ -47,7 +52,8 @@ public:
     // Writes its input into the conv state of state 0 and returns it.
     // Writes its input into the conv state of every state.
     static Result<StepGraph> writing(Backend & backend, const KvStorage & kv) {
-        luci::Graph graph(256);
+        constexpr std::size_t capacity = 256;
+        luci::Graph graph(capacity);
         const Tensor in = graph.input(kv.state(0).conv_state().shape());
                 for (std::size_t index = 0; index < kv.states(); ++index) {
             graph.result(in.copy_to(graph.use(kv.state(index).conv_state())));
@@ -57,7 +63,8 @@ public:
 
     static Result<StepGraph> reading(Backend & backend, const KvStorage & kv) {
         const StateTensor state = kv.state(0).conv_state();
-        luci::Graph graph(16);
+        constexpr std::size_t capacity = 16;
+        luci::Graph graph(capacity);
         const Tensor in = graph.input(state.shape());
         const Tensor sum = graph.use(state).tensor().add(in);
         graph.result(sum);
@@ -93,13 +100,14 @@ public:
         // decode_t1 has no ring; the verification has.
         const auto decode = recorded(fixtures_ / name / "decode_t1.txt");
         const auto verify = recorded(fixtures_ / name / "verify_t4.txt");
-        check_.that(decode.size() == 144 && verify.size() == 192);
+        constexpr std::size_t decode_cache_tensors = 144;
+        check_.that(decode.size() == decode_cache_tensors && verify.size() == cache_tensors);
         for (const auto & leafs : {decode, verify}) {
             for (const auto & [leaf, description] : leafs) {
                 check_.that(made.contains(leaf) && made[leaf] == description);
             }
         }
-        check_.that(made.size() == 192 && engine->kv().states() == 48);
+        check_.that(made.size() == cache_tensors && engine->kv().states() == kv_states);
     }
 
     void builds_one_graph_per_key() {
@@ -132,13 +140,14 @@ public:
             return;
         }
         converse(*engine, 2);
-        check_.that(engine->kv().states() == 48 && conv_states_are(engine->kv(), 2));
+        check_.that(engine->kv().states() == kv_states && conv_states_are(engine->kv(), 2));
         const std::size_t records = MemoryLog::records().size();
         const std::size_t builds = engine->graph_builds();
         engine->reset();
         check_.that(conv_states_are(engine->kv(), 0));
-        converse(*engine, 5);
-        check_.that(conv_states_are(engine->kv(), 5));
+        constexpr float second_value = 5;
+        converse(*engine, second_value);
+        check_.that(conv_states_are(engine->kv(), second_value));
         check_.that(MemoryLog::records().size() == records);
         check_.that(engine->graph_builds() == builds && builds == 2);
     }
@@ -170,7 +179,11 @@ public:
         check_.that(count(gone.begin(), storage, MemoryEvent::graph_allocator_freed) == 2);
         check_.that(count(storage, gone.end(), MemoryEvent::graph_allocator_freed) == 0);
         // Embedding, head and three sets and a bank per layer come after the KV.
-        check_.that(count(storage + 1, gone.end(), MemoryEvent::buffer_freed) >= 24 * 4 + 2);
+        constexpr std::ptrdiff_t layers = 24;
+        constexpr std::ptrdiff_t buffers_per_layer = 4;
+        constexpr std::ptrdiff_t embedding_and_head = 2;
+        check_.that(count(storage + 1, gone.end(), MemoryEvent::buffer_freed) >=
+                    layers * buffers_per_layer + embedding_and_head);
         check_.that(!gone.empty() && gone.back().event() == MemoryEvent::device_closed);
         check_.that(count(gone.begin(), gone.end(), MemoryEvent::device_closed) == 1);
     }
@@ -194,9 +207,11 @@ public:
     // For the GPU only: the load refuses the heads before it uploads weights.
     void refuses_heads_the_kernels_cannot_run() {
         using luci::fixtures::Change;
-        refuses({Change::set("attention.key_length", 64)},
+        constexpr std::uint32_t narrow_head_width = 64;
+        constexpr std::uint32_t wrong_heads = 8;
+        refuses({Change::set("attention.key_length", narrow_head_width)},
                 "the key inkling2_loop.attention.key_length is 64: the GPU kernels take 128");
-        refuses({Change::set("attention.head_count", 8)},
+        refuses({Change::set("attention.head_count", wrong_heads)},
                 "the key inkling2_loop.attention.head_count is 8: the GPU kernels take 3 times "
                 "head_count_kv, 6");
     }
@@ -373,8 +388,10 @@ int main(int argc, char ** argv) {
                  luci::testing::Takes::folder_and_fixtures, luci::testing::GpuWord::allowed)
         .run([](const Start & arguments) {
         const Device device = arguments.device();
+        // The exit code that CTest reads as a skip.
+        constexpr int skipped = 77;
         if (device == Device::gpu && !Backend::gpu()) {
-            return 77;
+            return skipped;
         }
         EngineTest test(device, arguments.folder(), arguments.fixtures());
         if (device == Device::gpu) {
