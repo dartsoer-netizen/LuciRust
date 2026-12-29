@@ -62,14 +62,15 @@ Tensor Situ::over(const Tensor & first, std::span<const Tensor>) const {
     return first.custom(node, {});
 }
 
-Tensor ExpertSum::over(const Tensor & first, std::span<const Tensor> others) const {
+Tensor ExpertSum::over(const Tensor & first, std::span<const Tensor> others,
+                       const WritableTensor & state) const {
     const auto down = first.shape().sizes();
     CustomNode node =
         Kernels::node(Kernel::expert_sum, ElementType::f32, Shape(down[0], down[2]));
     node.integer(1, channels_.offset()).integer(2, channels_.write_mode());
     // The third one is the sum of the experts of a second device.
-    const std::array<NodeSource, 7> sources{others[0], others[1], NoSource(), others[2],
-                                            others[3], others[3], others[4]};
+    const std::array<NodeSource, 7> sources{
+        others[0], others[1], NoSource(), others[2], state.tensor(), state.tensor(), others[3]};
     return first.custom(node, sources);
 }
 

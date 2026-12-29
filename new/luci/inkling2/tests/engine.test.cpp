@@ -19,7 +19,7 @@ namespace {
 using luci::Backend;
 using luci::Error;
 using luci::Result;
-using luci::StoredTensor;
+using luci::StateTensor;
 using luci::Tensor;
 using luci::inkling2::CacheSettings;
 using luci::inkling2::Engine;
@@ -54,10 +54,10 @@ public:
     }
 
     static Result<StepGraph> reading(Backend & backend, const KvStorage & kv) {
-        const StoredTensor state = kv.state(0).conv_state();
+        const StateTensor state = kv.state(0).conv_state();
         luci::Graph graph(16);
         const Tensor in = graph.input(state.shape());
-        const Tensor sum = graph.use(state).add(in);
+        const Tensor sum = graph.use(state).tensor().add(in);
         graph.result(sum);
         return compiled(backend, std::move(graph), {in}, {sum});
     }
@@ -85,7 +85,7 @@ public:
             return;
         }
         std::map<std::string, std::string> made;
-        for (const StoredTensor & tensor : engine->kv().tensors()) {
+        for (const StateTensor & tensor : engine->kv().tensors()) {
             made.emplace(tensor.name(), described(tensor));
         }
         // decode_t1 has no ring; the verification has.
@@ -220,7 +220,7 @@ private:
         return engine;
     }
 
-    static std::string described(const StoredTensor & tensor) {
+    static std::string described(const StateTensor & tensor) {
         std::string text(tensor.type_name());
         char between = ' ';
         for (const std::int64_t size : tensor.shape().sizes()) {
@@ -266,7 +266,7 @@ private:
 
     static bool conv_states_are(const KvStorage & kv, float expected) {
         for (std::size_t index = 0; index < kv.states(); ++index) {
-            const StoredTensor state = kv.state(index).conv_state();
+            const StateTensor state = kv.state(index).conv_state();
             const std::vector<std::byte> bytes = state.read(0, state.bytes());
             std::vector<float> values(bytes.size() / sizeof(float));
             std::memcpy(values.data(), bytes.data(), bytes.size());

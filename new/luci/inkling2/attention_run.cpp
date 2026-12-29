@@ -124,7 +124,7 @@ Tensor Attention::read(TargetStep & step, const QueryProjection & queries,
     const Tensor table =
         both.view(Shape(distances, heads, step.tokens()), bytes(distances),
                   bytes(distances * heads), bytes(width * heads * step.tokens()));
-    const std::array others{step.use(state.k()), step.use(state.v()), table,
+    const std::array others{step.use(state.k()).tensor(), step.use(state.v()).tensor(), table,
                             step.meta(),         k_write,             v_write,
                             queries.gate()};
     const ops::Attend operation(window_size(config),
@@ -136,12 +136,12 @@ Tensor Attention::write(TargetStep & step, const Tensor & raw, ops::CacheSide si
                         const NodeSource & taps, const LinearState & state) const {
     const ConvChannels channels(step.config());
     const bool k = side == ops::CacheSide::k;
-    const std::array others{step.use(k ? k_convolution_ : v_convolution_),
-                            step.use(state.conv_state()), step.use(k ? state.k() : state.v()),
-                            step.positions()};
+    const std::array others{step.use(k ? k_convolution_ : v_convolution_), step.positions()};
+    const ops::CacheTarget target(step.use(state.conv_state()),
+                                  step.use(k ? state.k() : state.v()));
     return ops::ConvolutionKvWrite(k ? channels.k() : channels.v(), kv_write(step.config()),
                                    side)
-        .over(raw, others, taps);
+        .over(raw, others, target, taps);
 }
 
 Tensor Attention::attend(TargetStep & step, const QueryProjection & queries,
@@ -151,16 +151,13 @@ Tensor Attention::attend(TargetStep & step, const QueryProjection & queries,
         const Tensor v_write = write(step, keys.v(), ops::CacheSide::v, NoSource(), state);
         return read(step, queries, state, k_write, v_write);
     }
-    const std::array others{keys.v(),
-                            step.use(k_convolution_),
-                            step.use(v_convolution_),
-                            step.use(state.conv_state()),
-                            step.use(state.k()),
-                            step.use(state.v()),
+    const std::array others{keys.v(), step.use(k_convolution_), step.use(v_convolution_),
                             step.positions()};
+    const ops::CacheTargets targets(step.use(state.conv_state()), step.use(state.k()),
+                                    step.use(state.v()));
     const ops::ConvolutionKvWriteBoth operation(kv_write(step.config()),
                                                 ops::StateWrite::in_place);
-    const Tensor written = operation.over(keys.k(), others);
+    const Tensor written = operation.over(keys.k(), others, targets);
     return read(step, queries, state, written, written);
 }
 
@@ -173,14 +170,14 @@ Tensor Attention::attend(TargetStep & step, const QueryProjection & queries,
 
 Tensor Attention::restart(TargetStep & step, const Tensor & out,
                           const LinearState & state) const {
-    const std::array others{step.use(post_convolution_), step.use(state.conv_state())};
-    return ops::Convolution(ConvChannels(step.config()).post()).over(out, others);
+    return ops::Convolution(ConvChannels(step.config()).post())
+        .over(out, step.use(post_convolution_), step.use(state.conv_state()));
 }
 
 Tensor Attention::add(TargetStep & step, const Tensor & out, const Tensor & residual,
                       const LinearState & state) const {
-    const std::array others{step.use(post_convolution_), step.use(state.conv_state()), residual};
-    return ops::ConvolutionAdd(ConvChannels(step.config()).post()).over(out, others);
+    return ops::ConvolutionAdd(ConvChannels(step.config()).post())
+        .over(out, step.use(post_convolution_), step.use(state.conv_state()), residual);
 }
 
 }  // namespace luci::inkling2

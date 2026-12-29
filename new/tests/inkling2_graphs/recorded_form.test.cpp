@@ -3,6 +3,7 @@
 // standard ggml operations. Each layer starts with an Inkling2 operation that
 // does not exist yet; a view stands in for it, so those three lines differ.
 
+#include <luci/graph/backend.h>
 #include <luci/graph/graph.h>
 #include <luci/graph/recorder.h>
 #include <luci/testing/check.h>
@@ -14,6 +15,8 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -25,7 +28,8 @@ enum class Change { none, extra_node, parameter, shape, name };
 
 class ContextWrite {
 public:
-    explicit ContextWrite(Change change) : change_(change) {}
+    ContextWrite(luci::Backend & backend, Change change)
+        : backend_(backend), change_(change) {}
 
     // The uploads are those of the fixture: zeros in a tensor that is not in the
     // graph and in the first input, and the position 512.
@@ -87,12 +91,20 @@ private:
 
     void write(const luci::Tensor & rows, const std::string & name) {
         const std::int64_t length = change_ == Change::shape ? 2048 : 2072;
-        const auto cache = graph_.input(Shape(32, length, 2), ElementType::f16).named(name);
-        graph_.expand(cache.set_rows(rows.permute(Axis::x, Axis::z, Axis::y, Axis::w),
-                                     position_));
+        auto cache = backend_.persistent(Shape(cache_width, length, 2), ElementType::f16, name);
+        if (!cache) {
+            return;  // the recording then misses nodes, and the comparison fails
+        }
+        graph_.expand(rows.permute(Axis::x, Axis::z, Axis::y, Axis::w)
+                          .set_rows_of(graph_.use(*cache), position_));
+        caches_.push_back(std::move(*cache));
     }
 
+    static constexpr std::int64_t cache_width = 32;
+
+    luci::Backend & backend_;  // owned by main
     Change change_;
+    std::vector<luci::PersistentTensor> caches_;  // the graph borrows them
     luci::Graph graph_{128};
     luci::Tensor tokens_ = graph_.input(Shape(128, 4));
     luci::Tensor position_ = graph_.input(Shape(1), ElementType::i32);
@@ -100,10 +112,11 @@ private:
 
 class RecordedFormTest {
 public:
-    explicit RecordedFormTest(luci::fixtures::Scenario & fixture) : fixture_(fixture) {}
+    RecordedFormTest(luci::Backend & backend, luci::fixtures::Scenario & fixture)
+        : backend_(backend), fixture_(fixture) {}
 
     void equals_the_fixture_except_the_stand_ins() {
-        const auto recording = ContextWrite(Change::none).record();
+        const auto recording = ContextWrite(backend_, Change::none).record();
 
         const auto differs = fixture_.matches_graph(1, recording.graph());
         check_.that(!differs && differs.error().message() ==
@@ -119,7 +132,7 @@ public:
     void rejects_a_changed_graph() {
         luci::fixtures::Scenario expected("stand-ins", with_stand_ins(fixture_.graph(1)), "");
         check_.that(static_cast<bool>(
-            expected.matches_graph(1, ContextWrite(Change::none).record().graph())));
+            expected.matches_graph(1, ContextWrite(backend_, Change::none).record().graph())));
         rejects(expected, Change::extra_node, "at N8");
         rejects(expected, Change::parameter, "at N5");
         rejects(expected, Change::shape, "at L6");
@@ -149,13 +162,15 @@ private:
     }
 
     void rejects(luci::fixtures::Scenario & expected, Change change, std::string_view where) {
-        const auto matched = expected.matches_graph(1, ContextWrite(change).record().graph());
+        const auto recording = ContextWrite(backend_, change).record();
+        const auto matched = expected.matches_graph(1, recording.graph());
         check_.that(!matched);
         const std::string message = matched ? std::string() : matched.error().message();
         std::printf("%s\n", message.c_str());
         check_.that(message.find(where) != std::string::npos);
     }
 
+    luci::Backend & backend_;              // owned by main
     luci::fixtures::Scenario & fixture_;
     luci::testing::Check check_;
 };
@@ -172,7 +187,12 @@ int main(int argc, char ** argv) {
         std::fprintf(stderr, "%s\n", fixture.error().message().c_str());
         return 1;
     }
-    RecordedFormTest test(*fixture);
+    auto backend = luci::Backend::cpu();
+    if (!backend) {
+        std::fputs(backend.error().message().c_str(), stderr);
+        return 1;
+    }
+    RecordedFormTest test(*backend, *fixture);
     test.equals_the_fixture_except_the_stand_ins();
     test.rejects_a_changed_graph();
     return test.exit_code();

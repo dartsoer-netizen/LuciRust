@@ -67,11 +67,13 @@ private:
 
 // The weighted sum of the experts, its convolution and the residual, for one
 // token on one device. Sources: the expert outputs, their weights, their ids,
-// the static taps, the conv state, the residual.
+// the static taps, the conv state, the residual. `others` are all but the conv
+// state.
 class ExpertSum {
 public:
     explicit ExpertSum(const Channels & channels) : channels_(channels) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+    Tensor over(const Tensor & first, std::span<const Tensor> others,
+                const WritableTensor & state) const;
 
 private:
     Channels channels_;

@@ -2,8 +2,8 @@
 
 #include <luci/graph/backend.h>
 #include <luci/graph/result.h>
-#include <luci/graph/stored_tensor.h>
-#include <luci/graph/tensor_set.h>
+#include <luci/graph/state_set.h>
+#include <luci/graph/state_tensor.h>
 #include <luci/graph/tensor_spec.h>
 #include <luci/inkling2/cache_settings.h>
 #include <luci/inkling2/cache_size.h>
@@ -27,7 +27,7 @@ public:
                                       const LoopSchedule & schedule,
                                       const CacheSettings & settings, std::size_t free_memory);
 
-    KvStorage(const CacheSize & size, TensorSet memory)
+    KvStorage(const CacheSize & size, StateSet memory)
         : size_(size), memory_(std::move(memory)) {}
 
     const CacheSize & size() const { return size_; }
@@ -38,7 +38,7 @@ public:
                                .subspan(index * LinearState::tensors)
                                .first<LinearState::tensors>());
     }
-    std::span<const StoredTensor> tensors() const { return memory_.tensors(); }
+    std::span<const StateTensor> tensors() const { return memory_.tensors(); }
     std::size_t memory() const { return memory_.memory(); }
     // Makes it ready for a new conversation: zeroes the conv states. K, V and
     // the rings are only read behind the position, so they stay.
@@ -51,7 +51,7 @@ private:
                           const CacheSize & size, std::size_t layer, std::size_t state);
 
     CacheSize size_;
-    TensorSet memory_;
+    StateSet memory_;
 };
 
 }  // namespace luci::inkling2

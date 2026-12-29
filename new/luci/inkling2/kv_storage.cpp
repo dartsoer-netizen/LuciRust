@@ -26,7 +26,7 @@ Result<KvStorage> KvStorage::allocate(Backend & backend, const Config & config,
     if (bytes > free_memory) {
         return Error(what + ", free are " + std::to_string(free_memory));
     }
-    Result<TensorSet> memory = backend.zeros(wanted);
+    Result<StateSet> memory = backend.zeros(wanted);
     if (!memory) {
         return Error(what + ": " + memory.error().message());
     }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <luci/graph/tensor.h>
+#include <luci/graph/writable_tensor.h>
 
 #include <span>
 
@@ -22,11 +23,40 @@ private:
     StateWrite write_;
 };
 
+// What a KV write writes: the conv state and one cache.
+class CacheTarget {
+public:
+    CacheTarget(const WritableTensor & conv_state, const WritableTensor & cache)
+        : conv_state_(conv_state), cache_(cache) {}
+    Tensor conv_state() const { return conv_state_.tensor(); }
+    Tensor cache() const { return cache_.tensor(); }
+
+private:
+    WritableTensor conv_state_;
+    WritableTensor cache_;
+};
+
+// The same for a write of K and V in one.
+class CacheTargets {
+public:
+    CacheTargets(const WritableTensor & conv_state, const WritableTensor & k,
+                 const WritableTensor & v)
+        : conv_state_(conv_state), k_(k), v_(v) {}
+    Tensor conv_state() const { return conv_state_.tensor(); }
+    Tensor k() const { return k_.tensor(); }
+    Tensor v() const { return v_.tensor(); }
+
+private:
+    WritableTensor conv_state_;
+    WritableTensor k_;
+    WritableTensor v_;
+};
+
 // The short convolution. Sources: the input, the static taps, the conv state.
 class Convolution {
 public:
     explicit Convolution(const Channels & channels) : channels_(channels) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+    Tensor over(const Tensor & first, const Tensor & taps, const WritableTensor & state) const;
 
 private:
     Channels channels_;
@@ -36,7 +66,8 @@ private:
 class ConvolutionAdd {
 public:
     explicit ConvolutionAdd(const Channels & channels) : channels_(channels) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+    Tensor over(const Tensor & first, const Tensor & taps, const WritableTensor & state,
+                const Tensor & residual) const;
 
 private:
     Channels channels_;
@@ -65,13 +96,14 @@ private:
 enum class CacheSide : int { k = 0, v = 1 };
 
 // The convolution of K or V and the write into its cache. Sources: the input,
-// the static taps, the conv state, the cache, the positions. `taps` are the
-// dynamic taps of a global layer, or NoSource.
+// the static taps, the conv state, the cache, the positions. `others` are the
+// static taps and the positions. `taps` are the dynamic taps of a global layer,
+// or NoSource.
 class ConvolutionKvWrite {
 public:
     ConvolutionKvWrite(const Channels & channels, const KvWrite & write, CacheSide side)
         : channels_(channels), write_(write), side_(side) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others,
+    Tensor over(const Tensor & first, std::span<const Tensor> others, const CacheTarget & target,
                 const NodeSource & taps) const;
 
 private:
@@ -81,12 +113,14 @@ private:
 };
 
 // K and V without dynamic taps in one. Sources: K, V, their static taps, the
-// conv state, the K cache, the V cache, the positions.
+// conv state, the K cache, the V cache, the positions. `others` are V, the two
+// static taps and the positions.
 class ConvolutionKvWriteBoth {
 public:
     ConvolutionKvWriteBoth(const KvWrite & write, StateWrite state)
         : write_(write), state_(state) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+    Tensor over(const Tensor & first, std::span<const Tensor> others,
+                const CacheTargets & targets) const;
 
 private:
     KvWrite write_;

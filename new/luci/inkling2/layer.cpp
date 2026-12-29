@@ -42,17 +42,17 @@ void Layer::feed_forward(TargetStep & step, Stream & stream, const Tensor & y, c
         step.config().size(Size::embedding));
     const ops::Channels channels(offset, ops::StateWrite::in_place);
     if (experts.sum() == Experts::SumKernel::with_convolution) {
-        const std::array others{experts.weights(), experts.ids(), experts.convolution(),
-                                step.use(state.conv_state()), x};
-        stream.advance(ops::ExpertSum(channels).over(experts.outputs(), others));
+        const std::array others{experts.weights(), experts.ids(), experts.convolution(), x};
+        stream.advance(ops::ExpertSum(channels).over(experts.outputs(), others,
+                                                     step.use(state.conv_state())));
         return;
     }
     const std::array chosen{experts.weights(), experts.ids()};
     const Tensor sum = experts.sum() == Experts::SumKernel::masked
                            ? ops::MaskedSum().over(experts.outputs(), chosen)
                            : experts.outputs().weighted_sum(experts.weights());
-    const std::array others{experts.convolution(), step.use(state.conv_state()), x};
-    stream.advance(ops::ConvolutionAdd(channels).over(sum, others));
+    stream.advance(ops::ConvolutionAdd(channels).over(sum, experts.convolution(),
+                                                      step.use(state.conv_state()), x));
 }
 
 }  // namespace luci::inkling2

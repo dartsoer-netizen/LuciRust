@@ -1,6 +1,6 @@
 #pragma once
 
-#include <luci/graph/stored_tensor.h>
+#include <luci/graph/state_tensor.h>
 
 #include <span>
 
@@ -14,21 +14,21 @@ public:
     static constexpr std::size_t tensors = 4;
     static constexpr std::size_t conv_state_index = 2;
 
-    explicit LinearState(std::span<const StoredTensor, tensors> state)
+    explicit LinearState(std::span<const StateTensor, tensors> state)
         : k_(state[0]), v_(state[1]), conv_state_(state[conv_state_index]), conv_ring_(state[3]) {}
 
-    const StoredTensor & k() const { return k_; }
-    const StoredTensor & v() const { return v_; }
+    const StateTensor & k() const { return k_; }
+    const StateTensor & v() const { return v_; }
     // The last three inputs of each convolution channel.
-    const StoredTensor & conv_state() const { return conv_state_; }
+    const StateTensor & conv_state() const { return conv_state_; }
     // The conv state after each token of a verification.
-    const StoredTensor & conv_ring() const { return conv_ring_; }
+    const StateTensor & conv_ring() const { return conv_ring_; }
 
 private:
-    StoredTensor k_;
-    StoredTensor v_;
-    StoredTensor conv_state_;
-    StoredTensor conv_ring_;
+    StateTensor k_;
+    StateTensor v_;
+    StateTensor conv_state_;
+    StateTensor conv_ring_;
 };
 
 }  // namespace luci::inkling2

@@ -46,3 +46,25 @@ endforeach()
 # Passes only when the compiler reports that ggml.h is missing.
 set_tests_properties(ggml_header_probe PROPERTIES
     PASS_REGULAR_EXPRESSION "ggml\\.h: No such file;'ggml\\.h' file not found")
+
+# A graph writes states only. The same source writes a state, which must
+# compile, and in each other case writes a weight, which must not.
+foreach(case IN ITEMS state copy_to_weight set_rows_of_weight weight_as_state)
+    set(probe luci_probe_write_${case})
+    add_library(${probe} OBJECT EXCLUDE_FROM_ALL weight_write.probe.cpp)
+    target_link_libraries(${probe} PRIVATE luci_graph)
+    string(TOUPPER "LUCI_PROBE_${case}" macro)
+    target_compile_definitions(${probe} PRIVATE ${macro})
+    add_test(NAME write_${case}_probe
+        COMMAND "${CMAKE_COMMAND}" --build "${PROJECT_BINARY_DIR}"
+                --config $<CONFIG> --target ${probe})
+    set_tests_properties(write_${case}_probe PROPERTIES
+        RESOURCE_LOCK build_directory
+        ENVIRONMENT "LC_ALL=C")
+endforeach()
+# GCC and Clang word them differently.
+set_tests_properties(write_copy_to_weight_probe write_set_rows_of_weight_probe PROPERTIES
+    PASS_REGULAR_EXPRESSION
+    "to 'const luci::WritableTensor&';no viable conversion from '(luci::)?Tensor'")
+set_tests_properties(write_weight_as_state_probe PROPERTIES PASS_REGULAR_EXPRESSION
+    "no matching function for call to [^\n]*WritableTensor;no matching [a-z ]+ for [^\n]*WritableTensor")

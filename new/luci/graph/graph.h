@@ -8,8 +8,10 @@
 #include <luci/graph/persistent_tensor.h>
 #include <luci/graph/result.h>
 #include <luci/graph/shape.h>
+#include <luci/graph/state_tensor.h>
 #include <luci/graph/stored_tensor.h>
 #include <luci/graph/tensor.h>
+#include <luci/graph/writable_tensor.h>
 
 #include <cstddef>
 #include <vector>
@@ -33,8 +35,10 @@ public:
     Result<Tensor> borrow(const Tensor & result) { return context_.borrow(result); }
     // A tensor that lives outside the graph. The graph borrows it, see
     // PersistentTensor.
-    Tensor use(const PersistentTensor & persistent) { return persistent.in(context_); }
-    // The same for a tensor of a TensorSet.
+    WritableTensor use(const PersistentTensor & persistent) { return persistent.in(context_); }
+    // The same for a tensor of a StateSet.
+    WritableTensor use(const StateTensor & state) { return WritableTensor(state, context_); }
+    // A weight of a TensorSet. The graph only reads it.
     Tensor use(const StoredTensor & stored) { return stored.in(context_); }
     // Appends `tensor` and what it needs to the nodes to compute, in the order
     // of ggml_build_forward_expand.

@@ -24,7 +24,7 @@ Result<CompiledGraph> Backend::compile(Graph graph) {
 Result<PersistentTensor> Backend::persistent(const Shape & shape, ElementType type,
                                              std::string_view name) {
     const TensorSpec spec(std::string(name), shape, type);
-    Result<TensorSet> memory = zeros({&spec, 1});
+    Result<StateSet> memory = zeros({&spec, 1});
     if (!memory) {
         return memory.error();
     }
@@ -49,16 +49,18 @@ Result<ggml::Buffer> Backend::buffer(const ggml::Context & context, std::string_
     return memory;
 }
 
-Result<TensorSet> Backend::zeros(std::span<const TensorSpec> specs) {
+Result<StateSet> Backend::zeros(std::span<const TensorSpec> specs) {
     ggml::Context context(specs.size(), 0);
-    const std::vector<Tensor> tensors = describe(context, specs);
+    std::vector<StateTensor> states;
+    for (const TensorSpec & spec : specs) {
+        states.emplace_back(context, spec);
+    }
     Result<ggml::Buffer> memory = buffer(context, "tensors");
     if (!memory) {
         return memory.error();
     }
     memory->clear();
-    std::vector<StoredTensor> stored(tensors.begin(), tensors.end());
-    return TensorSet(std::move(context), std::move(*memory), std::move(stored));
+    return StateSet(std::move(context), std::move(*memory), std::move(states));
 }
 
 Result<TensorSet> Backend::load(WeightFile & file, std::span<const TensorRecipe> recipes) {

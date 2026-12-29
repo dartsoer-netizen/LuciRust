@@ -1,6 +1,7 @@
 #include <luci/graph/tensor.h>
 
 #include <luci/graph/custom_node.h>
+#include <luci/graph/writable_tensor.h>
 #include <luci/graph/ggml/buffer.h>
 
 #include <luci/graph/ggml/type_map.h>
@@ -32,8 +33,8 @@ Tensor Tensor::rows(const Tensor & indices) const {
     return wrap(ggml_get_rows(context_, tensor_, indices.tensor_));
 }
 
-Tensor Tensor::copy_to(const Tensor & target) const {
-    return wrap(ggml_cpy(context_, tensor_, target.tensor_));
+Tensor Tensor::copy_to(const WritableTensor & target) const {
+    return wrap(ggml_cpy(context_, tensor_, target.tensor().tensor_));
 }
 
 Tensor Tensor::slice(Axis axis, std::int64_t offset, std::int64_t count) const {
@@ -69,8 +70,9 @@ Tensor Tensor::rope_neox(const Tensor & positions, int dimensions, float base) c
                               GGML_ROPE_TYPE_NEOX, 0, base, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f));
 }
 
-Tensor Tensor::set_rows(const Tensor & values, const Tensor & rows) const {
-    return wrap(ggml_set_rows(context_, tensor_, values.tensor_, rows.tensor_));
+Tensor Tensor::set_rows_of(const WritableTensor & target, const Tensor & rows) const {
+    const Tensor into = target.tensor();
+    return into.wrap(ggml_set_rows(into.context_, into.tensor_, tensor_, rows.tensor_));
 }
 
 Tensor Tensor::mul_mat_id(const Tensor & right, const Tensor & ids) const {

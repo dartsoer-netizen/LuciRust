@@ -13,7 +13,7 @@
 
 namespace luci {
 
-// Tensors in one buffer on a device. It owns the memory, so it must outlive
+// Weights in one buffer on a device: graphs only read them. It owns the memory, so it must outlive
 // every Graph and CompiledGraph that uses one of them, and those must be
 // computed by the Backend that made it.
 class TensorSet {
@@ -25,8 +25,6 @@ public:
     std::span<const StoredTensor> tensors() const { return tensors_; }
     std::optional<StoredTensor> find(std::string_view name) const;
     // Bytes of device memory.
-    // Sets the values of tensors()[index] to zero.
-    void zero(std::size_t index) { tensors_.at(index).in(context_).zero(memory_); }
     std::size_t memory() const { return memory_.size(); }
 
 private:

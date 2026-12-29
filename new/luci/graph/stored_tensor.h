@@ -11,7 +11,8 @@
 
 namespace luci {
 
-// A tensor that has its memory outside any graph. It borrows the TensorSet that
+// A weight: a tensor that has its memory outside any graph and that graphs only
+// read. It borrows the TensorSet that
 // holds it (in Rust a borrow with its lifetime). Graphs use it with Graph::use.
 class StoredTensor {
 public:

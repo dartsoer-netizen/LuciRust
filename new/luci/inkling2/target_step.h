@@ -1,8 +1,10 @@
 #pragma once
 
 #include <luci/graph/graph.h>
+#include <luci/graph/state_tensor.h>
 #include <luci/graph/stored_tensor.h>
 #include <luci/graph/tensor.h>
+#include <luci/graph/writable_tensor.h>
 #include <luci/inkling2/config.h>
 #include <luci/inkling2/step_kernels.h>
 
@@ -32,6 +34,7 @@ public:
     Tensor positions() const { return positions_; }
     Tensor meta() const { return meta_; }
     Tensor use(const StoredTensor & stored) { return graph_.use(stored); }
+    WritableTensor use(const StateTensor & state) { return graph_.use(state); }
     // The rows [H, T] divided by their root mean square, times `weight`.
     Tensor rms_norm(const Tensor & rows, const StoredTensor & weight);
 

@@ -82,7 +82,7 @@ Engine
 │  │     └─ ExpertBank ─ TensorSet
 │  └─ Head ─ TensorSet
 └─ Workspace
-   ├─ KvStorage ─ TensorSet          48 states
+   ├─ KvStorage ─ StateSet           48 states
    └─ GraphCache ─ many × StepGraph
       └─ CompiledGraph
          ├─ Graph ─ Context          nodes
@@ -93,7 +93,7 @@ TensorSet = Context (descriptions) + Buffer (memory)
 
 Borrowed, never owned:
 
-- `Tensor` and `StoredTensor` are handles into a `Context`. A `StepGraph` holds handles of weights and KV.
+- `Tensor`, `StoredTensor` and `StateTensor` are handles into a `Context`. A `StepGraph` holds handles of weights and KV.
 - `CompiledGraph` borrows the `Device` of the `Backend`.
 - `LinearState` is a view of `KvStorage`, made on request and not kept.
 - `TargetGraph`, `TargetStep`, `Stream` and the loader hold references and live only while a graph is built or a file is loaded.
@@ -104,7 +104,7 @@ Destruction goes graphs, KV, weights, device. It follows from the order of the m
 
 | Folder | Contents |
 |---|---|
-| `luci/graph/` | C++ wrapper over ggml: `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Result`, `Error`, `Recorder`, `WeightFile`, `TensorSet` |
+| `luci/graph/` | C++ wrapper over ggml: `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Result`, `Error`, `Recorder`, `WeightFile`, `TensorSet`, `StateSet` |
 | `luci/graph/ggml/` | One wrapper per ggml object: `Context`, `ComputeGraph`, `Device`, `Buffer`, `Allocator`, `FileHeader` (GGUF); `Quantizer` wraps ggml's quantization (`Tensor` is the wrapper outside this folder) |
 | `luci/inkling2/` | The classes above and the GGUF loader |
 | `luci/inkling2/ops/` | Fused GPU operations of this model, written with the wrapper: kernel, shape, sources and parameters of each |
@@ -118,7 +118,7 @@ The tests of a folder are in its subfolder `tests/`: `graph/graph.cpp`, `graph/t
 1. **`new` never includes `old`, and `old` never includes `new`.** Includes are written from the root: `<luci/graph/tensor.h>`. No `../`: the compiler would accept it, so CI checks (`.github/ci/check_new_boundary.py`).
 2. **ggml is used only through our wrapper.** Only `graph/` sees ggml, and there only `ggml/` and `tensor.cpp` include it (CI checks). Elsewhere `#include <ggml.h>` does not compile, `ops/` included: a fused operation is a node with a kernel number, a shape, sources and parameters, and `graph/` makes it without knowing the model. One test compares the kernel numbers with ggml's. A wrapper never returns its ggml pointer: it lends it to another wrapper for one call.
 3. **Dependencies go one way:** `inkling2` → `ops` → `graph` → ggml. `graph/` knows nothing about models.
-4. **Models are immutable.** Changing state is in the `Workspace` or in the decoder.
+4. **Models are immutable.** Changing state is in the `Workspace` or in the decoder. Types enforce it: a graph gets a weight (`StoredTensor`) as a `Tensor`, which no operation writes, and a state (`StateTensor`) as a `WritableTensor`, the only target of a write and what `ops/` takes for each source a kernel writes.
 5. **KV exists once.** Changing the decoder never allocates or copies KV.
 6. **A compiled graph outlives the conversation.** It points at tensors of `KvStorage`, so it is destroyed before them. Fixtures cannot see a needless rebuild, so a test runs two conversations and counts builds: one per key.
 7. **HIP graph capture must keep working.** It gives 7-8% of decode speed (Inkling 2 table in the [root README](../../README.md#one-chip-or-another-card): 81.4 against 75.5 tok/s, 76.3 against 71.2). GPU checks run twice: normally and with `GGML_CUDA_DISABLE_GRAPHS=1`.

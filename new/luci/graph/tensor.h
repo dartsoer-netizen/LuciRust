@@ -26,6 +26,7 @@ class Buffer;
 }  // namespace ggml
 class CustomNode;
 class Tensor;
+class WritableTensor;
 // A source that a kernel goes without.
 class NoSource {};
 // A source of a custom node.
@@ -62,7 +63,10 @@ public:
     Tensor rows(const Tensor & indices) const;
     // Writes this tensor into the memory of `target`, which has as many
     // elements. The result is `target` after the write; it must be expanded.
-    Tensor copy_to(const Tensor & target) const;
+    Tensor copy_to(const WritableTensor & target) const;
+    // Writes row i of this tensor over row rows[i] of `target`. The result is
+    // `target` after the write, like that of copy_to.
+    Tensor set_rows_of(const WritableTensor & target, const Tensor & rows) const;
     // `count` elements of `axis` from `offset`, as a view of this tensor.
     Tensor slice(Axis axis, std::int64_t offset, std::int64_t count) const;
     // A contiguous copy.
@@ -77,8 +81,6 @@ public:
     // Rotary position embedding, GPT-NeoX layout, of the first `dimensions`
     // elements of each row. `positions` is i32.
     Tensor rope_neox(const Tensor & positions, int dimensions, float base) const;
-    // This tensor with row rows[i] replaced by row i of `values`.
-    Tensor set_rows(const Tensor & values, const Tensor & rows) const;
     // The product of ggml_mul_mat_id: for this [k, m, n], the matrices that
     // `ids` (i32) names for each row of `right`.
     Tensor mul_mat_id(const Tensor & right, const Tensor & ids) const;

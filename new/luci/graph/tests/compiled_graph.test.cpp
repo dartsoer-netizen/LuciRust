@@ -59,7 +59,7 @@ public:
         writing.result(written);
         luci::Graph reading(8);
         const luci::Tensor bias = reading.input(luci::Shape(3));
-        const luci::Tensor stored = reading.use(*state);
+        const luci::Tensor stored = reading.use(*state).tensor();
         const luci::Tensor sum = stored.add(bias);
         reading.result(sum);
         auto writer = backend_.compile(std::move(writing));
@@ -155,9 +155,9 @@ public:
         const luci::Tensor in = filling.input(luci::Shape(2));
         filling.expand(in.copy_to(filling.use(*from)));
         luci::Graph copying(8);
-        copying.expand(copying.use(*from).copy_to(copying.use(*to)));
+        copying.expand(copying.use(*from).tensor().copy_to(copying.use(*to)));
         luci::Graph viewing(8);
-        const luci::Tensor view = viewing.use(*to).reshape(luci::Shape(1, 2));
+        const luci::Tensor view = viewing.use(*to).tensor().reshape(luci::Shape(1, 2));
         viewing.result(view);
         auto filler = backend_.compile(std::move(filling));
         auto copier = backend_.compile(std::move(copying));
@@ -189,7 +189,7 @@ public:
         luci::Graph graph(16);
         const luci::Tensor a = graph.input(luci::Shape(2));
         const luci::Tensor b = graph.input(luci::Shape(2)).named("b");
-        const luci::Tensor sum = a.add(b).add(graph.use(*cache));
+        const luci::Tensor sum = a.add(b).add(graph.use(*cache).tensor());
         graph.result(sum);
         luci::Recorder before;
         const std::string described = before.record(graph).graph();
