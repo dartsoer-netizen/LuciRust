@@ -8,7 +8,7 @@ of every #include is checked:
 - new/ may not use "..", may not reach into server/, and may not name a header
   through deps/, which would get past the CMake rule that hides ggml;
 - in new/luci/, only the ggml wrappers (graph/ggml/ and graph/tensor.cpp) and
-  <model>/ops/ may include a ggml header (testing/ holds the probes of this);
+  <model>/ops/ may include a ggml header; graph/tests/ggml_header.probe.cpp tests this;
 - server/ may not include anything of new/.
 
 new/deps/ is vendored and not scanned. Neither are build directories, the
@@ -61,7 +61,9 @@ def beside(source: str, include: str) -> str:
 
 
 # Where new/luci/ may see ggml.
-SEES_GGML = re.compile(r"new/luci/(graph/ggml/|graph/tensor\.cpp$|[^/]+/ops/|testing/)")
+SEES_GGML = re.compile(
+    r"new/luci/(graph/ggml/|graph/tensor\.cpp$|[^/]+/ops/|graph/tests/ggml_header\.probe\.cpp$)"
+)
 
 
 def new_problem(root: Path, source: str, include: str) -> str | None:

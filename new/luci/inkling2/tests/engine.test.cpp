@@ -1,4 +1,4 @@
-#include <luci/graph/memory_log.h>
+#include <luci/graph/tests/memory_log.h>
 #include <luci/inkling2/engine.h>
 #include <luci/testing/check.h>
 #include <tests/inkling2_synthetic/model.h>

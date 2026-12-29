@@ -1,4 +1,4 @@
-#include <luci/graph/memory_log.h>
+#include <luci/graph/tests/memory_log.h>
 
 // The wrapped functions of ggml, see the --wrap options in CMakeLists.txt.
 struct ggml_backend;
