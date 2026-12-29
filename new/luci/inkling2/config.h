@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -78,8 +79,12 @@ public:
     using Sizes = std::array<std::uint32_t, static_cast<std::size_t>(Size::count)>;
     using Constants = std::array<float, static_cast<std::size_t>(Constant::count)>;
 
-    // The metadata of an Inkling2 file. A missing key has its default.
+    // The metadata of an Inkling2 file. Every key is required, except the three
+    // that a neighbouring key stands in for (spec section 1). Refuses the sizes
+    // that the kernels cannot run, see KernelLimits.
     static Result<Config> read(const WeightFile & file);
+    // The full key of a size in the file that the model is from.
+    std::string key(Size size) const;
 
     Config(const Sizes & sizes, const Constants & constants, std::vector<Window> windows)
         : sizes_(sizes), constants_(constants), windows_(std::move(windows)) {}

@@ -1,5 +1,6 @@
 #include <tests/inkling2_synthetic/model.h>
 
+#include <algorithm>
 #include <string_view>
 #include <vector>
 
@@ -37,12 +38,14 @@ public:
 
 }  // namespace
 
-Model::Model(Variant variant, FileData data, Defect defect, Heads heads)
+Model::Model(Variant variant, FileData data, Defect defect, Heads heads,
+             std::vector<Change> changes)
     : variant_(variant),
       heads_(heads == Heads::computable ? 6 : 4),
       kv_heads_(2),
       head_width_(heads == Heads::computable ? 128 : 32),
       defect_(defect),
+      changes_(std::move(changes)),
       file_(data) {
     add_metadata();
     add_tensors();
@@ -54,44 +57,79 @@ void Model::add_metadata() {
                                        : defect_ == Defect::no_loop ? "inkling2"
                                                                     : "llama");
     file_.text("general.name", "inkling2-synthetic");
-    if (defect_ == Defect::no_optional_keys) {
-        add_window_pattern();
-        return;
-    }
-    file_.number(Rules::key("block_count", defect_), layers);
-    file_.number(Rules::key("context_length", defect_), 262144);
-    file_.number(Rules::key("embedding_length", defect_), width);
-    file_.number(Rules::key("attention.head_count", defect_), heads_);
-    file_.number(Rules::key("attention.head_count_kv", defect_), kv_heads_);
-    file_.number(Rules::key("attention.key_length", defect_), head_width_);
-    file_.number(Rules::key("expert_feed_forward_length", defect_), expert_width);
-    file_.number(Rules::key("expert_count", defect_), experts);
-    file_.number(Rules::key("expert_used_count", defect_), experts_used);
-    file_.number(Rules::key("vocab_size", defect_), padded_vocabulary);
-    file_.number(Rules::key("vocab_size_unpadded", defect_), vocabulary);
-    file_.number(Rules::key("attention.sliding_window", defect_), 1024);
-    file_.number(Rules::key("attention.relative_length", defect_), relative_width);
-    file_.number(Rules::key("attention.relative_extent", defect_), relative_extent);
-    file_.number(Rules::key("shortconv.l_cache", defect_), convolution);
-    file_.number(Rules::key("attn_res.block_size", defect_), block_size);
-    file_.number(Rules::key("attention.log_scale_floor", defect_), 8192);
-    file_.real(Rules::key("attention.log_scale_alpha", defect_), 0.1f);
-    file_.real(Rules::key("attention.layer_norm_rms_epsilon", defect_), 1e-6f);
-    file_.real(Rules::key("attention.qk_clip", defect_), 22.62741661f);
-    file_.real(Rules::key("attention.relative_clip", defect_), 8.0f);
-    file_.real(Rules::key("activation.situ_beta", defect_), 4.0f);
-    file_.real(Rules::key("activation.situ_linear_beta", defect_), 25.0f);
-    file_.real(Rules::key("expert_weights_scale", defect_), 8.0f);
-    file_.real(Rules::key("final_logit_softcapping", defect_), 30.0f);
-    file_.number(Rules::key("loop.start", defect_), loop_start);
-    file_.number(Rules::key("loop.end", defect_),
-                 defect_ == Defect::empty_core ? loop_start : loop_end);
-    file_.number(Rules::key("loop.count", defect_), loop_passes);
-    file_.number(Rules::key("loop.gate_rank", defect_), gate_rank);
-    file_.number("tokenizer.ggml.eos_token_id", vocabulary - 2);
-    file_.number("tokenizer.ggml.eot_token_id", vocabulary - 2);
+    number("block_count", layers);
+    number("context_length", 262144);
+    number("embedding_length", width);
+    number("attention.head_count", heads_);
+    number("attention.head_count_kv", kv_heads_);
+    number("attention.key_length", head_width_);
+    number("expert_feed_forward_length", expert_width);
+    number("expert_count", experts);
+    number("expert_used_count", experts_used);
+    number("vocab_size", padded_vocabulary);
+    number("vocab_size_unpadded", vocabulary);
+    number("attention.sliding_window", 1024);
+    number("attention.relative_length", relative_width);
+    number("attention.relative_extent", relative_extent);
+    number("shortconv.l_cache", convolution);
+    number("attn_res.block_size", block_size);
+    number("attention.log_scale_floor", 8192);
+    real("attention.log_scale_alpha", 0.1f);
+    real("attention.layer_norm_rms_epsilon", 1e-6f);
+    real("attention.qk_clip", 22.62741661f);
+    real("attention.relative_clip", 8.0f);
+    real("activation.situ_beta", 4.0f);
+    real("activation.situ_linear_beta", 25.0f);
+    real("expert_weights_scale", 8.0f);
+    real("final_logit_softcapping", 30.0f);
+    number("loop.start", loop_start);
+    number("loop.end", defect_ == Defect::empty_core ? loop_start : loop_end);
+    number("loop.count", loop_passes);
+    number("loop.gate_rank", gate_rank);
+    number("tokenizer.ggml.eos_token_id", vocabulary - 2);
+    number("tokenizer.ggml.eot_token_id", vocabulary - 2);
 
+    add_changed_keys();
     add_window_pattern();
+}
+
+std::string Model::key(std::string_view name) const {
+    return name.starts_with("tokenizer.") ? std::string(name) : Rules::key(name, defect_);
+}
+
+const Change * Model::change_of(std::string_view name) const {
+    const auto found = std::ranges::find(changes_, name, &Change::name);
+    return found == changes_.end() ? nullptr : &*found;
+}
+
+int Model::changed(std::string_view name, int usual) const {
+    const Change * change = change_of(name);
+    return change && !change->omits() ? static_cast<int>(change->value()) : usual;
+}
+
+void Model::number(std::string_view name, std::uint32_t value) {
+    written_.emplace_back(name);
+    const Change * change = change_of(name);
+    if (!change) {
+        file_.number(key(name), value);
+    } else if (!change->omits()) {
+        file_.number(key(name), change->value());
+    }
+}
+
+void Model::real(std::string_view name, float value) {
+    const Change * change = change_of(name);
+    if (!change || !change->omits()) {
+        file_.real(key(name), value);
+    }
+}
+
+void Model::add_changed_keys() {
+    for (const Change & change : changes_) {
+        if (!change.omits() && std::ranges::find(written_, change.name()) == written_.end()) {
+            file_.number(key(change.name()), change.value());
+        }
+    }
 }
 
 void Model::add_window_pattern() {
@@ -119,7 +157,8 @@ void Model::add_tensors() {
     if (defect_ == Defect::no_loop) {
         return;
     }
-    for (int layer = loop_start; layer < loop_end; ++layer) {
+    const int end = changed("loop.end", loop_end);
+    for (int layer = changed("loop.start", loop_start); layer < end; ++layer) {
         add_loop_controllers(Rules::block(layer));
     }
 }

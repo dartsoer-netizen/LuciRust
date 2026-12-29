@@ -78,6 +78,10 @@ The architecture is `inkling2_loop` or `inkling2` (LD:426-434). Keys below carry
 
 A KV cache covers the convolution channels `sconv_channels = 2*Hk*D + 2*H` (LD:465).
 
+The Default column is what `old` does with a missing key. `new` differs on purpose: every key is required, and a missing one is an error that names it. A default is a number of one model, so a file that lacks a key would run as that model and compute wrong results without a message. Only three keys are taken from a neighbour: `vocab_size_unpadded` from `vocab_size`, `tokenizer.ggml.eot_token_id` from `tokenizer.ggml.eos_token_id`, and `expert_feed_forward_length` from `feed_forward_length`. The loop keys are required in an `inkling2_loop` file.
+
+`new` also refuses sizes that the kernels cannot run (`new/luci/inkling2/kernel_limits.h`): `shortconv.l_cache` other than 4, more than 7 blocks (`block_count` over `attn_res.block_size`, rounded up), `attention.relative_length` over 16, `expert_count` over 256, `expert_used_count` over 16 or over `expert_count`, and `vocab_size_unpadded` over `vocab_size`. Loading onto a GPU also refuses `attention.key_length` other than 128 and `attention.head_count` other than 3 times `attention.head_count_kv`: only the GPU kernels assert them, and the recorded graphs are of a model with narrower heads that the CPU builds.
+
 ### Schedule
 
 - Visits = `n_phys + (passes-1) * (core_end - core_start)` (LD:472). With the defaults: 6 prelude + 3 × 12 core + 6 coda = 48.
@@ -193,7 +197,7 @@ Block rule: when a physical layer index is a multiple of 6, the attention input 
 ### 3.2 Passes and loop messages
 
 - Before core pass 0 the engine saves the stream (`prelude`) and the block list (GR:148-153).
-- At the start of pass `p > 0`: `bank_out` = the stream after the previous pass. `bank` = the blocks that pass pushed, without its first one. The stream is reset to `prelude` and the block list to the prelude blocks (GR:155-161).
+- At the start of pass `p > 0`: `bank_out` = the stream after the previous pass. `bank` = the blocks that pass pushed, without its first one. The stream is reset to `prelude` and the block list to the prelude blocks (GR:155-161). `bank` is empty if that pass pushed at most one block (no core layer starts one). `old` clamps the count to 0 in the wavefront (GR:1208) but builds an invalid range in decode (GR:156).
 - Each core visit with `p > 0` builds 4 messages: the AttnRes mix of states `bank..., bank_out` with the query columns of `loop_msg_query`, without norm (GR:177-189). With the defaults the states are the pass's layer-12 input and the pass output (from reading).
 
 ### 3.3 Loop controller

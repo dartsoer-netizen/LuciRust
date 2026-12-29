@@ -12,6 +12,7 @@ add_library(luci_inkling2 STATIC
     head_run.cpp
     input_mix.cpp
     input_mix_run.cpp
+    kernel_limits.cpp
     kv_storage.cpp
     layer.cpp
     loader.cpp

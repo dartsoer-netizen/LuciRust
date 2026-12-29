@@ -18,7 +18,6 @@ constexpr std::int64_t least = 2048;
 // The sliding ring holds a window, a chunk of at least this and the tokens of
 // one verification.
 constexpr std::int64_t least_chunk = 1536;
-constexpr std::int64_t verify_slack = 8;
 
 }  // namespace
 
@@ -26,7 +25,7 @@ CacheSize::CacheSize(const Config & config, const LoopSchedule & schedule,
                      const CacheSettings & settings, std::size_t free_memory)
     : type_(settings.type() == KvType::f16 ? ElementType::f16 : ElementType::q8_0),
       sliding_(config.size(Size::sliding_window) +
-               std::max(settings.max_chunk(), least_chunk) + verify_slack),
+               std::max(settings.max_chunk(), least_chunk) + verification_tokens),
       max_ctx_(wanted(config, settings)) {
     if (settings.fit() == Fit::to_memory) {
         max_ctx_ = fitted(max_ctx_, global_bytes(config, schedule), free_memory);

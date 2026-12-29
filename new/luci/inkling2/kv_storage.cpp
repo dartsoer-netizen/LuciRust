@@ -4,14 +4,6 @@
 
 namespace luci::inkling2 {
 
-namespace {
-
-// Conv inputs kept per channel, and tokens of one verification.
-constexpr std::int64_t history = 3;
-constexpr std::int64_t ring = 8;
-
-}  // namespace
-
 Result<KvStorage> KvStorage::allocate(Backend & backend, const Config & config,
                                       const LoopSchedule & schedule,
                                       const CacheSettings & settings, std::size_t free_memory) {
@@ -55,11 +47,14 @@ void KvStorage::add_state(std::vector<TensorSpec> & specs, const Config & config
     const std::int64_t channels = 2 * heads * d + 2 * config.size(Size::embedding);
     const std::int64_t tokens =
         config.window(layer) == Window::global ? size.max_ctx() : size.sliding();
+    // The convolution keeps the inputs of each channel that its next taps read.
+    const std::int64_t history = config.size(Size::taps) - 1;
     const std::string index = "." + std::to_string(state);
     specs.emplace_back("cache.k" + index, Shape(d, tokens, heads), size.type());
     specs.emplace_back("cache.v" + index, Shape(d, tokens, heads), size.type());
     specs.emplace_back("cache.conv" + index, Shape(history, channels), ElementType::f32);
-    specs.emplace_back("cache.conv_ring" + index, Shape(history, channels, ring),
+    specs.emplace_back("cache.conv_ring" + index,
+                       Shape(history, channels, CacheSize::verification_tokens),
                        ElementType::f32);
 }
 

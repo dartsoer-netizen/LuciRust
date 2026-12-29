@@ -26,6 +26,11 @@ Result<Device> Device::opened(ggml_backend * backend) {
     return Device(std::move(handle));
 }
 
+DeviceKind Device::kind() const {
+    const auto type = ggml_backend_dev_type(ggml_backend_get_device(backend_.get()));
+    return type == GGML_BACKEND_DEVICE_TYPE_CPU ? DeviceKind::cpu : DeviceKind::gpu;
+}
+
 std::size_t Device::free_memory() const {
     std::size_t free = 0;
     std::size_t total = 0;

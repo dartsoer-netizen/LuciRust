@@ -51,7 +51,7 @@ public:
     void join(const std::string & name, std::vector<FileTensor> parts);
     // The bytes of `parts` in a tensor of `shape`.
     void stack(const std::string & name, const Shape & shape, std::vector<FileTensor> parts);
-    // The f32 `parts` as one q8_0 tensor. The width must be a multiple of 32.
+    // The f32 `parts` as one q8_0 tensor. The width must be whole q8_0 blocks.
     void quantize(const std::string & name, const Shape & shape, std::vector<FileTensor> parts);
     void append(std::vector<TensorRecipe> others);
 

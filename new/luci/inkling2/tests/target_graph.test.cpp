@@ -116,7 +116,11 @@ class TargetGraphTest {
 public:
     TargetGraphTest(Device device, const std::filesystem::path & directory,
                     const std::filesystem::path & fixtures)
-        : device_(device), path_(directory / "target_graph.gguf"), fixtures_(fixtures) {}
+        : device_(device), fixtures_(fixtures) {
+        // The CPU and the GPU test run at the same time, each writes its own file.
+        path_ = directory / (device == Device::gpu ? "target_graph_gpu.gguf"
+                                                   : "target_graph.gguf");
+    }
 
     // Every scenario of one variant, on one engine: graphs of equal keys are
     // one graph with other uploads.
@@ -138,7 +142,8 @@ public:
     // what is not built is an error.
     void builds_once() {
         Result<Engine> engine = load(Variant::fused, luci::fixtures::FileData::zeros,
-                                     luci::fixtures::Heads::recorded);
+                                     device_ == Device::gpu ? luci::fixtures::Heads::computable
+                                                            : luci::fixtures::Heads::recorded);
         check_.that(static_cast<bool>(engine));
         if (!engine) {
             return;
@@ -180,12 +185,49 @@ public:
         }
     }
 
+    // The graph of a schedule with the most passes fits the room taken for it,
+    // with the kernels that take the most nodes. Beyond it ggml would abort.
+    void builds_the_longest_schedule() {
+        using luci::fixtures::Change;
+        using luci::fixtures::FileData;
+        using luci::fixtures::Heads;
+        Result<Engine> engine = load(Variant::mixed, FileData::zeros, Heads::recorded,
+                                     {Change::set("loop.count", 64)});
+        check_.that(static_cast<bool>(engine));
+        if (!engine) {
+            return;
+        }
+        for (const std::int64_t tokens : {1, 512}) {
+            const TargetKey key(StreamTokens(tokens), Outputs::last_token,
+                                TapPoints(first_tap, second_tap, third_tap));
+            check_.that(static_cast<bool>(engine->target_graph(key)));
+        }
+    }
+
+    // No layer of a core of layers 1 and 2 starts a block, so a pass leaves no
+    // blocks to the next one.
+    void builds_a_core_without_blocks() {
+        using luci::fixtures::Change;
+        Result<Engine> engine =
+            load(Variant::fused, luci::fixtures::FileData::zeros, luci::fixtures::Heads::recorded,
+                 {Change::set("loop.start", 1), Change::set("loop.end", 3)});
+        check_.that(static_cast<bool>(engine));
+        if (!engine) {
+            std::cerr << engine.error().message() << '\n';
+            return;
+        }
+        const TargetKey key(StreamTokens(1), Outputs::last_token, NoTaps());
+        check_.that(static_cast<bool>(engine->target_graph(key)));
+    }
+
     int exit_code() const { return check_.exit_code(); }
 
 private:
     Result<Engine> load(Variant variant, luci::fixtures::FileData data,
-                        luci::fixtures::Heads heads) {
-        luci::fixtures::Model model(variant, data, luci::fixtures::Defect::none, heads);
+                        luci::fixtures::Heads heads,
+                        std::vector<luci::fixtures::Change> changes = {}) {
+        luci::fixtures::Model model(variant, data, luci::fixtures::Defect::none, heads,
+                                    std::move(changes));
         check_.that(static_cast<bool>(model.write(path_)));
         Result<Backend> backend = device_ == Device::gpu ? Backend::gpu() : Backend::cpu();
         if (!backend) {
@@ -338,8 +380,13 @@ int main(int argc, char ** argv) {
         Step("prefill_t24", 24, 512, Extra::none)};
     const std::vector<Step> mixed{decode, start, later};
     TargetGraphTest test(gpu ? Device::gpu : Device::cpu, argv[1], argv[2]);
-    test.matches(Variant::fused, fused);
-    test.matches(Variant::mixed, mixed);
+    // The recorded model is too narrow for the GPU kernels, only a CPU loads it.
+    if (!gpu) {
+        test.matches(Variant::fused, fused);
+        test.matches(Variant::mixed, mixed);
+        test.builds_the_longest_schedule();
+        test.builds_a_core_without_blocks();
+    }
     test.builds_once();
     if (gpu) {
         // Steps that compute write and read the cache from position 0. The

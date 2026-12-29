@@ -20,6 +20,7 @@ public:
 
     std::string_view name() const { return tensor_.name(); }
     std::string_view type_name() const { return tensor_.type_name(); }
+    bool holds(ElementType type) const { return tensor_.holds(type); }
     Shape shape() const { return tensor_.shape(); }
     std::size_t bytes() const { return tensor_.bytes(); }
     // `count` bytes of its values from `offset`, copied from the device.

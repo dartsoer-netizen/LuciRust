@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <luci/graph/tensor.h>
 
 #include <span>
@@ -27,8 +28,9 @@ public:
     }
     // Starts the next core pass: what the pass before made goes to the bank.
     void restart_pass() {
-        bank_.assign(blocks_.begin() + static_cast<std::ptrdiff_t>(prelude_blocks_.size()) + 1,
-                     blocks_.end());
+        // None, if the pass pushed at most one block.
+        const std::size_t first = std::min(prelude_blocks_.size() + 1, blocks_.size());
+        bank_.assign(blocks_.begin() + static_cast<std::ptrdiff_t>(first), blocks_.end());
         bank_output_ = hidden_;
         hidden_ = prelude_;
         blocks_ = prelude_blocks_;

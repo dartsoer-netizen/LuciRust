@@ -31,6 +31,7 @@ public:
     explicit Backend(ggml::Device device)
         : device_(std::make_unique<ggml::Device>(std::move(device))) {}
 
+    DeviceKind kind() const { return device_->kind(); }
     // Allocates the memory of `graph` on this device. The tensors of the graph
     // stay valid: they are now those of the result.
     Result<CompiledGraph> compile(Graph graph);

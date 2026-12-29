@@ -46,7 +46,8 @@ Result<std::vector<TensorRecipe>> Experts::router(const WeightFile & file,
         return found.error();
     }
     const FileTensor & matrix = found->front();
-    if (matrix.type() == ElementType::f32 && width % 32 == 0) {
+    const std::int64_t block = ElementBlock::values(ElementType::q8_0);
+    if (matrix.type() == ElementType::f32 && width % block == 0) {
         recipes.quantize(place.name("ffn_gate_inp_q8"), matrix.shape(), *found);
     } else {
         recipes.keep(matrix);
@@ -81,8 +82,8 @@ Experts::Experts(const LayerPlace & place, TensorSet weights, ExpertBank bank)
       router_(weights_.find(place.name("ffn_gate_inp_q8"))
                   ? *weights_.find(place.name("ffn_gate_inp_q8"))
                   : *weights_.find(place.name("ffn_gate_inp.weight"))),
-      router_matrix_(router_.type_name() == "q8_0" ? RouterMatrix::fusable
-                                                   : RouterMatrix::separate_only),
+      router_matrix_(router_.holds(ElementType::q8_0) ? RouterMatrix::fusable
+                                                     : RouterMatrix::separate_only),
       router_bias_(weights_.find(place.name("exp_probs_b.bias"))),
       post_convolution_(*weights_.find(place.name("ffn_post_conv.weight"))),
       controllers_(chosen_controllers(place, weights_)),

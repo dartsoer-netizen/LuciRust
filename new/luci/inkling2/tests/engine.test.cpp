@@ -183,9 +183,33 @@ public:
                     engine.error().message().find(" bytes, free are ") != std::string::npos);
     }
 
+    // For the GPU only: the load refuses the heads before it uploads weights.
+    void refuses_heads_the_kernels_cannot_run() {
+        using luci::fixtures::Change;
+        refuses({Change::set("attention.key_length", 64)},
+                "the key inkling2_loop.attention.key_length is 64: the GPU kernels take 128");
+        refuses({Change::set("attention.head_count", 8)},
+                "the key inkling2_loop.attention.head_count is 8: the GPU kernels take 3 times "
+                "head_count_kv, 6");
+    }
+
     int exit_code() const { return check_.exit_code(); }
 
 private:
+    void refuses(std::vector<luci::fixtures::Change> changes, const std::string & message) {
+        const auto path = directory_ / "engine_heads.gguf";
+        check_.that(static_cast<bool>(
+            model(luci::fixtures::Variant::fused, std::move(changes)).write(path)));
+        auto backend = opened();
+        check_.that(static_cast<bool>(backend));
+        if (!backend) {
+            return;
+        }
+        const CacheSettings settings(512, KvType::q8_0, Fit::off, 2048);
+        const auto engine = Engine::load(std::move(*backend), path, settings);
+        check_.that(!engine && engine.error().message() == message);
+    }
+
     static std::ptrdiff_t count(std::vector<MemoryRecord>::const_iterator from,
                                 std::vector<MemoryRecord>::const_iterator to,
                                 MemoryEvent event) {
@@ -194,13 +218,23 @@ private:
         });
     }
 
+    // The recorded model is too narrow for the GPU kernels, so a GPU loads
+    // another one with its layers.
+    luci::fixtures::Model model(luci::fixtures::Variant variant,
+                                std::vector<luci::fixtures::Change> changes = {}) const {
+        const auto heads = device_ == Device::gpu ? luci::fixtures::Heads::computable
+                                                  : luci::fixtures::Heads::recorded;
+        return luci::fixtures::Model(variant, luci::fixtures::FileData::zeros,
+                                     luci::fixtures::Defect::none, heads, std::move(changes));
+    }
+
     Result<Backend> opened() const {
         return device_ == Device::gpu ? Backend::gpu() : Backend::cpu();
     }
 
     std::filesystem::path written(luci::fixtures::Variant variant, const std::string & name) {
         const auto path = directory_ / ("engine_" + name + ".gguf");
-        check_.that(static_cast<bool>(luci::fixtures::Model(variant).write(path)));
+        check_.that(static_cast<bool>(model(variant).write(path)));
         return path;
     }
 
@@ -326,8 +360,13 @@ int main(int argc, char ** argv) {
         return 77;
     }
     EngineTest test(device, argv[1], argv[2]);
-    test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::fused, "fused");
-    test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::mixed, "mixed");
+    if (device == Device::gpu) {
+        test.refuses_heads_the_kernels_cannot_run();
+    } else {
+        // The recorded model, which only a CPU loads.
+        test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::fused, "fused");
+        test.holds_the_recorded_cache_tensors(luci::fixtures::Variant::mixed, "mixed");
+    }
     test.builds_one_graph_per_key();
     test.runs_two_conversations();
     test.destroys_in_order();

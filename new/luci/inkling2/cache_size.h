@@ -14,6 +14,10 @@ namespace luci::inkling2 {
 // a drafter (spec section 4).
 class CacheSize {
 public:
+    // The tokens of one verification. The sliding ring leaves room for them, and
+    // the convolution keeps a state for each.
+    static constexpr std::int64_t verification_tokens = 8;
+
     // `free_memory` is what the device has free with the weights loaded.
     CacheSize(const Config & config, const LoopSchedule & schedule,
               const CacheSettings & settings, std::size_t free_memory);

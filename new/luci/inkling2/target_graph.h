@@ -26,6 +26,14 @@ public:
     Result<StepGraph> build(Backend & backend) const;
 
 private:
+    // Bounds of the tensors and nodes of a step: for one visit, of which the
+    // recorded steps take about 40, and for what is outside the visits.
+    static constexpr std::size_t tensors_per_visit = 96;
+    static constexpr std::size_t tensors_besides = 1024;
+    static std::size_t capacity(std::size_t visits) {
+        return tensors_besides + visits * tensors_per_visit;
+    }
+
     Result<void> accepts() const;
     std::int64_t most_tokens() const;
     static Tensor last_row(const Tensor & rows, std::int64_t tokens);

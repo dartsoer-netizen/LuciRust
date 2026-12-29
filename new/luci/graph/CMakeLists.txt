@@ -6,6 +6,7 @@ add_library(luci_graph STATIC
     ggml/compute_graph.cpp
     ggml/context.cpp
     ggml/device.cpp
+    ggml/element_type.cpp
     ggml/file_header.cpp
     ggml/quantizer.cpp
     graph.cpp

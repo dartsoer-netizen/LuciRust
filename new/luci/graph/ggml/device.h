@@ -1,5 +1,6 @@
 #pragma once
 
+#include <luci/graph/device_kind.h>
 #include <luci/graph/ggml/allocator.h>
 #include <luci/graph/ggml/buffer.h>
 #include <luci/graph/ggml/compute_graph.h>
@@ -26,6 +27,7 @@ public:
     }
     // The memory of `graph` on this device.
     Result<Allocator> allocate(ComputeGraph & graph) const;
+    DeviceKind kind() const;
     // Bytes free now.
     std::size_t free_memory() const;
     // Computes the graph.

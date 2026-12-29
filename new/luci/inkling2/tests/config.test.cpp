@@ -1,9 +1,13 @@
 #include <luci/graph/weight_file.h>
 #include <luci/inkling2/config.h>
+#include <luci/inkling2/kernel_limits.h>
 #include <luci/testing/check.h>
 #include <tests/inkling2_synthetic/model.h>
 
 #include <cstdio>
+#include <string>
+#include <utility>
+#include <vector>
 #include <filesystem>
 #include <utility>
 
@@ -11,72 +15,160 @@ namespace {
 
 using luci::inkling2::Config;
 using luci::inkling2::Constant;
+using luci::inkling2::KernelLimits;
 using luci::inkling2::Size;
 
-// A file without the optional keys gets the defaults of spec section 1.
-class DefaultsTest {
-public:
-    explicit DefaultsTest(const std::filesystem::path & directory)
-        : path_(directory / "defaults.gguf") {}
+using luci::fixtures::Change;
 
-    void run() {
-        luci::fixtures::Model model(luci::fixtures::Variant::fused,
-                                    luci::fixtures::FileData::zeros,
-                                    luci::fixtures::Defect::no_optional_keys);
-        check_.that(static_cast<bool>(model.write(path_)));
-        const auto file = luci::WeightFile::open(path_);
-        check_.that(static_cast<bool>(file));
-        if (!file) {
+// Reads the metadata of the synthetic model with some keys changed.
+class ConfigTest {
+public:
+    explicit ConfigTest(const std::filesystem::path & directory)
+        : path_(directory / "config.gguf") {}
+
+    void reads_every_key() {
+        const auto config = read({});
+        if (!accepted(config)) {
             return;
         }
-        const auto config = Config::read(*file);
-        if (!config) {
-            std::fprintf(stderr, "%s\n", config.error().message().c_str());
-            check_.that(false);
-            return;
+        const std::pair<Size, std::int64_t> sizes[] = {
+            {Size::layers, 24},             {Size::embedding, 128},
+            {Size::heads, 4},               {Size::key_value_heads, 2},
+            {Size::head_width, 32},         {Size::expert_width, 64},
+            {Size::experts, 8},             {Size::experts_used, 2},
+            {Size::vocabulary, 1088},       {Size::vocabulary_unpadded, 1024},
+            {Size::sliding_window, 1024},   {Size::relative_width, 16},
+            {Size::relative_extent, 1024},  {Size::taps, 4},
+            {Size::block_size, 6},          {Size::log_scale_floor, 8192},
+            {Size::context_length, 262144}, {Size::eos_token, 1022},
+            {Size::eot_token, 1022}};
+        static_assert(std::size(sizes) == static_cast<std::size_t>(Size::count));
+        for (const auto & [size, value] : sizes) {
+            check_.that(config->size(size) == value);
         }
-        sizes(*config);
-        constants(*config);
-        loop(*config);
+        const std::pair<Constant, float> constants[] = {
+            {Constant::log_scale_alpha, 0.1f}, {Constant::rms_epsilon, 1e-6f},
+            {Constant::qk_clip, 22.62741661f}, {Constant::relative_clip, 8.0f},
+            {Constant::situ_beta, 4.0f},       {Constant::situ_linear_beta, 25.0f},
+            {Constant::router_scale, 8.0f},    {Constant::logit_softcap, 30.0f}};
+        static_assert(std::size(constants) == static_cast<std::size_t>(Constant::count));
+        for (const auto & [constant, value] : constants) {
+            check_.that(config->constant(constant) == value);
+        }
+        const auto & loop = config->loop();
+        check_.that(loop && loop->start() == 6 && loop->end() == 18 && loop->passes() == 3 &&
+                    loop->gate_rank() == 64);
+    }
+
+    void refuses_missing_keys() {
+        for (const std::string name :
+             {"block_count", "embedding_length", "attention.head_count",
+              "attention.head_count_kv", "attention.key_length", "expert_count",
+              "expert_used_count", "vocab_size", "attention.sliding_window",
+              "attention.relative_length", "attention.relative_extent", "shortconv.l_cache",
+              "attn_res.block_size", "attention.log_scale_floor", "context_length",
+              "attention.log_scale_alpha", "attention.layer_norm_rms_epsilon",
+              "attention.qk_clip", "attention.relative_clip", "activation.situ_beta",
+              "activation.situ_linear_beta", "expert_weights_scale", "final_logit_softcapping",
+              "loop.start", "loop.end", "loop.count", "loop.gate_rank"}) {
+            refuses({Change::omit(name)}, "the key inkling2_loop." + name + " is missing");
+        }
+        refuses({Change::omit("tokenizer.ggml.eos_token_id")},
+                "the key tokenizer.ggml.eos_token_id is missing");
+        refuses({Change::omit("expert_feed_forward_length")},
+                "the key inkling2_loop.expert_feed_forward_length is missing");
+    }
+
+    void takes_neighbouring_keys() {
+        const auto vocabulary = read({Change::omit("vocab_size_unpadded")});
+        check_.that(accepted(vocabulary) &&
+                    vocabulary->size(Size::vocabulary_unpadded) == 1088);
+        const auto token = read({Change::omit("tokenizer.ggml.eot_token_id"),
+                                 Change::set("tokenizer.ggml.eos_token_id", 7)});
+        check_.that(accepted(token) && token->size(Size::eot_token) == 7);
+        const auto width = read({Change::omit("expert_feed_forward_length"),
+                                 Change::set("feed_forward_length", 96)});
+        check_.that(accepted(width) && width->size(Size::expert_width) == 96);
+    }
+
+    void refuses_what_the_kernels_cannot_run() {
+        refuses_value("shortconv.l_cache", 5, "the kernels take 4");
+        refuses_value("attn_res.block_size", 3,
+                      "24 layers make 8 blocks, the kernels mix at most 7");
+        refuses_value("attention.relative_length", 17, "the kernels take at most 16");
+        refuses_value("expert_count", 257, "the kernels take at most 256");
+        refuses({Change::set("expert_count", 32), Change::set("expert_used_count", 17)},
+                "the key inkling2_loop.expert_used_count is 17: the kernels take at most 16");
+        refuses_value("expert_used_count", 9, "the model has only 8 experts");
+        refuses_value("vocab_size_unpadded", 1089, "the logits have only 1088");
+        // 24 layers in blocks of 4 are 6, of 7 with a rest 4.
+        for (const std::uint32_t size : {4U, 7U}) {
+            check_.that(accepted(read({Change::set("attn_res.block_size", size)})));
+        }
+        check_.that(accepted(read({Change::set("expert_count", 256),
+                                   Change::set("expert_used_count", 16)})));
+    }
+
+    // What loading onto a GPU asks for. Reading the metadata accepts both.
+    void refuses_heads_the_gpu_cannot_run() {
+        refuses_on_gpu({}, "the key inkling2_loop.attention.key_length is 32: the GPU kernels "
+                           "take 128");
+        refuses_on_gpu({Change::set("attention.key_length", 128)},
+                       "the key inkling2_loop.attention.head_count is 4: the GPU kernels take 3 "
+                       "times head_count_kv, 6");
+        const auto config = read({Change::set("attention.key_length", 128),
+                                  Change::set("attention.head_count", 6)});
+        check_.that(accepted(config) &&
+                    static_cast<bool>(KernelLimits::check_on_gpu(*config)));
     }
 
     int exit_code() const { return check_.exit_code(); }
 
 private:
-    void sizes(const Config & config) {
-        const std::pair<Size, std::int64_t> expected[] = {
-            {Size::layers, 24},             {Size::embedding, 2304},
-            {Size::heads, 24},              {Size::key_value_heads, 8},
-            {Size::head_width, 128},        {Size::expert_width, 1152},
-            {Size::experts, 128},           {Size::experts_used, 8},
-            {Size::vocabulary, 201024},     {Size::vocabulary_unpadded, 201024},
-            {Size::sliding_window, 1024},   {Size::relative_width, 16},
-            {Size::relative_extent, 1024},  {Size::taps, 4},
-            {Size::block_size, 6},          {Size::log_scale_floor, 8192},
-            {Size::context_length, 262144}, {Size::eos_token, 200006},
-            {Size::eot_token, 200006}};
-        static_assert(std::size(expected) == static_cast<std::size_t>(Size::count));
-        for (const auto & [size, value] : expected) {
-            check_.that(config.size(size) == value);
+    luci::Result<Config> read(std::vector<Change> changes) {
+        luci::fixtures::Model model(luci::fixtures::Variant::fused,
+                                    luci::fixtures::FileData::zeros,
+                                    luci::fixtures::Defect::none,
+                                    luci::fixtures::Heads::recorded, std::move(changes));
+        check_.that(static_cast<bool>(model.write(path_)));
+        const auto file = luci::WeightFile::open(path_);
+        if (!file) {
+            return file.error();
+        }
+        return Config::read(*file);
+    }
+
+    bool accepted(const luci::Result<Config> & config) {
+        if (!config) {
+            std::fprintf(stderr, "%s\n", config.error().message().c_str());
+            check_.that(false);
+        }
+        return static_cast<bool>(config);
+    }
+
+    void refuses_on_gpu(std::vector<Change> changes, const std::string & message) {
+        const auto config = read(std::move(changes));
+        if (!accepted(config)) {
+            return;
+        }
+        const auto runs = KernelLimits::check_on_gpu(*config);
+        check_.that(!runs && runs.error().message() == message);
+    }
+
+    void refuses(std::vector<Change> changes, const std::string & message) {
+        const auto config = read(std::move(changes));
+        const bool right = !config && config.error().message() == message;
+        check_.that(right);
+        if (!right) {
+            std::fprintf(stderr, "expected: %s\ngot: %s\n", message.c_str(),
+                         config ? "a config" : config.error().message().c_str());
         }
     }
 
-    void constants(const Config & config) {
-        const std::pair<Constant, float> expected[] = {
-            {Constant::log_scale_alpha, 0.1f}, {Constant::rms_epsilon, 1e-6f},
-            {Constant::qk_clip, 22.62741661f}, {Constant::relative_clip, 8.0f},
-            {Constant::situ_beta, 4.0f},       {Constant::situ_linear_beta, 25.0f},
-            {Constant::router_scale, 8.0f},    {Constant::logit_softcap, 30.0f}};
-        static_assert(std::size(expected) == static_cast<std::size_t>(Constant::count));
-        for (const auto & [constant, value] : expected) {
-            check_.that(config.constant(constant) == value);
-        }
-    }
-
-    void loop(const Config & config) {
-        const auto & range = config.loop();
-        check_.that(range && range->start() == 6 && range->end() == 18 &&
-                    range->passes() == 3 && range->gate_rank() == 64);
+    void refuses_value(const std::string & name, std::uint32_t value,
+                       const std::string & limit) {
+        refuses({Change::set(name, value)}, "the key inkling2_loop." + name + " is " +
+                                                std::to_string(value) + ": " + limit);
     }
 
     std::filesystem::path path_;
@@ -90,7 +182,11 @@ int main(int argc, char ** argv) {
     if (argc != 2) {
         return 1;
     }
-    DefaultsTest test(argv[1]);
-    test.run();
+    ConfigTest test(argv[1]);
+    test.reads_every_key();
+    test.refuses_missing_keys();
+    test.takes_neighbouring_keys();
+    test.refuses_what_the_kernels_cannot_run();
+    test.refuses_heads_the_gpu_cannot_run();
     return test.exit_code();
 }

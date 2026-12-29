@@ -2,8 +2,12 @@
 
 #include <tests/gguf_writer/file_writer.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace luci::fixtures {
 
@@ -25,9 +29,6 @@ enum class Defect {
     empty_core,
     // Not wrong: an inkling2 file, which has one pass.
     no_loop,
-    // Not wrong: no metadata key that has a default. Its tensors do not fit the
-    // defaults, so it is only for reading the metadata.
-    no_optional_keys,
 };
 
 // The attention heads of the model.
@@ -38,6 +39,31 @@ enum class Heads {
     computable,
 };
 
+// One key of the metadata written other than usual. A name has no architecture
+// prefix, the tokenizer keys have their full name.
+class Change {
+public:
+    // The key is left out.
+    static Change omit(std::string name) { return Change(std::move(name), Kind::omit, 0); }
+    // The key has `value`, also if the model does not usually write it.
+    static Change set(std::string name, std::uint32_t value) {
+        return Change(std::move(name), Kind::set, value);
+    }
+
+    const std::string & name() const { return name_; }
+    bool omits() const { return kind_ == Kind::omit; }
+    std::uint32_t value() const { return value_; }
+
+private:
+    enum class Kind { omit, set };
+    Change(std::string name, Kind kind, std::uint32_t value)
+        : name_(std::move(name)), kind_(kind), value_(value) {}
+
+    std::string name_;
+    Kind kind_;
+    std::uint32_t value_;
+};
+
 // The tiny Inkling2 Mini target model behind the recorded graphs: the topology
 // of the real model with narrow layers, by default with zero weights. The recorded graphs
 // hold its shapes, so no number here may change on its own.
@@ -45,12 +71,21 @@ class Model {
 public:
     explicit Model(Variant variant, FileData data = FileData::zeros,
                    Defect defect = Defect::none,
-                   Heads heads = Heads::recorded);
+                   Heads heads = Heads::recorded, std::vector<Change> changes = {});
 
     Result<void> write(const std::filesystem::path & path) { return file_.write(path); }
 
 private:
     void add_metadata();
+    const Change * change_of(std::string_view name) const;
+    // What a Change gives a key, or `usual`.
+    int changed(std::string_view name, int usual) const;
+    // Writes a metadata key, or what its Change says.
+    void number(std::string_view name, std::uint32_t value);
+    void real(std::string_view name, float value);
+    // The keys that only a Change gives.
+    void add_changed_keys();
+    std::string key(std::string_view name) const;
     void add_window_pattern();
     void add_tensors();
     void add_layer(int layer);
@@ -63,6 +98,8 @@ private:
     int kv_heads_;
     int head_width_;
     Defect defect_;
+    std::vector<Change> changes_;
+    std::vector<std::string> written_;
     GgufFile file_;
 };
 

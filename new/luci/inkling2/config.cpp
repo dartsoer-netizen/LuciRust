@@ -1,6 +1,10 @@
 #include <luci/inkling2/config.h>
 
+#include <luci/graph/element_type.h>
+#include <luci/inkling2/kernel_limits.h>
+
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -9,79 +13,91 @@ namespace {
 
 constexpr std::uint32_t most_layers = 1024;
 
-// A key of the metadata and what it is if the key is missing.
-template <class Value>
-class Key {
+// What `general.architecture` says: a model with a loop or without one.
+enum class Architecture { plain, looped };
+
+class ArchitectureNames {
 public:
-    constexpr Key(std::string_view name, Value fallback) : name_(name), fallback_(fallback) {}
-    std::string_view name() const { return name_; }
-    Value fallback() const { return fallback_; }
+    static std::string_view text(Architecture architecture) {
+        return table[static_cast<std::size_t>(architecture)];
+    }
+    static std::optional<Architecture> parse(std::string_view text) {
+        const auto found = std::ranges::find(table, text);
+        if (found == table.end()) {
+            return std::nullopt;
+        }
+        return static_cast<Architecture>(found - table.begin());
+    }
+    // The key of `name` in a file of `architecture`. The two tokenizer keys have
+    // no prefix.
+    static std::string key(Architecture architecture, std::string_view name) {
+        if (name.starts_with("tokenizer.")) {
+            return std::string(name);
+        }
+        return std::string(text(architecture)) + "." + std::string(name);
+    }
 
 private:
-    std::string_view name_;
-    Value fallback_;
+    // In the order of the enum.
+    static constexpr std::array<std::string_view, 2> table{"inkling2", "inkling2_loop"};
 };
 
 // The key of every Size, in the order of the enum.
 class SizeKeys {
 public:
-    static constexpr std::array<Key<std::uint32_t>, static_cast<std::size_t>(Size::count)> table{{
-        {"block_count", 24},
-        {"embedding_length", 2304},
-        {"attention.head_count", 24},
-        {"attention.head_count_kv", 8},
-        {"attention.key_length", 128},
-        {"expert_feed_forward_length", 1152},  // feed_forward_length
-        {"expert_count", 128},
-        {"expert_used_count", 8},
-        {"vocab_size", 201024},
-        {"vocab_size_unpadded", 0},  // vocab_size
-        {"attention.sliding_window", 1024},
-        {"attention.relative_length", 16},
-        {"attention.relative_extent", 1024},
-        {"shortconv.l_cache", 4},
-        {"attn_res.block_size", 6},
-        {"attention.log_scale_floor", 8192},
-        {"context_length", 262144},
-        {"tokenizer.ggml.eos_token_id", 200006},
-        {"tokenizer.ggml.eot_token_id", 0},  // eos
+    static constexpr std::array<std::string_view, static_cast<std::size_t>(Size::count)> table{{
+        "block_count",
+        "embedding_length",
+        "attention.head_count",
+        "attention.head_count_kv",
+        "attention.key_length",
+        "expert_feed_forward_length",
+        "expert_count",
+        "expert_used_count",
+        "vocab_size",
+        "vocab_size_unpadded",
+        "attention.sliding_window",
+        "attention.relative_length",
+        "attention.relative_extent",
+        "shortconv.l_cache",
+        "attn_res.block_size",
+        "attention.log_scale_floor",
+        "context_length",
+        "tokenizer.ggml.eos_token_id",
+        "tokenizer.ggml.eot_token_id",
     }};
 };
 
 // The same for every Constant.
 class ConstantKeys {
 public:
-    static constexpr std::array<Key<float>, static_cast<std::size_t>(Constant::count)> table{{
-        {"attention.log_scale_alpha", 0.1f},
-        {"attention.layer_norm_rms_epsilon", 1e-6f},
-        {"attention.qk_clip", 22.62741661f},
-        {"attention.relative_clip", 8.0f},
-        {"activation.situ_beta", 4.0f},
-        {"activation.situ_linear_beta", 25.0f},
-        {"expert_weights_scale", 8.0f},
-        {"final_logit_softcapping", 30.0f},
+    static constexpr std::array<std::string_view, static_cast<std::size_t>(Constant::count)> table{{
+        "attention.log_scale_alpha",
+        "attention.layer_norm_rms_epsilon",
+        "attention.qk_clip",
+        "attention.relative_clip",
+        "activation.situ_beta",
+        "activation.situ_linear_beta",
+        "expert_weights_scale",
+        "final_logit_softcapping",
     }};
 };
 
 // The keys of one architecture.
 class Metadata {
 public:
-    Metadata(const WeightFile & file, std::string architecture)
-        : file_(file), architecture_(std::move(architecture)) {}
+    Metadata(const WeightFile & file, Architecture architecture)
+        : file_(file), architecture_(architecture) {}
 
-    // The two tokenizer keys have no prefix.
     std::string key(std::string_view name) const {
-        if (name.starts_with("tokenizer.")) {
-            return std::string(name);
-        }
-        return architecture_ + "." + std::string(name);
+        return ArchitectureNames::key(architecture_, name);
     }
 
     // A u32, or an array that repeats one value for every layer.
-    Result<std::uint32_t> number(std::string_view name, std::uint32_t fallback) const {
+    Result<std::uint32_t> number(std::string_view name) const {
         const std::string full = key(name);
         if (!file_.has(full)) {
-            return fallback;
+            return Error("the key " + full + " is missing");
         }
         if (const auto value = file_.u32(full)) {
             return *value;
@@ -100,38 +116,39 @@ public:
     Result<LoopRange> loop(std::uint32_t embedding) const;
 
 private:
+    // The value of `which`, from a neighbouring key if its own is missing.
     Result<std::uint32_t> size(Size which, const Config::Sizes & before) const;
 
     const WeightFile & file_;  // borrowed for the time of reading
-    std::string architecture_;
+    Architecture architecture_;
 };
 
 Result<std::uint32_t> Metadata::size(Size which, const Config::Sizes & before) const {
-    const Key<std::uint32_t> & entry = SizeKeys::table[static_cast<std::size_t>(which)];
-    Result<std::uint32_t> fallback = entry.fallback();
-    if (which == Size::vocabulary_unpadded) {
-        fallback = before[static_cast<std::size_t>(Size::vocabulary)];
-    } else if (which == Size::eot_token) {
-        fallback = before[static_cast<std::size_t>(Size::eos_token)];
-    } else if (which == Size::expert_width) {
-        fallback = number("feed_forward_length", entry.fallback());
+    const std::string_view name = SizeKeys::table[static_cast<std::size_t>(which)];
+    if (!file_.has(key(name))) {
+        if (which == Size::vocabulary_unpadded) {
+            return before[static_cast<std::size_t>(Size::vocabulary)];
+        }
+        if (which == Size::eot_token) {
+            return before[static_cast<std::size_t>(Size::eos_token)];
+        }
+        if (which == Size::expert_width && file_.has(key("feed_forward_length"))) {
+            return number("feed_forward_length");
+        }
     }
-    if (!fallback) {
-        return fallback;
-    }
-    auto value = number(entry.name(), *fallback);
-    if (value && *value == 0 && which < Size::eos_token) {
-        return Error("the key " + key(entry.name()) + " is 0");
-    }
-    return value;
+    return number(name);
 }
 
 Result<Config::Sizes> Metadata::sizes() const {
     Config::Sizes sizes{};
     for (std::size_t i = 0; i < sizes.size(); ++i) {
-        const auto value = size(static_cast<Size>(i), sizes);
+        const auto which = static_cast<Size>(i);
+        const auto value = size(which, sizes);
         if (!value) {
             return value.error();
+        }
+        if (*value == 0 && which < Size::eos_token) {
+            return Error("the key " + key(SizeKeys::table[i]) + " is 0");
         }
         sizes[i] = *value;
     }
@@ -141,10 +158,9 @@ Result<Config::Sizes> Metadata::sizes() const {
 Result<Config::Constants> Metadata::constants() const {
     Config::Constants constants{};
     for (std::size_t i = 0; i < constants.size(); ++i) {
-        const std::string name = key(ConstantKeys::table[i].name());
+        const std::string name = key(ConstantKeys::table[i]);
         if (!file_.has(name)) {
-            constants[i] = ConstantKeys::table[i].fallback();
-            continue;
+            return Error("the key " + name + " is missing");
         }
         const auto value = file_.f32(name);
         if (!value) {
@@ -171,18 +187,20 @@ Result<std::vector<Window>> Metadata::windows(std::size_t layers) const {
     return windows;
 }
 
-// The controllers are made q8_0, so their rows must be whole blocks of 32.
+// The controllers are made q8_0, so the rows of their two matrices, the rank and
+// twice the embedding, must be whole blocks.
 Result<LoopRange> Metadata::loop(std::uint32_t embedding) const {
-    const auto start = number("loop.start", 6);
-    const auto end = number("loop.end", 18);
-    const auto passes = number("loop.count", 3);
-    const auto rank = number("loop.gate_rank", 64);
+    const auto start = number("loop.start");
+    const auto end = number("loop.end");
+    const auto passes = number("loop.count");
+    const auto rank = number("loop.gate_rank");
     for (const auto * value : {&start, &end, &passes, &rank}) {
         if (!*value) {
             return value->error();
         }
     }
-    if (*rank == 0 || *rank % 32 != 0 || embedding % 16 != 0) {
+    const std::int64_t block = ElementBlock::values(ElementType::q8_0);
+    if (*rank == 0 || *rank % block != 0 || (std::int64_t{2} * embedding) % block != 0) {
         return Error("the loop controllers cannot be q8_0 with rank " + std::to_string(*rank) +
                      " and width " + std::to_string(embedding));
     }
@@ -191,13 +209,19 @@ Result<LoopRange> Metadata::loop(std::uint32_t embedding) const {
 
 }  // namespace
 
+std::string Config::key(Size size) const {
+    return ArchitectureNames::key(loop_ ? Architecture::looped : Architecture::plain,
+                                  SizeKeys::table[static_cast<std::size_t>(size)]);
+}
+
 Result<Config> Config::read(const WeightFile & file) {
-    const auto architecture = file.text("general.architecture");
-    if (!architecture) {
-        return architecture.error();
+    const auto text = file.text("general.architecture");
+    if (!text) {
+        return text.error();
     }
-    if (*architecture != "inkling2" && *architecture != "inkling2_loop") {
-        return Error("not an Inkling2 file: its architecture is '" + *architecture + "'");
+    const auto architecture = ArchitectureNames::parse(*text);
+    if (!architecture) {
+        return Error("not an Inkling2 file: its architecture is '" + std::string(*text) + "'");
     }
     const Metadata metadata(file, *architecture);
     const auto sizes = metadata.sizes();
@@ -212,14 +236,20 @@ Result<Config> Config::read(const WeightFile & file) {
     if (!windows) {
         return windows.error();
     }
-    if (*architecture == "inkling2") {
-        return Config(*sizes, *constants, std::move(*windows));
+    std::optional<Config> config;
+    if (*architecture == Architecture::plain) {
+        config.emplace(*sizes, *constants, std::move(*windows));
+    } else {
+        const auto loop = metadata.loop((*sizes)[static_cast<std::size_t>(Size::embedding)]);
+        if (!loop) {
+            return loop.error();
+        }
+        config.emplace(*sizes, *constants, std::move(*windows), *loop);
     }
-    const auto loop = metadata.loop((*sizes)[static_cast<std::size_t>(Size::embedding)]);
-    if (!loop) {
-        return loop.error();
+    if (const auto limits = KernelLimits::check(*config); !limits) {
+        return limits.error();
     }
-    return Config(*sizes, *constants, std::move(*windows), *loop);
+    return std::move(*config);
 }
 
 }  // namespace luci::inkling2

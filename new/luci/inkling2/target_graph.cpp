@@ -5,11 +5,6 @@
 #include <variant>
 
 namespace luci::inkling2 {
-namespace {
-// Room for the tensors and nodes of a step.
-constexpr std::size_t capacity = 16384;
-}  // namespace
-
 Result<void> TargetGraph::accepts() const {
     if (key_.streams().streams() != 1) {
         return Error("only the graph of one stream is built");
@@ -85,7 +80,7 @@ Result<StepGraph> TargetGraph::build(Backend & backend) const {
     if (const Result<void> accepted = accepts(); !accepted) {
         return accepted.error();
     }
-    Graph graph(capacity);
+    Graph graph(capacity(model_.schedule().visits().size()));
     TargetStep step(graph, model_.config(), key_.streams().tokens(0));
     Stream stream(model_.embed(step));
     std::vector<Tensor> taps = run_layers(step, stream);

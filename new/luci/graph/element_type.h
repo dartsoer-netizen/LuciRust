@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 namespace luci {
 
 // The type of the elements of a tensor. The names are ggml's.
@@ -22,6 +24,13 @@ enum class ElementType {
     iq3_s,
     iq4_nl,
     iq4_xs,
+};
+
+// A quantized type stores a row as blocks of values.
+class ElementBlock {
+public:
+    // The values of one block, 1 for a type without blocks.
+    static std::int64_t values(ElementType type);
 };
 
 }  // namespace luci

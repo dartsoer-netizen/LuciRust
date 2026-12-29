@@ -1,5 +1,6 @@
 #include <luci/inkling2/model.h>
 
+#include <luci/inkling2/kernel_limits.h>
 #include <luci/inkling2/loader.h>
 
 #include <utility>
@@ -14,6 +15,12 @@ Result<Inkling2Model> Inkling2Model::load(Backend & backend, const std::filesyst
     auto config = Config::read(*file);
     if (!config) {
         return config.error();
+    }
+    // Before the weights are uploaded.
+    if (backend.kind() == DeviceKind::gpu) {
+        if (const Result<void> runs = KernelLimits::check_on_gpu(*config); !runs) {
+            return runs.error();
+        }
     }
     return Loader(backend, *file, *config).model();
 }
