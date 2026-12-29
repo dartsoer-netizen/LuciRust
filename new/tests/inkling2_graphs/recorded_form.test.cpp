@@ -13,6 +13,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -167,7 +168,7 @@ private:
         const auto matched = expected.matches_graph(1, recording.graph());
         check_.that(!matched);
         const std::string message = matched ? std::string() : matched.error().message();
-        std::printf("%s\n", message.c_str());
+        std::cout << message << '\n';
         check_.that(message.find(where) != std::string::npos);
     }
 
@@ -185,7 +186,7 @@ int main(int argc, char ** argv) {
         .run([](const Start & arguments) {
         auto fixture = luci::fixtures::Scenario::read(arguments.folder(), "fused/decode_t1");
         if (!fixture) {
-            std::fprintf(stderr, "%s\n", fixture.error().message().c_str());
+            std::cerr << fixture.error().message() << '\n';
             return 1;
         }
         auto backend = luci::Backend::cpu();

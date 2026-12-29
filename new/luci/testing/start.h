@@ -3,8 +3,8 @@
 #include <luci/graph/device_kind.h>
 
 #include <cstddef>
-#include <cstdio>
 #include <exception>
+#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -31,7 +31,7 @@ public:
     int run(Body body) const noexcept {
         try {
             if (arguments_.size() <= required()) {
-                std::fputs(usage(), stderr);
+                std::cerr << usage();
                 return 2;
             }
             const auto rest = arguments_.subspan(required() + 1);
@@ -39,18 +39,16 @@ public:
                 const bool known =
                     gpu_ == GpuWord::allowed && std::string_view(rest.front()) == "gpu";
                 if (!known || rest.size() > 1) {
-                    std::fputs("unexpected argument: ", stderr);
-                    std::fputs(known ? rest.subspan(1).front() : rest.front(), stderr);
-                    std::fputs("\n", stderr);
+                    std::cerr << "unexpected argument: "
+                    << (known ? rest.subspan(1).front() : rest.front()) << '\n';
                     return 2;
                 }
             }
             return body(*this);
         } catch (const std::exception & thrown) {
-            std::fputs(thrown.what(), stderr);
-            std::fputs("\n", stderr);
+            std::cerr << thrown.what() << '\n';
         } catch (...) {
-            std::fputs("unknown exception\n", stderr);
+            std::cerr << "unknown exception\n";
         }
         return 1;
     }

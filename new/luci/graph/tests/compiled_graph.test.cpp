@@ -6,7 +6,7 @@
 
 #include <array>
 #include <cstdint>
-#include <cstdio>
+#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -374,7 +374,7 @@ int main(int argc, char ** argv) {
         const bool on_gpu = arguments.device() == luci::DeviceKind::gpu;
         auto backend = on_gpu ? luci::Backend::gpu() : luci::Backend::cpu();
         if (!backend) {
-            std::fprintf(stderr, "%s\n", backend.error().message().c_str());
+            std::cerr << backend.error().message() << '\n';
             return on_gpu ? 77 : 1;  // 77: skipped
         }
         CompiledGraphTest test(*backend);

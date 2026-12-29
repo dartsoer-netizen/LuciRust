@@ -5,7 +5,7 @@
 #include <luci/testing/start.h>
 #include <tests/inkling2_synthetic/model.h>
 
-#include <cstdio>
+#include <iostream>
 #include <string>
 #include <array>
 #include <utility>
@@ -142,7 +142,7 @@ private:
 
     bool accepted(const luci::Result<Config> & config) {
         if (!config) {
-            std::fprintf(stderr, "%s\n", config.error().message().c_str());
+            std::cerr << config.error().message() << '\n';
             check_.that(false);
         }
         return static_cast<bool>(config);
@@ -162,8 +162,8 @@ private:
         const bool right = !config && config.error().message() == message;
         check_.that(right);
         if (!right) {
-            std::fprintf(stderr, "expected: %s\ngot: %s\n", message.c_str(),
-                         config ? "a config" : config.error().message().c_str());
+            std::cerr << "expected: " << message << "\ngot: "
+                      << (config ? "a config" : config.error().message()) << '\n';
         }
     }
 

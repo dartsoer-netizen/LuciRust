@@ -4,9 +4,10 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <filesystem>
+#include <format>
 #include <fstream>
+#include <iostream>
 #include <iterator>
 #include <string>
 
@@ -26,8 +27,7 @@ public:
         check_.that(written);
         std::ifstream stream(path, std::ios::binary);
         const std::string bytes(std::istreambuf_iterator<char>(stream), {});
-        std::printf("%s: %zu bytes, fnv %016llx\n", name.c_str(), bytes.size(),
-                    static_cast<unsigned long long>(fnv(bytes)));
+        std::cout << std::format("{}: {} bytes, fnv {:016x}\n", name, bytes.size(), fnv(bytes));
         check_.that(bytes.size() == size);
         check_.that(fnv(bytes) == hash);
     }

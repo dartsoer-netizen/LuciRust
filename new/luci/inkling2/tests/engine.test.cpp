@@ -6,10 +6,10 @@
 
 #include <algorithm>
 #include <array>
-#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <map>
 #include <sstream>
 #include <string>
@@ -252,7 +252,7 @@ private:
         const CacheSettings settings(512, KvType::q8_0, Fit::off, 2048);
         auto engine = Engine::load(std::move(*backend), written(variant, name), settings);
         if (!engine) {
-            std::fprintf(stderr, "%s\n", engine.error().message().c_str());
+            std::cerr << engine.error().message() << '\n';
             check_.that(false);
         }
         return engine;

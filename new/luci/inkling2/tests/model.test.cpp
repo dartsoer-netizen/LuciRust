@@ -8,10 +8,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <map>
 #include <set>
 #include <span>
@@ -182,7 +182,7 @@ public:
             const bool right = holds_its_sources(*file, tensor);
             check_.that(right);
             if (!right) {
-                std::fprintf(stderr, "wrong values: %s\n", std::string(tensor.name()).c_str());
+                std::cerr << "wrong values: " << tensor.name() << '\n';
                 return;
             }
         }
@@ -249,20 +249,20 @@ private:
 
     void report(const std::string & name, const Leafs & leafs,
                 const std::set<std::string> & loaded) {
-        std::printf("%s: %zu weights compared, %zu other leafs not covered:", name.c_str(),
-                    loaded.size(), leafs.others().size());
+        std::cout << name << ": " << loaded.size() << " weights compared, " << leafs.others().size()
+                  << " other leafs not covered:";
         for (const std::string & other : leafs.others()) {
-            std::printf(" %s", other.c_str());
+            std::cout << ' ' << other;
         }
-        std::printf("\n");
+        std::cout << '\n';
         for (const std::string & one : leafs.weights()) {
             if (!loaded.contains(one)) {
-                std::fprintf(stderr, "not loaded: %s\n", one.c_str());
+                std::cerr << "not loaded: " << one << '\n';
             }
         }
         for (const std::string & one : loaded) {
             if (!leafs.weights().contains(one)) {
-                std::fprintf(stderr, "not in the fixture: %s\n", one.c_str());
+                std::cerr << "not in the fixture: " << one << '\n';
             }
         }
     }
@@ -318,7 +318,7 @@ private:
     void fails_with(const luci::Result<Inkling2Model> & model, const std::string & message) {
         check_.that(!model && model.error().message().starts_with(message));
         if (!model) {
-            std::printf("refused: %s\n", model.error().message().c_str());
+            std::cout << "refused: " << model.error().message() << '\n';
         }
     }
 
