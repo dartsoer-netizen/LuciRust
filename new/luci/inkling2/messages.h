@@ -1,29 +1,36 @@
 #pragma once
 
 #include <luci/graph/tensor.h>
+#include <luci/inkling2/attention_input.h>
 
 namespace luci::inkling2 {
 
-// The loop messages of one visit, [H, 4, T]: for Q, K, V and the FFN.
+// The loop messages of one visit, [H, 4, T]: for Q, K and V in the order of
+// QkvColumn, then for the FFN.
 class Messages {
 public:
     explicit Messages(const Tensor & all) : all_(all) {}
 
     // [H, T, 3]
     Tensor qkv() const {
-        const auto sizes = all_.shape().sizes();
-        const auto strides = all_.strides();
-        return all_.view(Shape(sizes[0], 3, sizes[2]), strides[1], strides[2], 0)
+        const std::int64_t width = all_.shape().size(Axis::x);
+        const std::int64_t tokens = all_.shape().size(Axis::z);
+        return all_
+            .view(Shape(width, qkv_columns, tokens), all_.stride(Axis::y), all_.stride(Axis::z),
+                  0)
             .permute(Axis::x, Axis::z, Axis::y, Axis::w);
     }
     // [H, T]
     Tensor ffn() const {
-        const auto sizes = all_.shape().sizes();
-        const auto strides = all_.strides();
-        return all_.view(Shape(sizes[0], sizes[2]), strides[2], 3 * strides[1]);
+        const std::int64_t width = all_.shape().size(Axis::x);
+        const std::int64_t tokens = all_.shape().size(Axis::z);
+        return all_.view(Shape(width, tokens), all_.stride(Axis::z),
+                         static_cast<std::size_t>(qkv_columns) * all_.stride(Axis::y));
     }
 
 private:
+    static constexpr auto qkv_columns = static_cast<std::int64_t>(QkvColumn::count);
+
     Tensor all_;
 };
 

@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <type_traits>
 
 namespace luci {
 
@@ -31,6 +32,17 @@ public:
     }
     CustomNode & real(std::size_t index, float value) {
         return integer(index, std::bit_cast<std::int32_t>(value));
+    }
+    // The same for a kernel that names its parameters in an enum.
+    template <class Parameter>
+        requires std::is_enum_v<Parameter>
+    CustomNode & integer(Parameter parameter, std::int32_t value) {
+        return integer(static_cast<std::size_t>(parameter), value);
+    }
+    template <class Parameter>
+        requires std::is_enum_v<Parameter>
+    CustomNode & real(Parameter parameter, float value) {
+        return real(static_cast<std::size_t>(parameter), value);
     }
 
     std::int32_t operation() const { return operation_; }

@@ -35,7 +35,7 @@ Tensor ExpertBank::run(TargetStep & step, const Tensor & x, const Tensor & ids) 
     const Tensor gated = step.use(gate_up_).mul_mat_id(x, ids);
     const ops::Situ situ(config.constant(Constant::situ_beta),
                          config.constant(Constant::situ_linear_beta));
-    return step.use(down_).mul_mat_id(situ.over(gated, {}), ids);
+    return step.use(down_).mul_mat_id(situ.over(gated), ids);
 }
 
 }  // namespace luci::inkling2

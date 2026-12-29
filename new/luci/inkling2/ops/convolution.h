@@ -2,8 +2,9 @@
 
 #include <luci/graph/tensor.h>
 #include <luci/graph/writable_tensor.h>
+#include <luci/inkling2/ops/kv_pair.h>
 
-#include <span>
+#include <cstdint>
 
 namespace luci::inkling2::ops {
 
@@ -52,6 +53,13 @@ private:
     WritableTensor v_;
 };
 
+// The parameters of the convolution kernel.
+enum class SconvParameter : std::uint8_t {
+    channel_offset = 1,
+    dynamic_head_width = 2,
+    state_write = 3,
+};
+
 // The short convolution. Sources: the input, the static taps, the conv state.
 class Convolution {
 public:
@@ -95,34 +103,68 @@ private:
 
 enum class CacheSide : int { k = 0, v = 1 };
 
-// The convolution of K or V and the write into its cache. Sources: the input,
-// the static taps, the conv state, the cache, the positions. `others` are the
-// static taps and the positions. `taps` are the dynamic taps of a global layer,
-// or NoSource.
+// The convolution of K or V and the write into its cache.
 class ConvolutionKvWrite {
 public:
+    // What to convolve, the static taps, the positions and the dynamic taps of a
+    // global layer, or NoSource.
+    class Inputs {
+    public:
+        Inputs(const Tensor & input, const Tensor & static_taps, const Tensor & positions,
+               const NodeSource & dynamic_taps)
+            : input_(input), static_taps_(static_taps), positions_(positions),
+              dynamic_taps_(dynamic_taps) {}
+        const Tensor & input() const { return input_; }
+        const Tensor & static_taps() const { return static_taps_; }
+        const Tensor & positions() const { return positions_; }
+        const NodeSource & dynamic_taps() const { return dynamic_taps_; }
+
+    private:
+        Tensor input_;
+        Tensor static_taps_;
+        Tensor positions_;
+        NodeSource dynamic_taps_;
+    };
+
     ConvolutionKvWrite(const Channels & channels, const KvWrite & write, CacheSide side)
         : channels_(channels), write_(write), side_(side) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others, const CacheTarget & target,
-                const NodeSource & taps) const;
+    Tensor over(const Inputs & inputs, const CacheTarget & target) const;
 
 private:
+    enum class Parameter : std::uint8_t {
+        channel_offset = 1,
+        head_width = 2,
+        heads = 3,
+        side = 4,
+        window = 5,
+        clip = 6,
+        epsilon = 7,
+        state_write = 8,
+    };
+
     Channels channels_;
     KvWrite write_;
     CacheSide side_;
 };
 
-// K and V without dynamic taps in one. Sources: K, V, their static taps, the
-// conv state, the K cache, the V cache, the positions. `others` are V, the two
-// static taps and the positions.
+// K and V without dynamic taps in one.
 class ConvolutionKvWriteBoth {
 public:
     ConvolutionKvWriteBoth(const KvWrite & write, StateWrite state)
         : write_(write), state_(state) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others,
+    Tensor over(const KvPair & inputs, const KvPair & static_taps, const Tensor & positions,
                 const CacheTargets & targets) const;
 
 private:
+    enum class Parameter : std::uint8_t {
+        head_width = 1,
+        heads = 2,
+        window = 3,
+        clip = 4,
+        epsilon = 5,
+        state_write = 6,
+    };
+
     KvWrite write_;
     StateWrite state_;
 };

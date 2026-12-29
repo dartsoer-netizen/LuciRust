@@ -234,6 +234,10 @@ std::array<std::size_t, 4> Tensor::strides() const {
     return {tensor_->nb[0], tensor_->nb[1], tensor_->nb[2], tensor_->nb[3]};
 }
 
+std::size_t Tensor::stride(Axis axis) const {
+    return tensor_->nb[static_cast<std::size_t>(axis)];
+}
+
 std::size_t Tensor::view_offset() const {
     return tensor_->view_offs;
 }

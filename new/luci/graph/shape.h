@@ -2,6 +2,7 @@
 
 #include <array>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 
 namespace luci {
@@ -23,6 +24,7 @@ public:
     }
 
     std::array<std::int64_t, 4> sizes() const { return sizes_; }
+    std::int64_t size(Axis axis) const { return sizes_[static_cast<std::size_t>(axis)]; }
     std::int64_t elements() const { return sizes_[0] * sizes_[1] * sizes_[2] * sizes_[3]; }
     bool operator==(const Shape &) const = default;
 

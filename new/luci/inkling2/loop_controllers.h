@@ -36,12 +36,13 @@ private:
     static ControllerMatrix fusable_down(const StoredTensor & down) {
         // Its rows hold 2H values.
         const std::int64_t block = ElementBlock::values(ElementType::q8_0);
-        return down.holds(ElementType::q8_0) && down.shape().sizes()[0] % (2 * block) == 0
+        return down.holds(ElementType::q8_0) && down.shape().size(Axis::x) % (2 * block) == 0
                    ? ControllerMatrix::fusable
                    : ControllerMatrix::separate_only;
     }
     static ControllerMatrix fusable_gate(const StoredTensor & gate_forget) {
-        return gate_forget.holds(ElementType::q8_0) && gate_forget.shape().sizes()[0] == fused_rank
+        return gate_forget.holds(ElementType::q8_0) &&
+                       gate_forget.shape().size(Axis::x) == fused_rank
                    ? ControllerMatrix::fusable
                    : ControllerMatrix::separate_only;
     }

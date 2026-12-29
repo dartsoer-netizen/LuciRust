@@ -61,8 +61,6 @@ public:
     std::size_t memory() const { return weights_.memory(); }
 
 private:
-    static Result<std::vector<FileTensor>> matrices(const WeightFile & file,
-                                                    const LayerPlace & place);
     static Result<std::vector<TensorRecipe>> queries(const WeightFile & file,
                                                      const LayerPlace & place);
     static Result<std::vector<TensorRecipe>> taps(const WeightFile & file,

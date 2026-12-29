@@ -59,11 +59,17 @@ std::vector<Tensor> TargetGraph::run_layers(TargetStep & step, Stream & stream) 
 
 Tensor TargetGraph::packed(const std::vector<Tensor> & taps, std::int64_t tokens) {
     std::vector<Tensor> columns;
+    columns.reserve(taps.size());
     for (const Tensor & tap : taps) {
-        columns.push_back(tap.reshape(Shape(tap.shape().sizes()[0], 1, tokens)));
+        columns.push_back(tap.reshape(Shape(tap.shape().size(Axis::x), 1, tokens)));
     }
-    return columns[0].concat(columns[1], Axis::y)
-        .concat(columns[2].concat(columns[3], Axis::y), Axis::y);
+    // The three taps and the last hidden state, joined in pairs and then as one.
+    std::vector<Tensor> pairs;
+    pairs.reserve(columns.size() / 2);
+    for (std::size_t left = 0; left + 1 < columns.size(); left += 2) {
+        pairs.push_back(columns[left].concat(columns[left + 1], Axis::y));
+    }
+    return pairs.front().concat(pairs.back(), Axis::y);
 }
 
 // Only the last token of a step has logits.
@@ -71,8 +77,8 @@ Tensor TargetGraph::last_row(const Tensor & rows, std::int64_t tokens) {
     if (tokens == 1) {
         return rows;
     }
-    const std::size_t row = rows.strides()[1];
-    return rows.view(Shape(rows.shape().sizes()[0], 1), row,
+    const std::size_t row = rows.stride(Axis::y);
+    return rows.view(Shape(rows.shape().size(Axis::x), 1), row,
                      static_cast<std::size_t>(tokens - 1) * row);
 }
 

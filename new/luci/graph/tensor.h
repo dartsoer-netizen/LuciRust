@@ -133,6 +133,8 @@ public:
     std::string_view type_name() const;
     std::string_view operation() const;
     std::array<std::size_t, 4> strides() const;
+    // The bytes from one element to the next along `axis`.
+    std::size_t stride(Axis axis) const;
     std::size_t view_offset() const;
     std::optional<Tensor> view_source() const;
     // One past the last source that is set.

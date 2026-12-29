@@ -9,9 +9,10 @@ public:
     explicit Rows(const Tensor & product) : product_(product) {}
 
     Tensor next(std::int64_t count) {
-        const auto strides = product_.strides();
-        const Tensor part = product_.view(Shape(count, product_.shape().sizes()[1]), strides[1],
-                                          static_cast<std::size_t>(taken_) * strides[0]);
+        const std::int64_t tokens = product_.shape().size(Axis::y);
+        const Tensor part =
+            product_.view(Shape(count, tokens), product_.stride(Axis::y),
+                          static_cast<std::size_t>(taken_) * product_.stride(Axis::x));
         taken_ += count;
         return part;
     }

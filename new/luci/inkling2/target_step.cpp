@@ -2,16 +2,14 @@
 
 #include <luci/inkling2/ops/block_mix.h>
 
-#include <array>
-
 namespace luci::inkling2 {
 
 Tensor TargetStep::rms_norm(const Tensor & rows, const StoredTensor & weight) {
-    const auto sizes = rows.shape().sizes();
-    const std::array others{use(weight)};
+    const std::int64_t width = rows.shape().size(Axis::x);
+    const std::int64_t tokens = rows.shape().size(Axis::y);
     return ops::RmsNorm(config_.constant(Constant::rms_epsilon))
-        .over(rows, others)
-        .reshape(Shape(sizes[0], sizes[1]));
+        .over(rows, use(weight))
+        .reshape(Shape(width, tokens));
 }
 
 }  // namespace luci::inkling2

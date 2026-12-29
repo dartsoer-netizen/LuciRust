@@ -20,7 +20,7 @@ Result<StepGraph> TopCandidatesGraph::build(Backend & backend) const {
     if (!logits) {
         return logits.error();
     }
-    const Tensor candidates = ops::TopCandidates(temperature_).over(*logits, {});
+    const Tensor candidates = ops::TopCandidates(temperature_).over(*logits);
     graph.result(candidates);
     Result<CompiledGraph> compiled = backend.compile(std::move(graph));
     if (!compiled) {

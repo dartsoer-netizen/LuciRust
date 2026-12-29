@@ -3,8 +3,6 @@
 #include <luci/inkling2/ops/block_mix.h>
 #include <luci/inkling2/ops/loop_control.h>
 
-#include <array>
-
 namespace luci::inkling2 {
 
 Tensor LoopControllers::gate(TargetStep & step, const Tensor & x,
@@ -12,11 +10,10 @@ Tensor LoopControllers::gate(TargetStep & step, const Tensor & x,
     const float epsilon = step.config().constant(Constant::rms_epsilon);
     if (step.kernels().controllers() == ControllerKernels::fused &&
         down_matrix_ == ControllerMatrix::fusable) {
-        const std::array down{message, step.use(down_)};
-        return ops::ControllerDown(epsilon).over(x, down);
+        const ops::LoopInput input(x, message);
+        return ops::ControllerDown(epsilon).over(input, step.use(down_));
     }
-    const std::array sources{message};
-    const Tensor normed = ops::ControllerNorm(epsilon).over(x, sources);
+    const Tensor normed = ops::ControllerNorm(epsilon).over(ops::LoopInput(x, message));
     return step.use(down_).mul_mat(normed);
 }
 
@@ -25,14 +22,15 @@ Tensor LoopControllers::steer(TargetStep & step, const Tensor & x, const Tensor 
     const float epsilon = step.config().constant(Constant::rms_epsilon);
     const Tensor gated = gate(step, x, message);
     if (blend_kernels(step) == ControllerKernels::fused) {
-        const std::array blend{message, step.use(gate_forget_), gated};
-        const Tensor blended = ops::ControllerBlend().over(x, blend);
-        const std::array weight{step.use(norm)};
-        return ops::RmsNorm(epsilon).over(blended, weight);
+        const Tensor matrix = step.use(gate_forget_);
+        const Tensor blended =
+            ops::ControllerBlend().over(ops::LoopInput(x, message), matrix, gated);
+        return ops::RmsNorm(epsilon).over(blended, step.use(norm));
     }
     const Tensor gate_forget = step.use(gate_forget_).mul_mat(gated);
-    const std::array apply{message, gate_forget, step.use(norm)};
-    return ops::ControllerApply(epsilon).over(x, apply);
+    const Tensor norm_weight = step.use(norm);
+    return ops::ControllerApply(epsilon).over(ops::LoopInput(x, message), gate_forget,
+                                              norm_weight);
 }
 
 Tensor LoopControllers::steer_rows(TargetStep & step, const Tensor & x, const Tensor & message,
@@ -42,7 +40,7 @@ Tensor LoopControllers::steer_rows(TargetStep & step, const Tensor & x, const Te
     if (blend_kernels(step) == ControllerKernels::separate) {
         return steered;
     }
-    return steered.reshape(Shape(steered.shape().sizes()[0], step.tokens()));
+    return steered.reshape(Shape(steered.shape().size(Axis::x), step.tokens()));
 }
 
 }  // namespace luci::inkling2

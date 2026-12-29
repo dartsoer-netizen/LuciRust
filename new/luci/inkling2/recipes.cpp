@@ -48,9 +48,9 @@ void Recipes::keep(const FileTensor & tensor) {
 void Recipes::join(const std::string & name, std::vector<FileTensor> parts) {
     std::int64_t rows = 0;
     for (const FileTensor & part : parts) {
-        rows += part.shape().sizes()[1];
+        rows += part.shape().size(Axis::y);
     }
-    const Shape shape(parts.front().shape().sizes()[0], rows);
+    const Shape shape(parts.front().shape().size(Axis::x), rows);
     stack(name, shape, std::move(parts));
 }
 

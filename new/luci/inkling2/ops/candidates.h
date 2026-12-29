@@ -3,7 +3,6 @@
 #include <luci/graph/tensor.h>
 
 #include <cstdint>
-#include <span>
 
 namespace luci::inkling2::ops {
 
@@ -14,13 +13,15 @@ inline constexpr std::int64_t most_candidates = 256;
 inline constexpr std::int64_t candidate_words = 4 + 2 * most_candidates;
 
 // The tokens a sampler can pick from each row of the logits [vocabulary, n],
-// i32 [candidate_words, n]. Source: none but the logits.
+// i32 [candidate_words, n].
 class TopCandidates {
 public:
     explicit TopCandidates(float temperature) : temperature_(temperature) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+    Tensor over(const Tensor & logits) const;
 
 private:
+    enum class Parameter : std::uint8_t { temperature = 1 };
+
     float temperature_;
 };
 

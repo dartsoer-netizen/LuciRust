@@ -2,34 +2,36 @@
 
 #include <luci/graph/tensor.h>
 
+#include <cstdint>
 #include <span>
 
 namespace luci::inkling2::ops {
 
-// Whether a mix ends with an RMS norm.
-enum class MixNorm { given, none };
-
-// The AttnRes mix of the stored blocks and the current stream. Sources: the
-// stream [H, T], the query [H, Q], with a given norm its weight, then the
-// blocks. The result is [H, T] for one query, else [H, Q, T].
+// The AttnRes mix of the stored blocks and the current stream [H, T]. `query` is
+// [H, Q], `norm` its weight or NoSource for a mix without a final RMS norm. The
+// result is [H, T] for one query, else [H, Q, T].
 class BlockMix {
 public:
-    BlockMix(MixNorm norm, float epsilon) : norm_(norm), epsilon_(epsilon) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+    explicit BlockMix(float epsilon) : epsilon_(epsilon) {}
+    Tensor over(const Tensor & stream, const Tensor & query, const NodeSource & norm,
+                std::span<const Tensor> blocks) const;
 
 private:
-    MixNorm norm_;
+    enum class Parameter : std::uint8_t { blocks = 1, queries = 2, epsilon = 3 };
+
     float epsilon_;
 };
 
-// Each row divided by its root mean square, times a weight. Sources: the rows
-// [H, T] or [H, T, N], the weight [H] or [H, N]. The result is three dimensional.
+// Each row divided by its root mean square, times a weight [H] or [H, N]. The
+// rows are [H, T] or [H, T, N]. The result is three dimensional.
 class RmsNorm {
 public:
     explicit RmsNorm(float epsilon) : epsilon_(epsilon) {}
-    Tensor over(const Tensor & first, std::span<const Tensor> others) const;
+    Tensor over(const Tensor & rows, const Tensor & weight) const;
 
 private:
+    enum class Parameter : std::uint8_t { epsilon = 1 };
+
     float epsilon_;
 };
 

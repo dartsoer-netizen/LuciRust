@@ -2,10 +2,66 @@
 
 #include <luci/inkling2/recipes.h>
 
+#include <algorithm>
 #include <string>
 #include <utility>
 
 namespace luci::inkling2 {
+namespace {
+
+// The matrices of Q, the gate, the relative features, the sink, K and V as the
+// file has them.
+class AttentionMatrices {
+public:
+    static Result<AttentionMatrices> find(const WeightFile & file, const LayerPlace & place) {
+        const Config & config = place.config();
+        const std::int64_t width = config.size(Size::embedding);
+        const std::int64_t heads = config.size(Size::heads);
+        const std::int64_t d = config.size(Size::head_width);
+        const std::int64_t kv = config.size(Size::key_value_heads) * d;
+        const std::int64_t relative = config.size(Size::relative_width) * heads;
+        const Recipes recipes(file);
+        const auto one = [&](const char * suffix, std::int64_t rows) {
+            return recipes.find_one(
+                {place.name(suffix), Shape(width, rows), Holds::matrix});
+        };
+        const auto q = one("attn_q.weight", heads * d);
+        const auto gate = one("attn_gate.weight", heads * d);
+        const auto rel = one("attn_rel.weight", relative);
+        const auto sink = one("attn_sink_proj.weight", heads);
+        const auto k = one("attn_k.weight", kv);
+        const auto v = one("attn_v.weight", kv);
+        // The first one that is missing or wrong gives the Error.
+        for (const Result<FileTensor> * found : {&q, &gate, &rel, &sink, &k, &v}) {
+            if (!*found) {
+                return found->error();
+            }
+        }
+        return AttentionMatrices(*q, *gate, *rel, *sink, *k, *v);
+    }
+
+    const FileTensor & k() const { return k_; }
+    const FileTensor & v() const { return v_; }
+    // The rows of a joined product are in this order, which Rows reads back: the
+    // ones of Q, then with them K and V.
+    std::vector<FileTensor> queries() const { return {q_, gate_, relative_, sink_}; }
+    std::vector<FileTensor> all() const { return {q_, gate_, relative_, sink_, k_, v_}; }
+
+private:
+    AttentionMatrices(FileTensor q, FileTensor gate, FileTensor relative, FileTensor sink,
+                      FileTensor k, FileTensor v)
+        : q_(std::move(q)), gate_(std::move(gate)), relative_(std::move(relative)),
+          sink_(std::move(sink)), k_(std::move(k)), v_(std::move(v)) {}
+
+    FileTensor q_;
+    FileTensor gate_;
+    FileTensor relative_;
+    FileTensor sink_;
+    FileTensor k_;
+    FileTensor v_;
+};
+
+}  // namespace
 
 Result<std::vector<TensorRecipe>> Attention::recipes(const WeightFile & file,
                                                      const LayerPlace & place) {
@@ -45,46 +101,27 @@ Result<std::vector<TensorRecipe>> Attention::recipes(const WeightFile & file,
     return recipes.take();
 }
 
-// Q, gate, relative features, sink, K and V as the file has them.
-Result<std::vector<FileTensor>> Attention::matrices(const WeightFile & file,
-                                                    const LayerPlace & place) {
-    const Config & config = place.config();
-    const std::int64_t width = config.size(Size::embedding);
-    const std::int64_t heads = config.size(Size::heads);
-    const std::int64_t d = config.size(Size::head_width);
-    const std::int64_t kv = config.size(Size::key_value_heads) * d;
-    const std::int64_t relative = config.size(Size::relative_width) * heads;
-    return Recipes(file).find({
-        {place.name("attn_q.weight"), Shape(width, heads * d), Holds::matrix},
-        {place.name("attn_gate.weight"), Shape(width, heads * d), Holds::matrix},
-        {place.name("attn_rel.weight"), Shape(width, relative), Holds::matrix},
-        {place.name("attn_sink_proj.weight"), Shape(width, heads), Holds::matrix},
-        {place.name("attn_k.weight"), Shape(width, kv), Holds::matrix},
-        {place.name("attn_v.weight"), Shape(width, kv), Holds::matrix},
-    });
-}
-
 // Only the matrices that some path multiplies are loaded, joined where the
 // types allow it (spec section 2).
 Result<std::vector<TensorRecipe>> Attention::queries(const WeightFile & file,
                                                      const LayerPlace & place) {
     Recipes recipes(file);
-    const auto found = matrices(file, place);
+    const auto found = AttentionMatrices::find(file, place);
     if (!found) {
         return found.error();
     }
-    const std::vector<FileTensor> qgrs(found->begin(), found->begin() + 4);
-    const FileTensor & k = (*found)[4];
-    const FileTensor & v = (*found)[5];
+    const std::vector<FileTensor> qgrs = found->queries();
+    const FileTensor & k = found->k();
+    const FileTensor & v = found->v();
     const ElementType type = qgrs.front().type();
     const bool global = place.window() == Window::global;
-    const bool joinable =
-        qgrs[1].type() == type && qgrs[2].type() == type && qgrs[3].type() == type;
+    const bool joinable = std::ranges::all_of(
+        qgrs, [type](const FileTensor & one) { return one.type() == type; });
     const bool all = joinable && !global && k.type() == type && v.type() == type;
     // A core layer also needs the paths of a pass with a loop message.
     const bool partly = !all || place.core();
     if (all) {
-        recipes.join(place.name("wqkvgrs"), *found);
+        recipes.join(place.name("wqkvgrs"), found->all());
     }
     if (!joinable) {
         for (const FileTensor & one : qgrs) {
@@ -115,24 +152,26 @@ Result<std::vector<TensorRecipe>> Attention::taps(const WeightFile & file,
     const Config & config = place.config();
     const Shape shape(config.size(Size::embedding),
                       config.size(Size::taps) * config.size(Size::key_value_heads));
-    const auto found = recipes.find(
-        {{place.name("attn_k_conv_proj.weight"), shape, Holds::matrix},
-         {place.name("attn_v_conv_proj.weight"), shape, Holds::matrix}});
-    if (!found) {
-        return found.error();
+    const auto k_taps =
+        recipes.find_one({place.name("attn_k_conv_proj.weight"), shape, Holds::matrix});
+    if (!k_taps) {
+        return k_taps.error();
     }
-    const FileTensor & k_taps = (*found)[0];
-    const FileTensor & v_taps = (*found)[1];
-    const bool k_joined = k.type() == k_taps.type();
-    const bool v_joined = v.type() == v_taps.type();
+    const auto v_taps =
+        recipes.find_one({place.name("attn_v_conv_proj.weight"), shape, Holds::matrix});
+    if (!v_taps) {
+        return v_taps.error();
+    }
+    const bool k_joined = k.type() == k_taps->type();
+    const bool v_joined = v.type() == v_taps->type();
     if (k_joined) {
-        recipes.join(place.name("wk_dyn"), {k, k_taps});
+        recipes.join(place.name("wk_dyn"), {k, *k_taps});
     }
     if (v_joined) {
-        recipes.join(place.name("wv_dyn"), {v, v_taps});
+        recipes.join(place.name("wv_dyn"), {v, *v_taps});
     }
     if (!k_joined || !v_joined) {
-        for (const FileTensor * one : {&k, &v, &k_taps, &v_taps}) {
+        for (const FileTensor * one : {&k, &v, &*k_taps, &*v_taps}) {
             recipes.keep(*one);
         }
     }

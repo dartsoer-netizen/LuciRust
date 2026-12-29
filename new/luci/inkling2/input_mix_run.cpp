@@ -2,24 +2,21 @@
 
 #include <luci/inkling2/ops/block_mix.h>
 
-#include <vector>
-
 namespace luci::inkling2 {
 
 Tensor InputMix::mix(TargetStep & step, const Tensor & current, const StoredTensor & query,
                      std::span<const Tensor> blocks) {
-    std::vector<Tensor> others{step.use(query)};
-    others.insert(others.end(), blocks.begin(), blocks.end());
+    const Tensor weights = step.use(query);
     const float epsilon = step.config().constant(Constant::rms_epsilon);
-    return ops::BlockMix(ops::MixNorm::none, epsilon).over(current, others);
+    return ops::BlockMix(epsilon).over(current, weights, NoSource(), blocks);
 }
 
 Tensor InputMix::mix(TargetStep & step, const Tensor & current, const StoredTensor & query,
                      std::span<const Tensor> blocks, const StoredTensor & norm) {
-    std::vector<Tensor> others{step.use(query), step.use(norm)};
-    others.insert(others.end(), blocks.begin(), blocks.end());
+    const Tensor weights = step.use(query);
+    const Tensor norm_weight = step.use(norm);
     const float epsilon = step.config().constant(Constant::rms_epsilon);
-    return ops::BlockMix(ops::MixNorm::given, epsilon).over(current, others);
+    return ops::BlockMix(epsilon).over(current, weights, norm_weight, blocks);
 }
 
 AttentionInput InputMix::attention(TargetStep & step, const Stream & stream) const {
@@ -32,8 +29,9 @@ AttentionInput InputMix::attention(TargetStep & step, const Stream & stream) con
     if (window_ == Window::sliding) {
         return AttentionInput(mixed);
     }
-    const auto strides = mixed.strides();
-    return AttentionInput::columns(mixed, step.tokens(), strides[2], strides[1]);
+    // [H, 3, T]: a row of a column is a plane here, the columns are a row apart.
+    return AttentionInput::columns(mixed, step.tokens(), mixed.stride(Axis::z),
+                                   mixed.stride(Axis::y));
 }
 
 Tensor InputMix::attention_unnormed(TargetStep & step, const Stream & stream) const {

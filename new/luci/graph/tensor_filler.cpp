@@ -19,11 +19,11 @@ Result<std::size_t> TensorFiller::encoded(const Tensor & target, const TensorRec
         return source.bytes();
     }
     // Else the target may hold no whole row of the source.
-    if (target.shape().sizes()[0] != source.shape().sizes()[0]) {
+    if (target.shape().size(Axis::x) != source.shape().size(Axis::x)) {
         return Error("the rows of " + source.name() + " are not as long as those of " +
                      recipe.name());
     }
-    const auto row = static_cast<std::size_t>(source.shape().sizes()[0]);
+    const auto row = static_cast<std::size_t>(source.shape().size(Axis::x));
     const auto rows = static_cast<std::size_t>(target.shape().elements()) / row;
     return static_cast<std::size_t>(source.shape().elements()) / row * (target.bytes() / rows);
 }
@@ -68,7 +68,7 @@ Result<void> TensorFiller::quantize(Tensor target, const FileTensor & source,
     if (source.type() != ElementType::f32) {
         return Error("the source " + source.name() + " of q8_0 is not f32");
     }
-    const std::int64_t row = source.shape().sizes()[0];
+    const std::int64_t row = source.shape().size(Axis::x);
     const std::size_t row_bytes = static_cast<std::size_t>(row) * sizeof(float);
     const std::size_t step = std::max(chunk / row_bytes, std::size_t{1}) * row_bytes;
     for (std::size_t done = 0; done < source.bytes(); done += step) {

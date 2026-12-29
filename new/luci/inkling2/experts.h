@@ -88,9 +88,8 @@ private:
 
     Routing route_fused(TargetStep & step, const Tensor & x) const;
     Routing route_separately(TargetStep & step, const Tensor & x) const;
-    ops::RouterBias bias() const;
-    // The router bias as a source, or none.
-    std::vector<Tensor> bias_sources(TargetStep & step) const;
+    // The bias of the router, or NoSource.
+    NodeSource bias_source(TargetStep & step) const;
 
     TensorSet weights_;
     StoredTensor router_;  // ffn_gate_inp_q8, or the matrix it cannot replace

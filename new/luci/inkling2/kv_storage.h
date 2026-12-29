@@ -47,8 +47,8 @@ public:
 private:
     static std::vector<TensorSpec> specs(const Config & config, const LoopSchedule & schedule,
                                          const CacheSize & size);
-    static void add_state(std::vector<TensorSpec> & specs, const Config & config,
-                          const CacheSize & size, std::size_t layer, std::size_t state);
+    static TensorSpec spec(StatePart part, const Config & config, const CacheSize & size,
+                           std::size_t layer, std::size_t state);
 
     CacheSize size_;
     StateSet memory_;

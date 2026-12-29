@@ -43,6 +43,8 @@ public:
 
     // The tensors of the file, in order, if all are there as wanted.
     Result<std::vector<FileTensor>> find(const std::vector<Wanted> & wanted) const;
+    // One of them.
+    Result<FileTensor> find_one(const Wanted & wanted) const;
     // Finds them and lists each as it is, under its own name.
     Result<void> keep(const std::vector<Wanted> & wanted);
 
@@ -58,8 +60,6 @@ public:
     std::vector<TensorRecipe> take() { return std::move(list_); }
 
 private:
-    Result<FileTensor> find_one(const Wanted & wanted) const;
-
     const WeightFile & file_;  // borrowed from the caller
     std::vector<TensorRecipe> list_;
 };

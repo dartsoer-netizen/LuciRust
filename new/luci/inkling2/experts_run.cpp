@@ -2,8 +2,7 @@
 
 #include <luci/inkling2/ops/experts.h>
 
-#include <array>
-#include <vector>
+#include <cstddef>
 
 namespace luci::inkling2 {
 
@@ -16,7 +15,7 @@ Experts::Unsummed Experts::run(TargetStep & step, const Tensor & x) const {
     const bool fused = step.kernels().router() == RouterKernel::fused &&
                        router_matrix_ == RouterMatrix::fusable;
     const Routing routing = fused ? route_fused(step, x) : route_separately(step, x);
-    const Tensor column = x.reshape(Shape(x.shape().sizes()[0], 1, step.tokens()));
+    const Tensor column = x.reshape(Shape(x.shape().size(Axis::x), 1, step.tokens()));
     const Tensor outputs = bank_.run(step, column, routing.ids());
     const SumKernel sum =
         !fused ? SumKernel::plain
@@ -26,41 +25,35 @@ Experts::Unsummed Experts::run(TargetStep & step, const Tensor & x) const {
     return Unsummed(outputs, routing, step.use(post_convolution_), sum);
 }
 
-ops::RouterBias Experts::bias() const {
-    return router_bias_ ? ops::RouterBias::given : ops::RouterBias::none;
-}
-
-std::vector<Tensor> Experts::bias_sources(TargetStep & step) const {
-    std::vector<Tensor> sources;
+NodeSource Experts::bias_source(TargetStep & step) const {
     if (router_bias_) {
-        sources.push_back(step.use(*router_bias_));
+        return step.use(*router_bias_);
     }
-    return sources;
+    return NoSource();
 }
 
 Experts::Routing Experts::route_fused(TargetStep & step, const Tensor & x) const {
     const Config & config = step.config();
     const std::int64_t used = config.size(Size::experts_used);
     const Tensor logits = step.use(router_).mul_mat(x);
-    const std::vector<Tensor> others = bias_sources(step);
-    const ops::Router router(bias(), static_cast<int>(used),
-                             config.constant(Constant::router_scale));
-    const Tensor chosen = router.over(logits, others);
-    const auto strides = chosen.strides();
+    const NodeSource bias = bias_source(step);
+    const ops::Router router(static_cast<int>(used), config.constant(Constant::router_scale));
+    const Tensor chosen = router.over(logits, bias);
+    const std::size_t row = chosen.stride(Axis::y);
+    // The ids are the first plane of the result, the weights the second.
+    const std::size_t weights_plane = chosen.stride(Axis::z);
     const Shape per_token(used, step.tokens());
-    return Routing(chosen.view(per_token, strides[1], 0),
-                   chosen.view(per_token, strides[1], strides[2]));
+    return Routing(chosen.view(per_token, row, 0), chosen.view(per_token, row, weights_plane));
 }
 
 Experts::Routing Experts::route_separately(TargetStep & step, const Tensor & x) const {
     const Config & config = step.config();
     const Tensor logits = step.use(router_).mul_mat(x);
-    const std::vector<Tensor> others = bias_sources(step);
-    const ops::TopIds top(bias(), static_cast<int>(config.size(Size::experts_used)));
-    const Tensor ids = top.over(logits, others);
-    const std::array chosen{ids};
+    const NodeSource bias = bias_source(step);
+    const ops::TopIds top(static_cast<int>(config.size(Size::experts_used)));
+    const Tensor ids = top.over(logits, bias);
     const Tensor weights =
-        ops::TopWeights(config.constant(Constant::router_scale)).over(logits, chosen);
+        ops::TopWeights(config.constant(Constant::router_scale)).over(logits, ids);
     return Routing(ids, weights);
 }
 
