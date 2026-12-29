@@ -1,6 +1,6 @@
 # Architecture
 
-`new` runs LLMs on AMD GPUs through ggml. Its first model is Inkling2. This page shows the target shape; `status.md` says which parts exist today, and `spec/inkling2.md` says what the model must compute.
+`new` runs LLMs on AMD GPUs through ggml. Its first model is Inkling2. `old` is today's `server/`. This page shows the target shape; `status.md` says which parts exist today, and `spec/inkling2.md` says what the model must compute.
 
 ## The model computes
 
@@ -38,6 +38,7 @@ classDiagram
   GraphCache *-- "many" CompiledGraph
   Decoder --> Workspace : borrows
   Decoder *-- Prefill
+  Prefill ..> Draft : feeds
   Prefill <|-- ChunkedPrefill
   Prefill <|-- WavefrontPrefill
   Decoder <|-- LinearDecoder
@@ -48,13 +49,14 @@ classDiagram
   TreeDecoder *-- TwoDsdDraft
 ```
 
-- `Workspace`: lives as long as the loaded model. It owns all device memory that changes, the compiled graphs, and the measured step times.
-- `KvStorage`: allocated once, for a plain sequence or for a tree. In the tree layout a plain sequence uses the same memory: its 48 states are 48 of the 60.
+- `Workspace`: lives as long as the loaded model. It owns all device memory that changes and the compiled graphs.
+- `KvStorage`: allocated once, for a plain sequence or for a tree. In the tree layout a plain sequence uses the same memory: its 48 states are 48 of the 60. It also holds what the drafter and verification need: the drafter's context KV, the ring of convolution states for going back after rejected tokens, and the features of the tree nodes.
 - `GraphCache`: compiled graphs by key. The key holds everything that changes the shape: kind of step, number of tokens, taps, split between GPUs.
 - `Decoder`: one conversation. It is chosen per request, holds the position and the tree nodes, and borrows the `Workspace`. One decoder at a time.
 - `Draft`: guesses tokens ahead; the model then verifies them. Drafter weights are separate immutable models, not part of `Inkling2Model`.
+- `Prefill` and the drafter: the drafter keeps its own context, so it must see every token, the prompt included. `Draft` receives the result of every step; `Prefill` passes it on after each chunk. For a tree the drafter's weights are part of the prefill graph itself, so the `TreeDecoder` builds its `Prefill` together with `TwoDsdDraft`.
 
-A snapshot is a copy of `KvStorage` up to a position. Parking destroys the `Workspace` and the model and loads them again later; snapshots stay.
+A snapshot is a copy of `KvStorage` up to a position. Parking destroys the `Workspace` and the model and loads them again later. Snapshots and the measured step times live outside the `Workspace` and stay.
 
 ## Where things are
 
@@ -63,9 +65,10 @@ A snapshot is a copy of `KvStorage` up to a position. Parking destroys the `Work
 | `luci/graph/` | C++ wrapper over ggml: `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error` |
 | `luci/inkling2/` | The classes above and the GGUF loader |
 | `luci/inkling2/ops/` | Fused GPU operations of this model |
+| `deps/llama.cpp/` | ggml, copied as is |
 | `tests/inkling2_graphs/` | Compares our graphs with those recorded from `old` |
 
-Unit tests sit next to the code: `tensor.cpp`, `tensor.test.cpp`. `new/tests/` has its own copy of the fixtures, so `old/` can be deleted one day.
+Unit tests sit next to the code: `tensor.cpp`, `tensor.test.cpp`. `new/tests/` has its own copy of the fixtures, so `old` can be deleted one day.
 
 ## Invariants
 
@@ -75,7 +78,7 @@ Unit tests sit next to the code: `tensor.cpp`, `tensor.test.cpp`. `new/tests/` h
 4. **Models are immutable.** Changing state is in the `Workspace` or in the decoder.
 5. **KV exists once.** Changing the decoder never allocates or copies KV.
 6. **A compiled graph outlives the conversation.** It points at tensors of `KvStorage`, so it is destroyed before them. Fixtures cannot see a needless rebuild, so a test runs two conversations and counts builds: one per key.
-7. **HIP graph capture must keep working.** It gives 7-8% of decode speed (Inkling 2 table in the root README: 81.4 against 75.5 tok/s, 76.3 against 71.2). GPU checks run twice: normally and with `GGML_CUDA_DISABLE_GRAPHS=1`.
+7. **HIP graph capture must keep working.** It gives 7-8% of decode speed (Inkling 2 table in the [root README](../../README.md#one-chip-or-another-card): 81.4 against 75.5 tok/s, 76.3 against 71.2). GPU checks run twice: normally and with `GGML_CUDA_DISABLE_GRAPHS=1`.
 8. **By default our graph equals the old one byte for byte.** A deliberate difference is listed in the spec with its reason.
 9. **Fused operations may cross class boundaries.** One GPU kernel can cover the end of `Experts`, the following convolution and the addition. So `Experts` may return an unfinished result, and `LayerState` completes it.
 

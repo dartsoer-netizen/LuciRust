@@ -1,0 +1,94 @@
+# Status
+
+What exists in `new/` today. [`architecture.md`](architecture.md) shows the target shape. Update this page in the commit that changes a row.
+
+State on 2026-12-29: documentation and the vendored ggml. None of our own code has been written.
+
+`old` in the architecture means today's `server/`. There is no `old/` folder.
+
+Everything in `new/` is written from scratch. No code is moved or copied from `server/`; it stays as it is and is only read for facts. Two things are copied: ggml, and the recorded graph fixtures.
+
+## Parts
+
+| Part | Contents | State |
+|---|---|---|
+| `new/deps/llama.cpp/` | vendored ggml, copied as is | copied, not built yet |
+| `new/luci/graph/` | `Tensor`, `Graph`, `CompiledGraph`, `Backend`, `Error` | not started |
+| `new/luci/inkling2/ops/` | fused GPU operations | not started |
+| `new/luci/inkling2/`, model | `Inkling2Model`, `LoopSchedule`, `Layer`, `InputMix`, `Attention`, `Experts`, `ExpertBank`, `Head`, GGUF loader | not started |
+| `new/luci/inkling2/`, state | `Workspace`, `KvStorage`, `GraphCache`, `Stream`, `LayerState`, `LinearState`, `TreeState` | not started |
+| `new/luci/inkling2/`, generation | `Decoder`, `LinearDecoder`, `TreeDecoder`, `Prefill`, `Draft`, `TwoDsdDraft` | not started |
+| `new/tests/` | fixture copies, `inkling2_graphs/` | not started |
+| `new/docs/spec/inkling2.md` | what the model must compute, deliberate graph differences | not written |
+| `.github/ci/test_new_boundary.py` | include rules between `new/` and `server/` | not written |
+| Build | CMake files for `new/` | not started |
+
+The checks in `.github/ci/` for encapsulation, manual frees, model isolation and architecture names scan `server/src/` only. Nothing checks these rules in `new/` yet.
+
+## Open decisions
+
+Do not pick an answer in passing. Ask first.
+
+1. **How the new engine is run.** Neither tree may include the other, so `luce_server` cannot call `new/` directly. Options: a separate executable, or a small C interface that both sides use. Decide before task 10; tasks 1–9 do not depend on it.
+2. **Snapshots.** The architecture says "a copy of `KvStorage` up to a position". Convolution state and sliding-window KV exist only for the current position, so a snapshot can only be taken there. The old engine refuses snapshots while the tree is active. Should `new` allow them?
+3. **Sampling.** The architecture names no class that picks the next token. The old engine samples from candidates the graph extracts on the GPU. Greedy is enough up to task 10; decide before task 11, where drafted tokens are accepted or rejected.
+4. **More recorded graphs.** Two modes have no fixtures: decoding without a drafter (all linear scenarios were recorded with `capture_taps=true`) and two GPUs. Recording them means adding scenarios to the test in `server/`. Without them, tasks 10 and 15 can only compare tokens.
+
+## Decided
+
+- **ggml is copied into `new/` as is** (2026-12-29). `new/deps/llama.cpp/` holds `ggml/`, `LICENSE` and `VENDOR.md`, byte for byte as in `server/deps/llama.cpp/` (last ggml change there: `c1250339`). `new/` builds against its own copy. It also holds the kernels of the Inkling2 fused operations (`ggml-cuda/inkling2-ops.cu`); `ops/` calls them through ggml. The two copies do not follow each other: a fix in one has to be taken into the other on purpose.
+- **Step times live outside the `Workspace`** (2026-12-29), so they survive parking, as in the old engine.
+- **The drafter sees every step, prefill included** (2026-12-29). Its context KV, the convolution ring and the tree node features are part of `KvStorage`.
+
+## Tasks
+
+Draft, derived from [`architecture.md`](architecture.md). Every task includes its unit tests. "Scenarios" are the recorded graphs in `server/test/fixtures/inkling2_fingerprint/`: 32 in total, 20 `fused` and 12 `mixed`. Each belongs to one task.
+
+| # | Task | After | Done when |
+|---|---|---|---|
+| 1 | First code: `Error`, `Backend`, `Tensor`, `Graph` in `graph/`, with the CMake file that builds them and their tests, `test_new_boundary.py` and a CI job | | a small graph computes the right numbers on the CPU; CI rejects an include across the trees and a `../`; `#include <ggml.h>` compiles only in `graph/` and `ops/` |
+| 2 | `graph/`: `CompiledGraph`, on the CPU and on the GPU | 1 | one compiled graph runs many times without a rebuild; on the GPU the numbers are the same with HIP graph capture on and off, and a log shows that capture ran |
+| 3 | Reference run of the old engine, built with `GGML_HIP_GRAPHS=ON` | | prompts, greedy token ids and speed are saved for no drafter, DSpark and 2DSD |
+| 4 | `spec/inkling2.md` | | every fact names its source; unverified ones are marked |
+| 5 | Fixture copy, graph recorder, synthetic model for tests | 1 | the recorder writes the fixture format; graphs are compared one by one; a changed graph fails the comparison |
+| 6 | `Inkling2Model`, `LoopSchedule`, GGUF loader | 1, 4 | the synthetic model and a real file load; the schedule gives 48 and 60 states, and one pass without a loop |
+| 7 | `Workspace`, `KvStorage`, `GraphCache`, `LinearState` | 2, 6 | graphs are destroyed before the KV; a repeated key does not build again |
+| 8 | `Layer` with its parts, `Head`, the `ops/` they need. Start with `decode_t1` `fused`, then the other token counts, then `mixed` | 5, 7 | the target graph matches in 10 scenarios: `decode_*`, `prefill_*` |
+| 9 | `LinearDecoder` with chunked prefill | 8 | two conversations build one graph per key |
+| 10 | First run on the GPU, without a drafter | 3, 9, decision 1 | greedy tokens equal the old engine's; speed is compared by the rule below |
+| 11 | `DSparkDraft`: its loader, its context KV, drafting and verification | 10, decision 3 | 13 scenarios match completely: the 10 from task 8, `verify_*`, `dspark_*`. Greedy tokens do not change; speed is compared |
+| 12 | `WavefrontPrefill` | 11 | 8 scenarios match: `wavefront_*`. Prefill speed is compared |
+| 13 | 2DSD, prefill: its loader, its context KV, `TreeState` | 12 | 6 scenarios match: `2dsd_prefill_*` |
+| 14 | 2DSD, generation: `TreeDecoder`, `TwoDsdDraft` | 13 | 5 scenarios match: `2dsd_advance_*`, `2dsd_commit_*`, `2dsd_draft_*`, `2dsd_prefix_*`. Changing the decoder allocates and copies no KV; speed is compared |
+| 15 | Second GPU: the second `ExpertBank` | 10 | greedy tokens equal the old engine's on two GPUs |
+| 16 | Snapshots and parking | 14, decision 2 | a restored conversation continues with the same tokens; the step times survive parking |
+
+Tasks 1, 3 and 4 depend on nothing and can start in any order.
+
+**Why DSpark comes before the wavefront.** Every `decode_*`, `prefill_*` and `wavefront_*` scenario also holds the graphs that write the DSpark context KV. Task 8 therefore compares only the target graph, and the scenarios match completely from task 11 on. The same holds for 2DSD: its prefill graphs already use drafter weights, so its loader comes first.
+
+**Interfaces appear with their second implementation.** Until then there is one plain class: `Draft` becomes an interface in task 11, `Prefill` in 12, `LayerState` in 13, `Decoder` in 14.
+
+**What the CPU can check.** The Inkling2 fused operations run only on CUDA and HIP; the CPU backend aborts on them. On the CPU we compare graphs. The model's numbers are first checked in task 10.
+
+**What this machine can check.** It has one large GPU (gfx1201) and an integrated one (gfx1036). Task 15 can check tokens here, but not a useful speed.
+
+**Task 10 needs no tokenizer:** prompts can be given as token ids.
+
+## Speed
+
+There are no benchmarks of `new/` yet. A byte-identical graph does not prove equal speed: fixtures cannot see a needless rebuild.
+
+**Rule.** The new engine is compared with the old one on the same machine, with the same model file and the same prompts. Prefill and decode are reported separately, with HIP graphs on and off, from builds with `GGML_HIP_GRAPHS=ON`.
+
+**Baseline.** The figures for the old engine are in the [root README](../../README.md#one-chip-or-another-card), measured at `e26cda48` with [`scripts/bench_inkling2_mini.py`](../../scripts/bench_inkling2_mini.py). Measure the old engine again next to the new one; do not compare against the README figures.
+
+Missing:
+
+- **Drafters.** The script always passes `--no-draft`, so DSpark and 2DSD are not measured. Task 3 needs this.
+- **Two GPUs.** The script uses `hip:0` only.
+- **A way to run it on `new/`.** The script starts `luce_server`. Whether it fits depends on open decision 1.
+
+## Facts about the old code
+
+Section 9 of the [old Inkling2 plan](../../server/docs/refactor/inkling2_target_design.md) lists what the old engine does that `new/` has to cover, with links to the code. The plan itself is superseded.
