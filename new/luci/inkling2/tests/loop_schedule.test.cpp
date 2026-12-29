@@ -1,5 +1,6 @@
 #include <luci/inkling2/loop_schedule.h>
 #include <luci/testing/check.h>
+#include <luci/testing/element.h>
 #include <luci/testing/start.h>
 
 #include <set>
@@ -25,10 +26,10 @@ public:
             states.insert(visit.state());
         }
         check_.that(states.size() == 48 && *states.rbegin() == 47);
-        visits_as(visits[5], 5, 0, 5);
-        visits_as(visits[18], 6, 1, 24);
-        visits_as(visits[41], 17, 2, 47);
-        visits_as(visits[42], 18, 0, 18);
+        visits_as(luci::testing::Element::at(visits, 5), 5, 0, 5);
+        visits_as(luci::testing::Element::at(visits, 18), 6, 1, 24);
+        visits_as(luci::testing::Element::at(visits, 41), 17, 2, 47);
+        visits_as(luci::testing::Element::at(visits, 42), 18, 0, 18);
     }
 
     void makes_one_pass_without_a_loop() {

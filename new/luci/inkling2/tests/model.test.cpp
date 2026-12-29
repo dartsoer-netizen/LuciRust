@@ -1,5 +1,6 @@
 #include <luci/inkling2/model.h>
 #include <luci/testing/check.h>
+#include <luci/testing/element.h>
 #include <luci/testing/start.h>
 #include <tests/inkling2_synthetic/model.h>
 
@@ -123,11 +124,11 @@ public:
         }
         for (std::size_t i = 0; i < values.size(); ++i) {
             std::uint16_t half = 0;
-            std::memcpy(&half, &blocks[i / 32 * block], sizeof(half));
+            std::memcpy(&half, &blocks.at(i / 32 * block), sizeof(half));
             const float scale = as_float(half);
-            const auto step = static_cast<std::int8_t>(blocks[i / 32 * block + 2 + i % 32]);
+            const auto step = static_cast<std::int8_t>(blocks.at(i / 32 * block + 2 + i % 32));
             const float value = scale * static_cast<float>(step);
-            if (std::abs(value - values[i]) > 0.6f * std::abs(scale) + 1e-6f) {
+            if (std::abs(value - values.at(i)) > 0.6f * std::abs(scale) + 1e-6f) {
                 return false;
             }
         }
@@ -198,7 +199,8 @@ public:
             check_.that(!tensor.name().starts_with("loop."));
         }
         // A sliding layer of the core needs no paths for loop messages.
-        check_.that(model->layers()[6].attention().tensors().size() == 8);
+        const auto & sliding = luci::testing::Element::at(model->layers(), 6);
+        check_.that(sliding.attention().tensors().size() == 8);
     }
 
     void refuses_wrong_files() {
@@ -238,9 +240,9 @@ private:
         const luci::Shape shape = tensor.shape();
         const auto sizes = shape.sizes();
         std::string text = std::string(tensor.name()) + " " + std::string(tensor.type_name()) +
-                           " " + std::to_string(sizes[0]);
-        for (std::size_t i = 1; i < sizes.size(); ++i) {
-            text += "," + std::to_string(sizes[i]);
+                           " " + std::to_string(sizes.front());
+        for (const std::int64_t size : std::span(sizes).subspan(1)) {
+            text += "," + std::to_string(size);
         }
         return text;
     }
@@ -268,8 +270,8 @@ private:
     // Layer 0 has a sliding window, layer 5 sees the whole context.
     void chooses_weights(const Inkling2Model & model, Variant variant) {
         const bool fused = variant == Variant::fused;
-        const auto & sliding = model.layers()[0].attention();
-        const auto & global = model.layers()[5].attention();
+        const auto & sliding = model.layers().front().attention();
+        const auto & global = luci::testing::Element::at(model.layers(), 5).attention();
         check_.that(sliding.query_weights() ==
                     (fused ? QueryWeights::all_joined : QueryWeights::separate));
         check_.that(global.query_weights() ==

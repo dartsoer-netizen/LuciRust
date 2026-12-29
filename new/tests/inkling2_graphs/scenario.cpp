@@ -19,7 +19,7 @@ public:
 
     std::size_t size() const { return lines_.size(); }
     std::string_view at(std::size_t line) const {
-        return line < lines_.size() ? lines_[line] : std::string_view("<no line>");
+        return line < lines_.size() ? lines_.at(line) : std::string_view("<no line>");
     }
 
 private:

@@ -97,13 +97,13 @@ void GgufFile::integers(std::string_view name, const std::vector<std::int32_t> &
 void GgufFile::tensor(std::string_view name, FileType type, const Shape & shape) {
     const auto sizes = shape.sizes();
     std::uint32_t dimensions = sizes.size();
-    while (dimensions > 1 && sizes[dimensions - 1] == 1) {
+    while (dimensions > 1 && sizes.at(dimensions - 1) == 1) {
         --dimensions;
     }
     tensors_.string(name);
     tensors_.u32(dimensions);
-    for (std::uint32_t i = 0; i < dimensions; ++i) {
-        tensors_.u64(static_cast<std::uint64_t>(sizes[i]));
+    for (const std::int64_t size : std::span(sizes).first(dimensions)) {
+        tensors_.u64(static_cast<std::uint64_t>(size));
     }
     tensors_.u32(static_cast<std::uint32_t>(type));
     tensors_.u64(data_size_);

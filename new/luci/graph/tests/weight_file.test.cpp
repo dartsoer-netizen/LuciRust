@@ -139,7 +139,7 @@ private:
         std::memcpy(expected.data(), bytes.data(), bytes.size());
         check_.that(values && std::get<std::vector<float>>(values->front()) == expected);
         // The second source follows the first one.
-        check_.that(expected[64] != 0.0f);
+        check_.that(expected.at(64) != 0.0f);
     }
 
     std::filesystem::path path_;

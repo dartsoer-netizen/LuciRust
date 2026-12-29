@@ -71,10 +71,10 @@ private:
     static CacheSize size(std::uint32_t context_length, const CacheSettings & settings,
                           std::size_t free_memory) {
         Config::Sizes sizes{};
-        sizes[static_cast<std::size_t>(Size::head_width)] = 32;
-        sizes[static_cast<std::size_t>(Size::key_value_heads)] = 2;
-        sizes[static_cast<std::size_t>(Size::sliding_window)] = 1024;
-        sizes[static_cast<std::size_t>(Size::context_length)] = context_length;
+        sizes.at(static_cast<std::size_t>(Size::head_width)) = 32;
+        sizes.at(static_cast<std::size_t>(Size::key_value_heads)) = 2;
+        sizes.at(static_cast<std::size_t>(Size::sliding_window)) = 1024;
+        sizes.at(static_cast<std::size_t>(Size::context_length)) = context_length;
         const Config config(sizes, {},
                             {Window::sliding, Window::sliding, Window::global, Window::global});
         return CacheSize(config, LoopSchedule::single(4), settings, free_memory);

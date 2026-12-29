@@ -1,5 +1,6 @@
 #include <luci/graph/backend.h>
 #include <luci/testing/check.h>
+#include <luci/testing/element.h>
 #include <luci/testing/start.h>
 
 #include <array>
@@ -109,8 +110,8 @@ public:
             return;
         }
         luci::Graph graph(8);
-        const luci::Tensor f = graph.use(set->tensors()[0]).tensor();
-        const luci::Tensor i = graph.use(set->tensors()[1]).tensor();
+        const luci::Tensor f = graph.use(set->tensors().front()).tensor();
+        const luci::Tensor i = graph.use(luci::testing::Element::at(set->tensors(), 1)).tensor();
         check_.that(f.floats() && i.integers());
         const auto integers = f.integers();
         const auto floats = i.floats();

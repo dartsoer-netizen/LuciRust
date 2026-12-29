@@ -7,6 +7,7 @@
 
 #include <cstdio>
 #include <string>
+#include <array>
 #include <utility>
 #include <vector>
 #include <filesystem>
@@ -32,7 +33,7 @@ public:
         if (!accepted(config)) {
             return;
         }
-        const std::pair<Size, std::int64_t> sizes[] = {
+        const auto sizes = std::to_array<std::pair<Size, std::int64_t>>({
             {Size::layers, 24},             {Size::embedding, 128},
             {Size::heads, 4},               {Size::key_value_heads, 2},
             {Size::head_width, 32},         {Size::expert_width, 64},
@@ -42,16 +43,16 @@ public:
             {Size::relative_extent, 1024},  {Size::taps, 4},
             {Size::block_size, 6},          {Size::log_scale_floor, 8192},
             {Size::context_length, 262144}, {Size::eos_token, 1022},
-            {Size::eot_token, 1022}};
+            {Size::eot_token, 1022}});
         static_assert(std::size(sizes) == static_cast<std::size_t>(Size::count));
         for (const auto & [size, value] : sizes) {
             check_.that(config->size(size) == value);
         }
-        const std::pair<Constant, float> constants[] = {
+        const auto constants = std::to_array<std::pair<Constant, float>>({
             {Constant::log_scale_alpha, 0.1f}, {Constant::rms_epsilon, 1e-6f},
             {Constant::qk_clip, 22.62741661f}, {Constant::relative_clip, 8.0f},
             {Constant::situ_beta, 4.0f},       {Constant::situ_linear_beta, 25.0f},
-            {Constant::router_scale, 8.0f},    {Constant::logit_softcap, 30.0f}};
+            {Constant::router_scale, 8.0f},    {Constant::logit_softcap, 30.0f}});
         static_assert(std::size(constants) == static_cast<std::size_t>(Constant::count));
         for (const auto & [constant, value] : constants) {
             check_.that(config->constant(constant) == value);

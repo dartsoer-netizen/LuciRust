@@ -117,9 +117,9 @@ public:
                 const std::vector<std::int32_t> ids{5, 6, 7};
                 const StepValues values(ids, 11);
                 const auto feeds = values.feeds(graph);
-                check_.that(holds(feeds[0], ids));
-                check_.that(holds(feeds[1], {11, 12, 13}));
-                check_.that(holds(feeds[2], {11, 14, 0, 14}));
+                check_.that(holds(feeds.at(0), ids));
+                check_.that(holds(feeds.at(1), {11, 12, 13}));
+                check_.that(holds(feeds.at(2), {11, 14, 0, 14}));
                 return {};
             });
         check_.that(static_cast<bool>(fed));
@@ -241,9 +241,9 @@ private:
         }
         std::size_t start = 0;
         for (std::size_t i = 0; i < sizes.size(); ++i) {
-            const auto piece = (*pieces)[i];
-            check_.that(piece.data() == ids.subspan(start).data() && piece.size() == sizes[i]);
-            start += sizes[i];
+            const auto piece = pieces->at(i);
+            check_.that(piece.data() == ids.subspan(start).data() && piece.size() == sizes.at(i));
+            start += sizes.at(i);
         }
         check_.that(start == ids.size());
     }

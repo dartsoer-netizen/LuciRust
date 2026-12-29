@@ -4,6 +4,7 @@
 
 #include <ggml.h>
 
+#include <array>
 #include <utility>
 
 // The numbers of ops/kernel.h are those of the vendored library.
@@ -12,7 +13,7 @@ int main(int argc, char ** argv) {
     return Start(argc, argv, luci::testing::Takes::nothing, luci::testing::GpuWord::refused)
         .run([](const Start &) {
         using luci::inkling2::ops::Kernel;
-        const std::pair<Kernel, ggml_inkling2_subop> kernels[] = {
+        const auto kernels = std::to_array<std::pair<Kernel, ggml_inkling2_subop>>({
             {Kernel::attn_res_mix, GGML_INKLING2_ATTN_RES_MIX},
             {Kernel::controller_norm, GGML_INKLING2_LOOP_CTRL_PRE},
             {Kernel::controller_apply, GGML_INKLING2_LOOP_CTRL_POST},
@@ -32,7 +33,7 @@ int main(int argc, char ** argv) {
             {Kernel::clip_rel_table, GGML_INKLING2_FUSED_CLIP_QR_REL_TABLE},
             {Kernel::controller_blend, GGML_INKLING2_FUSED_LOOP_CTRL_GF_BLEND},
             {Kernel::rms_norm, GGML_INKLING2_RMS_NORM_BATCHED},
-        };
+        });
         luci::testing::Check check;
         check.that(luci::inkling2::ops::kernel_operation == GGML_OP_INKLING2_OP);
         for (const auto & [ours, library] : kernels) {
