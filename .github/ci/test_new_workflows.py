@@ -16,6 +16,9 @@ WORKFLOWS = Path(__file__).resolve().parents[1] / "workflows"
 
 # The jobs of ci.yml that a pull request to new/ starts.
 NEW_BUILDS = ("build", "build-windows-hip")
+# The jobs of ci.yml for server/ that a pull request starts, with the output of
+# the planner that each reads.
+OLD_BUILDS_ON_A_PULL_REQUEST = {"build-megakernel": "megakernel", "build-windows": "windows"}
 # The jobs that existed before the checks of new/ replaced those of server/.
 JOBS_BEFORE = {
     "arch-names.yml": {"arch-names"},
@@ -36,12 +39,10 @@ JOBS_BEFORE = {
     "new-boundary.yml": {"new-boundary"},
 }
 # In new/ only the wrappers of graph/ggml/ may include ggml, check_new_boundary.py
-# enforces it, and their deleters hold every release. build-new is now build, and
-# new/ has nothing like megakernel.
+# enforces it, and their deleters hold every release. build-new is now build.
 REMOVED_JOBS = {
     ("manual-frees.yml", "manual-frees"),
     ("ci.yml", "build-new"),
-    ("ci.yml", "build-megakernel"),
 }
 
 # The script of each ratchet with the folders of new/ that start it.
@@ -102,10 +103,10 @@ def test_the_build_keeps_the_name_of_the_required_check() -> None:
     assert load("ci.yml")["jobs"]["build"]["name"] == "Build (cmake + C++ CPU unit tests)"
 
 
-def test_the_cuda_build_of_server_runs_only_by_hand() -> None:
-    assert load("ci.yml")["jobs"]["build-windows"]["if"] == (
-        "${{ !cancelled() && github.event_name == 'workflow_dispatch' "
-        "&& needs.plan.outputs.windows != 'false' }}"
+@pytest.mark.parametrize(("job", "output"), OLD_BUILDS_ON_A_PULL_REQUEST.items())
+def test_a_build_of_server_runs_on_a_pull_request(job: str, output: str) -> None:
+    assert load("ci.yml")["jobs"][job]["if"] == (
+        f"${{{{ !cancelled() && needs.plan.outputs.{output} != 'false' }}}}"
     )
 
 
@@ -258,11 +259,17 @@ def by_hand_only(job_name: str) -> tuple[str, str]:
 # (file, right text, wrong text, the test that has to see it). Each test gets an
 # empty directory for what it writes.
 WRONG_WORKFLOWS = {
-    "the CUDA build on a pull request": (
+    "the CUDA build only by hand": (
         "ci.yml",
-        f"{BY_HAND}needs.plan.outputs.windows",
         "needs.plan.outputs.windows",
-        lambda _: test_the_cuda_build_of_server_runs_only_by_hand(),
+        f"{BY_HAND}needs.plan.outputs.windows",
+        lambda _: test_a_build_of_server_runs_on_a_pull_request("build-windows", "windows"),
+    ),
+    "the megakernel build only by hand": (
+        "ci.yml",
+        "needs.plan.outputs.megakernel",
+        f"{BY_HAND}needs.plan.outputs.megakernel",
+        lambda _: test_a_build_of_server_runs_on_a_pull_request("build-megakernel", "megakernel"),
     ),
     "build of new only by hand": (
         "ci.yml",

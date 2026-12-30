@@ -213,10 +213,100 @@ jobs:
           echo "clang-tidy checked ${#files[@]} files, ${#hip[@]} of them also with LUCI_BACKEND_HIP"
           exit "$status"
 
+  build-megakernel:
+    name: Build megakernel (uv sync --extra megakernel)
+    # Split out of `build` so megakernel's cu128 torch sync + CUDAExtension
+    # builds run in parallel with C++ cmake and can be skipped when PRs don't
+    # touch megakernel or Python workspace files.
+    needs: [plan]
+    if: ${{ !cancelled() && needs.plan.outputs.megakernel != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Add a last-resort Ubuntu mirror outside Canonical's DNS
+        run: printf 'https://mirrors.edge.kernel.org/ubuntu/\tpriority:4\n' | sudo tee -a /etc/apt/apt-mirrors.txt
+
+      - uses: Jimver/cuda-toolkit@b8bf9c6c28f8a92fbb04dcfcaee872e60c57462d # v0.2.36
+        with:
+          # Building megakernel's CUDAExtension links against torch's libs,
+          # so CI uses the matching cu128 PyTorch wheel below.
+          cuda: '12.8.0'
+          method: network
+          sub-packages: '["nvcc", "cudart-dev", "thrust", "driver-dev"]'
+          non-cuda-sub-packages: '["libcublas-dev"]'
+
+      - name: Provide CUDA driver stub for hosted tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/cuda-stubs"
+          ln -sf "$CUDA_PATH/targets/x86_64-linux/lib/stubs/libcuda.so" \
+            "$RUNNER_TEMP/cuda-stubs/libcuda.so.1"
+          {
+            echo "LD_LIBRARY_PATH=$RUNNER_TEMP/cuda-stubs:/usr/local/cuda-12.8/targets/x86_64-linux/lib/stubs:/usr/local/cuda-12.8/lib64"
+          } >> "$GITHUB_ENV"
+
+      # Twice, as in uv-workspace: one slow read of uv's version list fails setup-uv.
+      # Omit uv cache here so the ~2.5 GB cu128 torch wheel doesn't compete with
+      # sccache for the 10 GB GHA cache quota (this job only runs when megakernel
+      # or workspace deps change, and downloading torch takes ~25s).
+      - id: setup-uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        continue-on-error: true
+        with:
+          version: "0.11.x"
+      - if: steps.setup-uv.outcome == 'failure'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.x"
+
+      - name: Populate venv with cu128 torch + setuptools
+        # First pass: install the workspace's default deps. luce declares
+        # torch (which uv pulls from the pytorch-cu128 index per
+        # [tool.uv.sources], along with its setuptools dependency). Megakernel is
+        # in the optional `megakernel` extra so its build does NOT run yet.
+        run: uv sync --frozen
+
+      - name: Build megakernel via uv sync (sm_75)
+        env:
+          CUDA_HOME: ${{ env.CUDA_PATH }}
+          MEGAKERNEL_CUDA_ARCH: sm_75
+        # Second pass: builds megakernel against the venv populated above.
+        # `no-build-isolation-package = ["qwen35-megakernel-bf16"]` (set in
+        # the root pyproject.toml) forces setup.py to import the main env's
+        # cu128 torch — same wheel that runtime will use, so the resulting
+        # .so links against an ABI we can actually load.
+        run: uv sync --frozen --extra megakernel
+
+      - name: Verify megakernel extension imports
+        run: |
+          uv run --frozen --no-sync python -c "
+          import torch
+          import qwen35_megakernel_bf16_C as M
+          print('megakernel sm_75 .so loads:', M.__file__)
+          "
+
+      - name: Rebuild megakernel via uv sync (sm_86)
+        env:
+          CUDA_HOME: ${{ env.CUDA_PATH }}
+          MEGAKERNEL_CUDA_ARCH: sm_86
+        # --reinstall-package forces uv to recompile the CUDAExtension
+        # with the new MEGAKERNEL_CUDA_ARCH env var; without it, uv
+        # would skip the already-installed package at the same version.
+        run: uv sync --frozen --extra megakernel --reinstall-package qwen35-megakernel-bf16
+
+      - name: Verify megakernel extension imports (sm_86)
+        run: |
+          uv run --frozen --no-sync python -c "
+          import torch
+          import qwen35_megakernel_bf16_C as M
+          print('megakernel sm_86 .so loads:', M.__file__)
+          "
+
   build-windows:
     name: Build Windows (MSVC + CUDA, library + server targets)
     needs: [plan]
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.plan.outputs.windows != 'false' }}
+    if: ${{ !cancelled() && needs.plan.outputs.windows != 'false' }}
     runs-on: windows-2022
     timeout-minutes: 90
     env:
