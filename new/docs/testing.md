@@ -15,8 +15,8 @@ What to run, when and how, for `new/`.
 | A prompt of 16384 tokens | only when the user asks for it | `reader` |
 | Python changed | the Python checks | `coder` |
 | Only documents changed | nothing | |
-| On a pull request | CI for `new/`: build and tests on the CPU, `cargo fmt`, clippy, clang-tidy 23.1.6 and the checks of names, includes and environment variables. No GPU | GitHub |
-| When `server/` changed | the old checks and builds of CI, CUDA and Windows included. They start only by hand, in the Actions tab of GitHub | the user |
+| On a pull request | CI for `new/`: build and tests on the CPU, `cargo fmt`, clippy, clang-tidy 23.1.6 and the checks of names, includes and environment variables; the library with HIP on Windows. No GPU | GitHub |
+| When `server/` changed | CI has only its build with CUDA on Windows and its Python tests, both started by hand in the Actions tab of GitHub. The check scripts in `.github/ci/` run without `--scope new` | the user |
 
 ## Rules
 

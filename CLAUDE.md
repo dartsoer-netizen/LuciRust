@@ -38,7 +38,7 @@ new/scripts/check.sh --cpu     # without the GPU steps
 - check.sh builds, runs CTest on the CPU and on the GPU with graph capture on and off, clang-tidy, the CI checks, cargo and the check of the exported symbols. Its last line names what it does not check. Report that too, and `GGML_HIP_GRAPHS` for every GPU check.
 - While code is written, only the tests of the changed folder run; `check.sh` runs after every `coder`. The table is in testing.md, with the commands for one folder, a real model and Python.
 - Load a real model once for each measurement: count the loads before you start.
-- CUDA is built only in CI, by a run started by hand.
+- CUDA is built only for server/, in CI, by a run started by hand. new/ has no CUDA build yet.
 - Limit Ruff formatting to scripts/, conftest.py, server/test/python/ and .github/ci/.
 
 ## Tests
