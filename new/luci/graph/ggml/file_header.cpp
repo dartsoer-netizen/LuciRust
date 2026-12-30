@@ -11,7 +11,7 @@ namespace luci::ggml {
 
 Result<FileHeader> FileHeader::open(const std::filesystem::path & path) {
     ggml_context * infos = nullptr;
-    Header header(gguf_init_from_file(path.c_str(), {.no_alloc = true, .ctx = &infos}));
+    Header header(gguf_init_from_file(path.string().c_str(), {.no_alloc = true, .ctx = &infos}));
     Infos owned(infos);
     if (!header || !owned) {
         return Error("cannot read the GGUF header of " + path.string());
