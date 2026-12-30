@@ -19,6 +19,22 @@ LuciRust forks Luce-Org/lucebox at 8dacf50. Keep upstream names for binaries, fl
 - If the task is impossible as written, requires breaking a limit or contradicts observed results, stop and report the problem and options.
 - Verify runtime claims with tests, logs or a debugger. Source searches alone cannot establish which path ran.
 
+<decision_policy>
+Before modifying code:
+- Identify existing invariants and dependencies.
+- Determine the affected execution paths.
+- Evaluate direct and indirect consequences.
+- Consider alternative approaches.
+- Identify potential regressions.
+- Verify assumptions against the codebase.
+
+Do not begin implementation until the proposed
+change is justified by collected evidence.
+
+Reconsider the approach when new evidence
+contradicts initial assumptions.
+</decision_policy>
+
 ## Main session and agents
 
 - **Main session:** before any work on `new/`, read [new/docs/workflow.md](new/docs/workflow.md) and follow its cycle. You write no code: `coder` does. You edit documents and rules yourself.
