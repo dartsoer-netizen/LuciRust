@@ -1,5 +1,7 @@
 # LuciRust
 
+<project>
+
 LuciRust forks Luce-Org/lucebox at 8dacf50. Keep upstream names for binaries, flags, paths, models, repositories and images. Use luci in new/.
 
 | Read | For |
@@ -11,13 +13,17 @@ LuciRust forks Luce-Org/lucebox at 8dacf50. Keep upstream names for binaries, fl
 | [new/docs/spec/inkling2.md](new/docs/spec/inkling2.md) | what the old Inkling2 code does |
 | [README.md](README.md) | supported models and hardware, launch commands, benchmarks |
 
-## Scope
+</project>
+
+<scope>
 
 - Change only what the task requests. Put separately requested extras in their own commits.
 - Change server/ only when explicitly requested. No code, kernels, helpers or tests cross between server/ and new/ in either direction, neither by include nor by copy. Read the old code only to learn what it does. Only two things were copied: ggml, as is, in new/deps/llama.cpp/, and the recorded graph fixtures.
 - Do not settle an open decision of status.md without asking.
 - If the task is impossible as written, requires breaking a limit or contradicts observed results, stop and report the problem and options.
 - Verify runtime claims with tests, logs or a debugger. Source searches alone cannot establish which path ran.
+
+</scope>
 
 <decision_policy>
 Before modifying code:
@@ -35,12 +41,14 @@ Reconsider the approach when new evidence
 contradicts initial assumptions.
 </decision_policy>
 
-## Main session and agents
+<agents>
 
 - **Main session:** before any work on `new/`, read [new/docs/workflow.md](new/docs/workflow.md) and follow its cycle. You write no code: `coder` does. You edit documents and rules yourself.
 - **Agents** (`coder`, `reader`, `tester`): your skill holds your part of the work. Do not read workflow.md. Do not commit, push, call gh or start other agents.
 
-## Build and check new/
+</agents>
+
+<build_and_check>
 
 ```bash
 git submodule update --init --recursive
@@ -57,7 +65,9 @@ new/scripts/check.sh --cpu     # without the GPU steps
 - CUDA is built only for server/, in CI, by a run started by hand. new/ has no CUDA build yet.
 - Limit Ruff formatting to scripts/, conftest.py, server/test/python/ and .github/ci/.
 
-## Tests
+</build_and_check>
+
+<tests>
 
 - **Existing tests stay as they are.** Do not edit, move, rename or remove a test, a fixture or a check script. New work adds cases. Only the user decides on an exception.
 - **Keep every test.** A check worth running once goes into the project in the same change and is registered, so that CTest, cargo, pytest or check.sh runs it. This also covers proofs that a test turns red, fault injection and checks of scripts. A throwaway test proves nothing. What cannot be automated is a script in the project with its command in the documentation.
@@ -66,7 +76,9 @@ new/scripts/check.sh --cpu     # without the GPU steps
 - Name the inputs of a test, and name an expected result after what it is (`fitted_ctx`). Write it as a literal with its calculation in a comment, or calculate it from the named inputs if it varies between runs. Never compute it with the code under test.
 - Graph fingerprints and hashes of uploaded values stay equal byte for byte unless the task changes the graph. On an unexpected difference stop and report the scenario and the node. Use `--update` only for a requested change, commit the fixtures with the code and give the reason in the spec.
 
-## C++ rules for new/
+</tests>
+
+<cpp_rules>
 
 C++20. The code rules of architecture.md apply, and:
 
@@ -85,7 +97,9 @@ C++20. The code rules of architecture.md apply, and:
 - **Warnings** in our code are failures, in tests too: compiler, clang-tidy, cargo, clippy. Fix the code. No NOLINT, no cast to hide a number, no change of .clang-tidy.
 - Design ownership so that it maps directly to Rust types. A shared model core waits until all models are converted.
 
-## Rust rules for new/app/
+</cpp_rules>
+
+<rust_rules>
 
 - All `unsafe` and the C declarations are in one module. Every `unsafe` block has a `// SAFETY:` comment. Handles are freed only in `Drop`.
 - Express ownership with borrows and lifetimes, not with comments or run-time checks where the compiler can refuse.
@@ -93,7 +107,9 @@ C++20. The code rules of architecture.md apply, and:
 - No external crate without asking.
 - The rules on constants, indexes, encapsulation and short functions apply here too.
 
-## Commits and pull requests
+</rust_rules>
+
+<commits_and_pull_requests>
 
 - **Nothing goes to GitHub without the user's yes**: no push, no pull request, no comment. One push for each update of a pull request, because every push starts CI again.
 - **Every commit is signed**, on every branch. Before a push, `git log --format='%h %G?' origin/<branch>..` must show `G` for each commit; otherwise do not push. Do not change how commits are made, signed or pushed without the user's yes.
@@ -104,3 +120,5 @@ C++20. The code rules of architecture.md apply, and:
 - For performance work, measure before and after on the same hardware and verify that the output is equal. Disclose any loss of bit identity.
 - Update RULES in .github/ci/ci_plan.py when you remove workflows or move paths.
 - Report in chat only: each criterion as met or unmet with its evidence, what was skipped, deviations, what is not verified.
+
+</commits_and_pull_requests>
