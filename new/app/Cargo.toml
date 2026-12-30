@@ -5,3 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+
+# Any warning fails cargo build and cargo test too, not only clippy.
+[lints.rust]
+warnings = "deny"

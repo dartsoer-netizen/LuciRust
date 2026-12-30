@@ -22,7 +22,9 @@ target_include_directories(luci_graph PUBLIC "${PROJECT_SOURCE_DIR}")
 # PRIVATE: a target that links luci_graph gets no ggml include path.
 target_link_libraries(luci_graph PRIVATE ggml)
 # ComputeGraph reads the leafs of a graph, which only ggml-impl.h shows.
-target_include_directories(luci_graph PRIVATE "${PROJECT_SOURCE_DIR}/deps/llama.cpp/ggml/src")
+# SYSTEM: that header of the copied ggml has static functions that
+# ggml/compute_graph.cpp does not call, which -Wunused-function reports.
+target_include_directories(luci_graph SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/deps/llama.cpp/ggml/src")
 target_compile_options(luci_graph PRIVATE -Wall -Wextra -Wpedantic)
 # Only the hip backend of ggml has graph capture, see ggml/capture_pause.cpp.
 if(LUCI_BACKEND STREQUAL "hip")
