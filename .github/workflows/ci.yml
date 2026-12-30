@@ -9,6 +9,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'new/**'
       - 'server/**'
       - 'optimizations/**'
       - 'share/model_cards/**'
@@ -17,10 +18,6 @@ on:
       - '.github/workflows/ci.yml'
       - '.github/ci/**'
   workflow_dispatch:
-    inputs:
-      base:
-        description: The branch or full commit id that the job build compares server/ with
-        default: origin/main
 
 permissions:
   contents: read
@@ -98,8 +95,7 @@ jobs:
           cache-dependency-glob: "uv.lock"
 
       - name: Verify uv lockfile and workspace sync
-        # Installs dev tooling in the same sync pass (skipping the torch wheel;
-        # build-megakernel below runs the cu128 torch sync).
+        # Installs dev tooling in the same sync pass, without the torch wheel.
         env:
           UV_WORKSPACE_SYNC_ARGS: "--extra dev --no-install-package torch"
         run: bash scripts/check_uv_workspace.sh
@@ -108,6 +104,7 @@ jobs:
         run: |
           uv run --frozen --no-sync ruff check .
           find .github/ci -name '*.py' -print0 | xargs -0 uv run --frozen --no-sync ruff check
+          find new/scripts -name '*.py' -print0 | xargs -0 uv run --frozen --no-sync ruff check
 
       - name: Python unit tests (no GPU/server/model required)
         # Includes .github/ci. server/model/slow-marked tests need a running
@@ -129,164 +126,6 @@ jobs:
 
   build:
     name: Build (cmake + C++ CPU unit tests)
-    needs: [plan]
-    # Started by hand only, as the other checks of server/: a pull request checks new/.
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.plan.outputs.cpp != 'false' }}
-    # ubuntu-latest is Ubuntu 26.04, whose NVIDIA apt repository has no CUDA 12.8 packages.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      SCCACHE_GHA_ENABLED: "true"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up sccache
-        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
-
-      - name: Log sccache lookups
-        # Must run before the first compile starts the sccache server. Logs only
-        # sccache's own messages (not the cache client's, which sees the token);
-        # the report step below prints a filtered summary, never the raw log.
-        shell: bash
-        run: |
-          {
-            echo "SCCACHE_LOG=sccache=debug"
-            echo "SCCACHE_LOG_MILLIS=1"
-            echo "SCCACHE_ERROR_LOG=$RUNNER_TEMP/sccache.log"
-          } >> "$GITHUB_ENV"
-
-      - name: Add a last-resort Ubuntu mirror outside Canonical's DNS
-        # The CUDA install below runs apt. The runner reads its Ubuntu mirrors from
-        # /etc/apt/apt-mirrors.txt and tries them in priority order, but all three are
-        # ubuntu.com names, so a Canonical DNS outage fails every apt install. kernel.org
-        # mirrors the same signed archive (apt still checks it against the Ubuntu keys) and
-        # is only reached when the three runner mirrors fail.
-        run: printf 'https://mirrors.edge.kernel.org/ubuntu/\tpriority:4\n' | sudo tee -a /etc/apt/apt-mirrors.txt
-
-      - uses: Jimver/cuda-toolkit@b8bf9c6c28f8a92fbb04dcfcaee872e60c57462d # v0.2.36
-        with:
-          cuda: '12.8.0'
-          method: network
-          sub-packages: '["nvcc", "cudart-dev", "thrust", "driver-dev"]'
-          non-cuda-sub-packages: '["libcublas-dev"]'
-
-      - name: Provide CUDA driver stub for hosted tests
-        run: |
-          mkdir -p "$RUNNER_TEMP/cuda-stubs"
-          ln -sf "$CUDA_PATH/targets/x86_64-linux/lib/stubs/libcuda.so" \
-            "$RUNNER_TEMP/cuda-stubs/libcuda.so.1"
-          {
-            echo "LD_LIBRARY_PATH=$RUNNER_TEMP/cuda-stubs:/usr/local/cuda-12.8/targets/x86_64-linux/lib/stubs:/usr/local/cuda-12.8/lib64"
-          } >> "$GITHUB_ENV"
-
-      - name: Build luce (smoke + server)
-        run: |
-          cd server
-          gen=()
-          command -v ninja >/dev/null && gen=(-G Ninja)
-          cmake -B build "${gen[@]}" \
-            -DCMAKE_CUDA_ARCHITECTURES="86" \
-            -DLUCE_ENABLE_BSA=OFF \
-            -DLUCE_FA_ALL_QUANTS=OFF \
-            -DGGML_CCACHE=OFF \
-            -DCMAKE_C_COMPILER_LAUNCHER=sccache \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
-            -DCMAKE_CUDA_COMPILER_LAUNCHER=sccache \
-            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-            -DCMAKE_BUILD_TYPE=Release
-          # Compile-only coverage for GPU/model tests the hosted runner can't run.
-          cmake --build build --target \
-            test_dflash test_generate test_model_smoke \
-            test_concat_transpose test_kernel_qualification_gdn \
-            test_kernel_qualification_moe_ds4 -j$(nproc)
-
-      - name: Build and run C++ CPU unit tests
-        # check-cpu builds every test labeled `cpu` in CMakeLists.txt and runs
-        # `ctest -L cpu`, so a new CPU-safe test needs no edit here.
-        run: cmake --build server/build --target check-cpu -j$(nproc)
-
-      - name: Fetch the pull request base
-        # The checkout is shallow. The remote knows a branch without "origin/",
-        # and a commit only by its full id. The steps below get the commit.
-        id: base
-        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || inputs.base }}
-        run: |
-          git fetch --no-tags --depth=1 origin "${BASE#origin/}"
-          echo "sha=$(git rev-parse 'FETCH_HEAD^{commit}')" >> "$GITHUB_OUTPUT"
-
-      - name: Encapsulation ratchet
-        # Public data members, cleanup functions / lambdas / calls and readiness
-        # flags per file under server/src, read from the clang AST of this build
-        # (compile_commands.json). The baseline is this build's: CUDA, Ubuntu
-        # 24.04, libclang 18; regenerate it from the encapsulation-report
-        # artifact's baseline.json. See .github/ci/check_encapsulation.py.
-        env:
-          BASE: ${{ steps.base.outputs.sha }}
-        run: |
-          python3 -m venv "$RUNNER_TEMP/clang-venv"
-          "$RUNNER_TEMP/clang-venv/bin/pip" install --quiet libclang==18.1.1
-          base=()
-          if [ -n "$BASE" ]; then base=(--base "$BASE"); fi
-          "$RUNNER_TEMP/clang-venv/bin/python" .github/ci/check_encapsulation.py -p server/build \
-            --report-dir "$RUNNER_TEMP/encapsulation-report" "${base[@]}"
-
-      - name: Upload the encapsulation findings
-        # findings.txt (every finding, as --list prints it) and baseline.json
-        # (the counts of this build), also when the ratchet fails.
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: encapsulation-report
-          path: ${{ runner.temp }}/encapsulation-report
-          if-no-files-found: warn
-
-      - name: clang-tidy on changed lines
-        # Default checks (clang-diagnostic-*, clang-analyzer-*), warnings as
-        # errors, on the lines in which server/src C++ units differ from the base.
-        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
-        env:
-          BASE: ${{ steps.base.outputs.sha }}
-        run: |
-          tidy_diff=$(command -v clang-tidy-diff-18.py || command -v clang-tidy-diff.py || true)
-          if [ -z "$tidy_diff" ]; then tidy_diff=$(find /usr/lib/llvm-18 /usr/share -name 'clang-tidy-diff*.py' 2>/dev/null | head -n 1); fi
-          if [ -z "$tidy_diff" ]; then echo "::error::clang-tidy-diff.py not found"; exit 1; fi
-          printf "Checks: 'clang-diagnostic-*,clang-analyzer-*'\nWarningsAsErrors: '*'\n" > "$RUNNER_TEMP/clang-tidy.yaml"
-          git diff -U0 --no-color --src-prefix=a/ --dst-prefix=b/ "$BASE" HEAD -- \
-              'server/src/*.cpp' 'server/src/*.cc' 'server/src/*.cxx' \
-            | python3 "$tidy_diff" -p1 -path server/build -iregex '.*\.(cpp|cc|cxx)' \
-                -config-file "$RUNNER_TEMP/clang-tidy.yaml" -j "$(nproc)"
-
-      - name: Report sccache lookups
-        # Per object: which ones missed the cache and were compiled, which were
-        # stored, and when the sccache server started and stopped.
-        if: ${{ always() }}
-        shell: bash
-        run: |
-          log="${RUNNER_TEMP//\\//}/sccache.log"
-          if [ ! -f "$log" ]; then echo "no sccache log"; exit 0; fi
-          count() { grep -c -- "$1" "$log" || true; }
-          secs() { grep -oE -- "$1 [0-9.]+ s" "$log" | awk '{s += $(NF-1)} END {printf "%.0f", s}'; }
-          {
-            echo "### sccache lookups"
-            echo
-            cu_miss=$(grep -cE '\.cu\.o(bj)?\]: Cache miss in' "$log" || true)
-            echo "hits: $(count 'Cache hit in'), misses: $(count 'Cache miss in') ($cu_miss of them .cu objects, whose nvcc steps are looked up separately), compiled locally: $(count 'Compiling locally'), stored: $(count 'Stored in cache successfully')"
-            echo "seconds summed over objects: hashing (runs the preprocessor) $(secs 'generate_hash_key took'), hit lookups $(secs 'Cache hit in'), miss lookups $(secs 'Cache miss in')"
-            echo
-            echo
-            echo "non-cacheable calls, by reason and -Xclang argument:"
-            { grep -oE 'CannotCache\([^)]*\)' "$log" || true; } | sort | uniq -c
-            { grep -E 'CannotCache' "$log" || true; } | { grep -oE '"-Xclang", "[^"]*"' || true; } | sort | uniq -c
-            echo '```'
-            { grep -E "server started|shutting down|Cache miss in|Compiling locally|Stored in cache successfully|Cache write error|Cache read error" "$log" || true; } \
-              | tail -n 500
-            echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-
-  build-new:
-    name: Build new/ (CPU build + unit tests)
     needs: [plan]
     if: ${{ !cancelled() && needs.plan.outputs.new != 'false' }}
     runs-on: ubuntu-24.04
@@ -318,12 +157,12 @@ jobs:
           cargo fmt --manifest-path new/app/Cargo.toml --check
           cargo clippy --manifest-path new/app/Cargo.toml --locked --all-targets -- -D warnings
 
-      # This includes the cargo tests, which CTest runs.
+      # This includes the cargo tests, which CTest runs. check_script is left out:
+      # check.sh is for the development machine.
       - name: Run the unit tests of new/
-        run: ctest --test-dir new/build --output-on-failure --no-tests=error --stop-on-failure
+        run: ctest --test-dir new/build --output-on-failure --no-tests=error --stop-on-failure -E '^check_script$'
 
       # The version of the development machine or the nearest one that PyPI has.
-      # The job build keeps clang-tidy 18 for server/.
       - name: Install clang-tidy for new/
         env:
           CLANG_TIDY_VERSION: "23.1.6"
@@ -343,16 +182,18 @@ jobs:
           fi
 
       - name: clang-tidy on new/
-        # Every C++ unit of new/luci and new/tests with new/.clang-tidy, as
-        # new/scripts/check.sh runs it: a changed header can cause a warning in a
-        # file that did not change. The probes must not compile and are left out.
+        # Every C++ unit of new/ with new/.clang-tidy: a changed header can cause a
+        # warning in a file that did not change. deps/, app/ and the build folders
+        # are not ours to check, and the probes must not compile.
         # run-clang-tidy takes its files from compile_commands.json, so a file
-        # that is missing there fails the step first.
+        # that is missing there fails the step first. The units that name
+        # LUCI_BACKEND_HIP are checked a second time with it defined.
         shell: bash
         run: |
           venv="$RUNNER_TEMP/clang-tidy-venv"
           cd new
-          mapfile -t files < <(find "$PWD/luci" "$PWD/tests" -name '*.cpp' ! -name '*.probe.cpp' | sort)
+          mapfile -t files < <(find "$PWD" \( -path "$PWD/deps" -o -path "$PWD/app" -o -path "$PWD/build" \
+            -o -path "$PWD/build-hip" \) -prune -o -name '*.cpp' ! -name '*.probe.cpp' -print | sort)
           if [ "${#files[@]}" -eq 0 ]; then echo "::error::clang-tidy has no file"; exit 1; fi
           left_out=0
           for file in "${files[@]}"; do
@@ -362,99 +203,15 @@ jobs:
             fi
           done
           [ "$left_out" -eq 0 ] || exit 1
-          "$venv/bin/run-clang-tidy.py" -clang-tidy-binary "$venv/bin/clang-tidy" -p build \
-            -j "$(nproc)" -quiet '^.*/new/(luci|tests)/.*(?<!\.probe)\.cpp$'
-          echo "clang-tidy checked ${#files[@]} files"
-
-  build-megakernel:
-    name: Build megakernel (uv sync --extra megakernel)
-    # Split out of `build` so megakernel's cu128 torch sync + CUDAExtension
-    # builds run in parallel with C++ cmake and can be skipped when PRs don't
-    # touch megakernel or Python workspace files.
-    needs: [plan]
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.plan.outputs.megakernel != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Add a last-resort Ubuntu mirror outside Canonical's DNS
-        run: printf 'https://mirrors.edge.kernel.org/ubuntu/\tpriority:4\n' | sudo tee -a /etc/apt/apt-mirrors.txt
-
-      - uses: Jimver/cuda-toolkit@b8bf9c6c28f8a92fbb04dcfcaee872e60c57462d # v0.2.36
-        with:
-          # Building megakernel's CUDAExtension links against torch's libs,
-          # so CI uses the matching cu128 PyTorch wheel below.
-          cuda: '12.8.0'
-          method: network
-          sub-packages: '["nvcc", "cudart-dev", "thrust", "driver-dev"]'
-          non-cuda-sub-packages: '["libcublas-dev"]'
-
-      - name: Provide CUDA driver stub for hosted tests
-        run: |
-          mkdir -p "$RUNNER_TEMP/cuda-stubs"
-          ln -sf "$CUDA_PATH/targets/x86_64-linux/lib/stubs/libcuda.so" \
-            "$RUNNER_TEMP/cuda-stubs/libcuda.so.1"
-          {
-            echo "LD_LIBRARY_PATH=$RUNNER_TEMP/cuda-stubs:/usr/local/cuda-12.8/targets/x86_64-linux/lib/stubs:/usr/local/cuda-12.8/lib64"
-          } >> "$GITHUB_ENV"
-
-      # Twice, as in uv-workspace: one slow read of uv's version list fails setup-uv.
-      # Omit uv cache here so the ~2.5 GB cu128 torch wheel doesn't compete with
-      # sccache for the 10 GB GHA cache quota (this job only runs when megakernel
-      # or workspace deps change, and downloading torch takes ~25s).
-      - id: setup-uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        continue-on-error: true
-        with:
-          version: "0.11.x"
-      - if: steps.setup-uv.outcome == 'failure'
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.11.x"
-
-      - name: Populate venv with cu128 torch + setuptools
-        # First pass: install the workspace's default deps. luce declares
-        # torch (which uv pulls from the pytorch-cu128 index per
-        # [tool.uv.sources], along with its setuptools dependency). Megakernel is
-        # in the optional `megakernel` extra so its build does NOT run yet.
-        run: uv sync --frozen
-
-      - name: Build megakernel via uv sync (sm_75)
-        env:
-          CUDA_HOME: ${{ env.CUDA_PATH }}
-          MEGAKERNEL_CUDA_ARCH: sm_75
-        # Second pass: builds megakernel against the venv populated above.
-        # `no-build-isolation-package = ["qwen35-megakernel-bf16"]` (set in
-        # the root pyproject.toml) forces setup.py to import the main env's
-        # cu128 torch — same wheel that runtime will use, so the resulting
-        # .so links against an ABI we can actually load.
-        run: uv sync --frozen --extra megakernel
-
-      - name: Verify megakernel extension imports
-        run: |
-          uv run --frozen --no-sync python -c "
-          import torch
-          import qwen35_megakernel_bf16_C as M
-          print('megakernel sm_75 .so loads:', M.__file__)
-          "
-
-      - name: Rebuild megakernel via uv sync (sm_86)
-        env:
-          CUDA_HOME: ${{ env.CUDA_PATH }}
-          MEGAKERNEL_CUDA_ARCH: sm_86
-        # --reinstall-package forces uv to recompile the CUDAExtension
-        # with the new MEGAKERNEL_CUDA_ARCH env var; without it, uv
-        # would skip the already-installed package at the same version.
-        run: uv sync --frozen --extra megakernel --reinstall-package qwen35-megakernel-bf16
-
-      - name: Verify megakernel extension imports (sm_86)
-        run: |
-          uv run --frozen --no-sync python -c "
-          import torch
-          import qwen35_megakernel_bf16_C as M
-          print('megakernel sm_86 .so loads:', M.__file__)
-          "
+          mapfile -t hip < <(grep -l LUCI_BACKEND_HIP "${files[@]}")
+          if [ "${#hip[@]}" -eq 0 ]; then echo "::error::no unit names LUCI_BACKEND_HIP"; exit 1; fi
+          tidy=("$venv/bin/run-clang-tidy.py" -clang-tidy-binary "$venv/bin/clang-tidy" -p build
+            -j "$(nproc)" -quiet)
+          status=0
+          "${tidy[@]}" '^.*/new/(?!(deps|app|build|build-hip)/).*(?<!\.probe)\.cpp$' || status=1
+          "${tidy[@]}" -extra-arg=-DLUCI_BACKEND_HIP "${hip[@]/%/\$}" || status=1
+          echo "clang-tidy checked ${#files[@]} files, ${#hip[@]} of them also with LUCI_BACKEND_HIP"
+          exit "$status"
 
   build-windows:
     name: Build Windows (MSVC + CUDA, library + server targets)
@@ -618,9 +375,9 @@ jobs:
     # with AMD's ROCm SDK for Windows (pip wheels), where clang resolves some calls
     # differently than on Linux (#944: std::memcpy inside a __global__ function).
     # Compile and link only: GitHub-hosted runners have no AMD GPU.
-    name: Build Windows (ROCm HIP, server targets)
+    name: Build Windows (ROCm HIP, new/ library)
     needs: [plan]
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.plan.outputs.windows != 'false' }}
+    if: ${{ !cancelled() && needs.plan.outputs.new != 'false' }}
     runs-on: windows-2022
     timeout-minutes: 45
     env:
@@ -695,44 +452,40 @@ jobs:
       - name: Configure (cmake)
         # On Windows ggml compiles its HIP sources as C++ through hip::device, which
         # takes its --offload-arch from GPU_TARGETS; unset, it falls back to gfx906.
-        # ggml's HIP CMake finds hip, hipBLAS and rocBLAS from ROCM_PATH. The SDK's
-        # own nlohmann_json package points at a missing nlohmann_json.natvis, so
-        # the build skips it and downloads the pinned copy it uses everywhere else.
+        # ggml's HIP CMake finds hip, hipBLAS and rocBLAS from ROCM_PATH.
         shell: pwsh
         run: |
           $clang = "$env:LLVM_BIN\clang.exe" -replace '\\', '/'
           $clangxx = "$env:LLVM_BIN\clang++.exe" -replace '\\', '/'
-          cmake -S server -B build -G Ninja `
+          cmake -S new -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
-            -DLUCE_GPU_BACKEND=hip `
-            -DLUCE_HIP_ARCHITECTURES="$env:HIP_ARCH" `
+            -DLUCI_BACKEND=hip `
+            -DLUCI_HIP_ARCHITECTURES="$env:HIP_ARCH" `
             -DGPU_TARGETS="$env:HIP_ARCH" `
-            -DLUCE_FA_ALL_QUANTS=OFF `
+            -DLUCI_BUILD_TESTS=OFF `
+            -DGGML_HIP_GRAPHS=ON `
             -DGGML_CCACHE=OFF `
             -DCMAKE_C_COMPILER_LAUNCHER=sccache `
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache `
             -DCMAKE_HIP_COMPILER_LAUNCHER=sccache `
             -DCMAKE_C_COMPILER="$clang" `
             -DCMAKE_CXX_COMPILER="$clangxx" `
-            -DCMAKE_HIP_COMPILER="$clangxx" `
-            -DCMAKE_DISABLE_FIND_PACKAGE_nlohmann_json=ON
+            -DCMAKE_HIP_COMPILER="$clangxx"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Build Windows HIP targets
         shell: pwsh
-        run: cmake --build build --target luce_server backend_ipc_daemon pflash_daemon -j 4
+        run: cmake --build build --target luci_c_api -j 4
 
       - name: Verify build outputs
         shell: pwsh
         run: |
-          foreach ($binaryName in @("luce_server.exe", "backend_ipc_daemon.exe", "pflash_daemon.exe")) {
-            $binary = Get-ChildItem build -Recurse -Filter $binaryName -ErrorAction SilentlyContinue | Select-Object -First 1
-            if (-not $binary) {
-              Write-Error "$binaryName not found in build output"
-              exit 1
-            }
-            Write-Host "Built: $($binary.FullName) ($([math]::Round($binary.Length / 1MB, 1)) MB)"
+          $library = Get-ChildItem build -Recurse -Filter "luci.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $library) {
+            Write-Error "luci.dll not found in build output"
+            exit 1
           }
+          Write-Host "Built: $($library.FullName) ($([math]::Round($library.Length / 1MB, 1)) MB)"
 
       - name: Report sccache lookups
         # Per object: which ones missed the cache and were compiled, which were

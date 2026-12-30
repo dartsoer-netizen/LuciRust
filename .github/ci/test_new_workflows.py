@@ -1,4 +1,4 @@
-"""Which workflows check a pull request: those of new/, not those of server/."""
+"""Which workflows check a pull request: they check new/, not server/."""
 
 from __future__ import annotations
 
@@ -10,23 +10,24 @@ from pathlib import Path
 
 import pytest
 import yaml
-from scratch_repo import commit, git, write
+from scratch_repo import write
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / "workflows"
 
-# The checks of server/ with a workflow of their own.
-OLD_CHECKS = ("arch-names.yml", "model-isolation.yml", "function-length.yml", "env-flags.yml")
-# The jobs of ci.yml for server/, with the output of the planner that each reads.
-OLD_BUILDS = {
-    "build": "cpp",
-    "build-megakernel": "megakernel",
-    "build-windows": "windows",
-    "build-windows-hip": "windows",
-}
+# The jobs of ci.yml that a pull request to new/ starts.
+NEW_BUILDS = ("build", "build-windows-hip")
 # The jobs that existed before the checks of new/ replaced those of server/.
 JOBS_BEFORE = {
     "arch-names.yml": {"arch-names"},
-    "ci.yml": {"plan", "uv-workspace", "build", "build-new", *OLD_BUILDS},
+    "ci.yml": {
+        "plan",
+        "uv-workspace",
+        "build",
+        "build-new",
+        "build-megakernel",
+        "build-windows",
+        "build-windows-hip",
+    },
     "commit-style.yml": {"commit-style"},
     "env-flags.yml": {"env-flag-policy"},
     "function-length.yml": {"function-length"},
@@ -34,20 +35,27 @@ JOBS_BEFORE = {
     "model-isolation.yml": {"model-isolation"},
     "new-boundary.yml": {"new-boundary"},
 }
-# The only job that was removed. In new/ only the wrappers of graph/ggml/ may
-# include ggml, check_new_boundary.py enforces it, and their deleters hold every
-# release.
-REMOVED_JOBS = {("manual-frees.yml", "manual-frees")}
-
-NEW_CHECKS = {
-    "arch-names": ("Architecture names ratchet (new/)", "check_arch_names.py"),
-    "model-isolation": ("Model isolation ratchet (new/)", "check_model_isolation.py"),
-    "env-flag-policy": ("Env flag policy (new/)", "check_env_flags.py"),
+# In new/ only the wrappers of graph/ggml/ may include ggml, check_new_boundary.py
+# enforces it, and their deleters hold every release. build-new is now build, and
+# new/ has nothing like megakernel.
+REMOVED_JOBS = {
+    ("manual-frees.yml", "manual-frees"),
+    ("ci.yml", "build-new"),
+    ("ci.yml", "build-megakernel"),
 }
 
-ON_PULL_REQUEST_OR_BY_HAND = (
-    "${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}"
-)
+# The script of each ratchet with the folders of new/ that start it.
+RATCHETS = {
+    "arch-names.yml": ("check_arch_names.py", ["new/luci/graph/**", "new/luci/testing/**"]),
+    "model-isolation.yml": (
+        "check_model_isolation.py",
+        ["new/luci/**", "new/tests/**", "new/CMakeLists.txt"],
+    ),
+    "env-flags.yml": (
+        "check_env_flags.py",
+        ["new/luci/**", "new/app/src/**", "new/docs/environment.md"],
+    ),
+}
 
 TIDY_VERSION = "23.1.6"
 TIDY_SHA256 = "d1e5374190dec5976901dde4881eba7a11ce38f3c65b84c5364ac59f26ff042d"
@@ -66,47 +74,45 @@ def step(job: str, name: str) -> dict:
     return next(s for s in load("ci.yml")["jobs"][job]["steps"] if s.get("name") == name)
 
 
-@pytest.mark.parametrize("name", OLD_CHECKS)
-def test_an_old_check_starts_only_by_hand(name: str) -> None:
-    assert list(triggers(name)) == ["workflow_dispatch"]
-    assert triggers(name)["workflow_dispatch"]["inputs"]["base"]["default"] == "origin/main"
-    # By hand there is no pull request to take a commit from.
-    assert "github.event.pull_request" not in (WORKFLOWS / name).read_text(encoding="utf-8")
+@pytest.mark.parametrize("name", RATCHETS)
+def test_a_ratchet_checks_new(name: str) -> None:
+    script, folders = RATCHETS[name]
+    paths = triggers(name)["pull_request"]["paths"]
+    assert paths[: len(folders)] == folders
+    assert not any(path.startswith("server/") for path in paths)
+    (job,) = load(name)["jobs"].values()
+    assert f".github/ci/{script} --scope new " in job["steps"][-1]["run"]
 
 
-@pytest.mark.parametrize(("job", "output"), OLD_BUILDS.items())
-def test_an_old_build_runs_only_by_hand(job: str, output: str) -> None:
-    assert load("ci.yml")["jobs"][job]["if"] == (
-        "${{ !cancelled() && github.event_name == 'workflow_dispatch' "
-        f"&& needs.plan.outputs.{output} != 'false' }}}}"
-    )
-
-
-@pytest.mark.parametrize("name", ["new-checks.yml", "new-boundary.yml", "ci.yml"])
+@pytest.mark.parametrize("name", ["new-boundary.yml", "ci.yml", *RATCHETS])
 def test_a_pull_request_to_main_starts_the_checks_of_new(name: str) -> None:
     pull_request = triggers(name)["pull_request"]
     # No branches means every branch.
     assert "main" in (pull_request or {}).get("branches", ["main"])
 
 
-def test_the_build_of_new_is_not_left_to_a_hand() -> None:
-    assert load("ci.yml")["jobs"]["build-new"]["if"] == (
+@pytest.mark.parametrize("job", NEW_BUILDS)
+def test_a_build_of_new_is_not_left_to_a_hand(job: str) -> None:
+    assert load("ci.yml")["jobs"][job]["if"] == (
         "${{ !cancelled() && needs.plan.outputs.new != 'false' }}"
     )
 
 
-def test_the_checks_of_new_have_no_path_filter() -> None:
-    assert triggers("new-checks.yml")["pull_request"] == {"branches": ["main"]}
-    assert "workflow_dispatch" in triggers("new-checks.yml")
+def test_the_build_keeps_the_name_of_the_required_check() -> None:
+    assert load("ci.yml")["jobs"]["build"]["name"] == "Build (cmake + C++ CPU unit tests)"
 
 
-def test_new_checks_runs_each_check_for_new() -> None:
-    jobs = load("new-checks.yml")["jobs"]
-    assert set(jobs) == set(NEW_CHECKS)
-    for job, (name, script) in NEW_CHECKS.items():
-        assert jobs[job]["name"] == name
-        assert "if" not in jobs[job]
-        assert f".github/ci/{script} --scope new " in jobs[job]["steps"][-1]["run"]
+def test_the_cuda_build_of_server_runs_only_by_hand() -> None:
+    assert load("ci.yml")["jobs"]["build-windows"]["if"] == (
+        "${{ !cancelled() && github.event_name == 'workflow_dispatch' "
+        "&& needs.plan.outputs.windows != 'false' }}"
+    )
+
+
+def test_check_sh_is_not_run() -> None:
+    jobs = load("ci.yml")["jobs"].values()
+    assert not any("check.sh" in s.get("run", "") for job in jobs for s in job["steps"])
+    assert "-E '^check_script$'" in step("build", "Run the unit tests of new/")["run"]
 
 
 def test_no_job_is_missing() -> None:
@@ -118,39 +124,11 @@ def test_no_job_is_missing() -> None:
 
 
 def test_clang_tidy_of_new_is_pinned_with_its_hash() -> None:
-    install = step("build-new", "Install clang-tidy for new/")
+    install = step("build", "Install clang-tidy for new/")
     assert install["env"] == {"CLANG_TIDY_VERSION": TIDY_VERSION, "CLANG_TIDY_SHA256": TIDY_SHA256}
     requirement = '"clang-tidy==$CLANG_TIDY_VERSION --hash=sha256:$CLANG_TIDY_SHA256"'
     assert requirement in install["run"]
     assert "--require-hashes" in install["run"]
-
-
-def test_the_server_checks_of_build_have_their_base_by_hand() -> None:
-    assert triggers("ci.yml")["workflow_dispatch"]["inputs"]["base"]["default"] == "origin/main"
-    fetch = step("build", "Fetch the pull request base")
-    encapsulation = step("build", "Encapsulation ratchet")
-    tidy = step("build", "clang-tidy on changed lines")
-    assert fetch["if"] == tidy["if"] == ON_PULL_REQUEST_OR_BY_HAND
-    assert "if" not in encapsulation
-    assert fetch["env"] == {"BASE": "${{ github.event.pull_request.base.sha || inputs.base }}"}
-    assert encapsulation["env"] == tidy["env"] == {"BASE": "${{ steps.base.outputs.sha }}"}
-    assert fetch["id"] == "base"
-
-
-@pytest.mark.parametrize("base", ["origin/main", "main", "full id"])
-def test_the_base_of_build_is_resolved_in_a_shallow_checkout(tmp_path: Path, base: str) -> None:
-    origin = tmp_path / "origin"
-    origin.mkdir(parents=True)
-    main_commit = commit(origin, {"a": "main"})
-    git(origin, "branch", "-M", "main")
-    git(origin, "checkout", "-q", "-b", "feature")
-    commit(origin, {"a": "feature"})
-    git(tmp_path, "clone", "-q", "--depth=1", "--branch=feature", origin.as_uri(), "checkout")
-    output = tmp_path / "output"
-    env = {"BASE": main_commit if base == "full id" else base, "GITHUB_OUTPUT": str(output)}
-    got, _ = run_step("Fetch the pull request base", tmp_path / "checkout", {}, env, job="build")
-    assert got == 0
-    assert output.read_text(encoding="utf-8") == f"sha={main_commit}\n"
 
 
 def run_step(
@@ -158,7 +136,7 @@ def run_step(
     root: Path,
     tools: dict[str, str],
     env: dict[str, str],
-    job: str = "build-new",
+    job: str = "build",
 ) -> tuple[int, str]:
     """Run a step of a job of ci.yml in `root` as GitHub does, with `tools` first in PATH."""
     write(root, {f"bin/{tool}": f"#!/bin/sh\n{script}\n" for tool, script in tools.items()})
@@ -195,33 +173,43 @@ def test_another_clang_tidy_version_fails(tmp_path: Path, found: str, code: int)
 
 
 @pytest.mark.parametrize(
-    ("built", "tidy_code", "code"),
-    [(("a", "b"), 0, 0), (("a",), 0, 1), (("a", "b"), 1, 1)],
-    ids=["clean", "a-file-left-out", "a-warning"],
+    ("built", "host_code", "hip_code", "code"),
+    [(("a", "b"), 0, 0, 0), (("a",), 0, 0, 1), (("a", "b"), 1, 0, 1), (("a", "b"), 0, 1, 1)],
+    ids=["clean", "a-file-left-out", "a-warning", "a-warning-with-hip"],
 )
 def test_the_clang_tidy_step(
-    tmp_path: Path, built: tuple[str, ...], tidy_code: int, code: int
+    tmp_path: Path, built: tuple[str, ...], host_code: int, hip_code: int, code: int
 ) -> None:
     units = [tmp_path / "new/luci" / f"{unit}.cpp" for unit in ("a", "b")]
     database = ", ".join(f'{{"file": "{tmp_path}/new/luci/{unit}.cpp"}}' for unit in built)
-    write(tmp_path, {str(unit): "" for unit in units})
+    # A probe and the folders that are not ours, none of them in the database.
+    unchecked = ("luci/refused.probe", "deps/x", "app/x", "build/x", "build-hip/x")
+    tool = "clang-tidy-venv/bin/run-clang-tidy.py"
     write(
         tmp_path,
         {
-            "new/luci/refused.probe.cpp": "",
-            "new/tests/.keep": "",
+            **{f"new/{name}.cpp": "" for name in unchecked},
+            "new/luci/a.cpp": "",
+            "new/luci/b.cpp": "#ifdef LUCI_BACKEND_HIP\n",
             "new/build/compile_commands.json": f"[{database}]",
-            "clang-tidy-venv/bin/run-clang-tidy.py": f"#!/bin/sh\nexit {tidy_code}\n",
+            tool: (
+                f'#!/bin/sh\necho "$*" >> "{tmp_path}/calls"\n'
+                f'case "$*" in *-DLUCI_BACKEND_HIP*) exit {hip_code} ;; esac\n'
+                f"exit {host_code}\n"
+            ),
         },
     )
-    (tmp_path / "clang-tidy-venv/bin/run-clang-tidy.py").chmod(0o755)
+    (tmp_path / tool).chmod(0o755)
     got, out = run_step("clang-tidy on new/", tmp_path, {}, {})
-    left_out = (
-        f"::error::{units[1]} is not in compile_commands.json, clang-tidy would leave it out\n"
-    )
-    expected = {"clean": "clang-tidy checked 2 files\n", "left out": left_out, "warning": ""}
-    case = "left out" if "b" not in built else "warning" if tidy_code else "clean"
-    assert (got, out) == (code, expected[case])
+    if "b" not in built:
+        error = f"::error::{units[1]} is not in compile_commands.json, "
+        assert (got, out) == (code, error + "clang-tidy would leave it out\n")
+        return
+    summary = "clang-tidy checked 2 files, 1 of them also with LUCI_BACKEND_HIP\n"
+    assert (got, out) == (code, summary)
+    # Both runs happen, and the second one has only the unit that names HIP.
+    _, hip_call = (tmp_path / "calls").read_text(encoding="utf-8").splitlines()
+    assert hip_call.endswith(f"-extra-arg=-DLUCI_BACKEND_HIP {units[1]}$")
 
 
 # The tests of the old engine, which only a start by hand runs.
@@ -261,70 +249,42 @@ def test_the_old_tests_run_only_by_hand(tmp_path: Path, event: str) -> None:
 BY_HAND = "github.event_name == 'workflow_dispatch' && "
 
 
-def fetch_or_tidy_step(base: str) -> tuple[str, str]:
-    """The start of a conditional step of build, right and with the old condition."""
-    right = f"if: {ON_PULL_REQUEST_OR_BY_HAND}\n        env:\n          BASE: {base}"
-    old = "${{ github.event_name == 'pull_request' }}"
-    return right, right.replace(ON_PULL_REQUEST_OR_BY_HAND, old)
-
-
-def old_build_if(name_line: str) -> tuple[str, str]:
-    """The text of one old job in ci.yml, right and without its condition."""
-    right = f"{name_line}\n    needs: [plan]\n    if: ${{{{ !cancelled() && {BY_HAND}"
-    return right, right.replace(BY_HAND, "")
+def by_hand_only(job_name: str) -> tuple[str, str]:
+    """The start of a job of new/ in ci.yml, right and left to a hand."""
+    right = f"name: {job_name}\n    needs: [plan]\n    if: ${{{{ !cancelled() && "
+    return right, right + BY_HAND
 
 
 # (file, right text, wrong text, the test that has to see it). Each test gets an
 # empty directory for what it writes.
 WRONG_WORKFLOWS = {
-    "old check on a pull request": (
-        "arch-names.yml",
-        "on:\n",
-        "on:\n  pull_request:\n",
-        lambda _: test_an_old_check_starts_only_by_hand("arch-names.yml"),
-    ),
-    **{
-        f"old job {job} on a pull request": (
-            "ci.yml",
-            *old_build_if(name_line),
-            lambda _, job=job: test_an_old_build_runs_only_by_hand(job, OLD_BUILDS[job]),
-        )
-        for job, name_line in {
-            "build-windows": "    name: Build Windows (MSVC + CUDA, library + server targets)",
-            "build-windows-hip": "    name: Build Windows (ROCm HIP, server targets)",
-        }.items()
-    },
-    # The only jobs that read their output of the planner.
-    **{
-        f"old job {job} on a pull request": (
-            "ci.yml",
-            f"{BY_HAND}needs.plan.outputs.{OLD_BUILDS[job]}",
-            f"needs.plan.outputs.{OLD_BUILDS[job]}",
-            lambda _, job=job: test_an_old_build_runs_only_by_hand(job, OLD_BUILDS[job]),
-        )
-        for job in ("build", "build-megakernel")
-    },
-    "base of server not fetched by hand": (
+    "the CUDA build on a pull request": (
         "ci.yml",
-        *fetch_or_tidy_step("${{ github.event.pull_request.base.sha || inputs.base }}"),
-        lambda _: test_the_server_checks_of_build_have_their_base_by_hand(),
+        f"{BY_HAND}needs.plan.outputs.windows",
+        "needs.plan.outputs.windows",
+        lambda _: test_the_cuda_build_of_server_runs_only_by_hand(),
     ),
-    "clang-tidy of server skipped by hand": (
+    "build of new only by hand": (
         "ci.yml",
-        *fetch_or_tidy_step("${{ steps.base.outputs.sha }}"),
-        lambda _: test_the_server_checks_of_build_have_their_base_by_hand(),
+        *by_hand_only("Build (cmake + C++ CPU unit tests)"),
+        lambda _: test_a_build_of_new_is_not_left_to_a_hand("build"),
     ),
-    "encapsulation of server without a base by hand": (
+    "HIP build of new only by hand": (
         "ci.yml",
-        "BASE: ${{ steps.base.outputs.sha }}\n        run: |\n          python3 -m venv",
-        "BASE: ${{ github.event.pull_request.base.sha }}\n        run: |\n          python3 -m venv",
-        lambda _: test_the_server_checks_of_build_have_their_base_by_hand(),
+        *by_hand_only("Build Windows (ROCm HIP, new/ library)"),
+        lambda _: test_a_build_of_new_is_not_left_to_a_hand("build-windows-hip"),
     ),
-    "origin/ is sent to the remote": (
+    "another name of the required check": (
         "ci.yml",
-        '"${BASE#origin/}"',
-        '"$BASE"',
-        lambda work: test_the_base_of_build_is_resolved_in_a_shallow_checkout(work, "origin/main"),
+        "name: Build (cmake + C++ CPU unit tests)",
+        "name: Build new/",
+        lambda _: test_the_build_keeps_the_name_of_the_required_check(),
+    ),
+    "the test of check.sh runs": (
+        "ci.yml",
+        " -E '^check_script$'",
+        "",
+        lambda _: test_check_sh_is_not_run(),
     ),
     "old tests on a pull request": (
         "ci.yml",
@@ -340,28 +300,22 @@ WRONG_WORKFLOWS = {
         lambda work: test_the_old_tests_run_only_by_hand(work, "pull_request"),
     ),
     "new checks on another branch": (
-        "new-checks.yml",
+        "ci.yml",
         "branches: [main]",
         "branches: [release]",
-        lambda _: test_a_pull_request_to_main_starts_the_checks_of_new("new-checks.yml"),
+        lambda _: test_a_pull_request_to_main_starts_the_checks_of_new("ci.yml"),
     ),
-    "build of new only by hand": (
-        "ci.yml",
-        "if: ${{ !cancelled() && needs.plan.outputs.new",
-        f"if: ${{{{ !cancelled() && {BY_HAND}needs.plan.outputs.new",
-        lambda _: test_the_build_of_new_is_not_left_to_a_hand(),
-    ),
-    "a path filter": (
-        "new-checks.yml",
-        "branches: [main]\n",
-        "branches: [main]\n    paths: ['new/**']\n",
-        lambda _: test_the_checks_of_new_have_no_path_filter(),
+    "a path of server": (
+        "arch-names.yml",
+        "new/luci/graph/**",
+        "server/src/common/**",
+        lambda _: test_a_ratchet_checks_new("arch-names.yml"),
     ),
     "a check of server": (
-        "new-checks.yml",
+        "arch-names.yml",
         "check_arch_names.py --scope new",
         "check_arch_names.py",
-        lambda _: test_new_checks_runs_each_check_for_new(),
+        lambda _: test_a_ratchet_checks_new("arch-names.yml"),
     ),
     "a missing job": (
         "function-length.yml",
@@ -391,13 +345,25 @@ WRONG_WORKFLOWS = {
         "ci.yml",
         '[ "$left_out" -eq 0 ] || exit 1',
         ":",
-        lambda work: test_the_clang_tidy_step(work, ("a",), 0, 1),
+        lambda work: test_the_clang_tidy_step(work, ("a",), 0, 0, 1),
+    ),
+    "the program is checked": (
+        "ci.yml",
+        '-path "$PWD/app" -o ',
+        "",
+        lambda work: test_the_clang_tidy_step(work, ("a", "b"), 0, 0, 0),
     ),
     "a warning passes": (
         "ci.yml",
-        "\\.cpp$'\n",
-        "\\.cpp$' || true\n",
-        lambda work: test_the_clang_tidy_step(work, ("a", "b"), 1, 1),
+        "\\.cpp$' || status=1",
+        "\\.cpp$' || true",
+        lambda work: test_the_clang_tidy_step(work, ("a", "b"), 1, 0, 1),
+    ),
+    "a warning with HIP passes": (
+        "ci.yml",
+        '"${hip[@]/%/\\$}" || status=1',
+        '"${hip[@]/%/\\$}" || true',
+        lambda work: test_the_clang_tidy_step(work, ("a", "b"), 0, 1, 1),
     ),
 }
 
