@@ -19,7 +19,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#if !defined(_WIN32)
 #define LUCI_API __attribute__((visibility("default")))
+#elif defined(LUCI_BUILD) /* set while libluci itself is compiled */
+#define LUCI_API __declspec(dllexport)
+#else
+#define LUCI_API __declspec(dllimport)
+#endif
 
 #ifdef __cplusplus
 extern "C" {
