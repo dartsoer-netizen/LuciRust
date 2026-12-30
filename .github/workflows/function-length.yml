@@ -1,14 +1,14 @@
 name: Function length
 
 # Report only: the longest function and the counts over 200 and 100 lines in
-# the Inkling2 graph builders, for the pull request's base and head
+# the C++ files of new/luci, for the pull request's base and head
 # (.github/ci/function_length.py). Never fails on the numbers.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
-      - 'server/src/inkling2/**'
+      - 'new/luci/**'
       - '.github/ci/function_length.py'
       - '.github/workflows/function-length.yml'
 
@@ -31,7 +31,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          files="server/src/inkling2/inkling2_graph.cpp server/src/inkling2/inkling2_2dsd_graph.cpp server/src/inkling2/inkling2_2dsd_draft.cpp"
+          files=$(find new/luci -name '*.cpp' -o -name '*.h' | sort)
           base_dir="$RUNNER_TEMP/base"
           base_files=""
           for f in $files; do

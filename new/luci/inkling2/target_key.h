@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <compare>
 #include <concepts>
@@ -40,13 +41,20 @@ public:
 // schedule, ascending, and the output of the last norm.
 class TapPoints {
 public:
+    static constexpr std::size_t count = 3;
+
     TapPoints(std::size_t first, std::size_t second, std::size_t third)
         : visits_{first, second, third} {}
-    std::span<const std::size_t, 3> visits() const { return visits_; }
+    std::span<const std::size_t, count> visits() const { return visits_; }
+    // Each visit comes after the one before and all are below `end`.
+    bool ascend_below(std::size_t end) const {
+        // With less_equal as the order, sorted means strictly ascending.
+        return std::ranges::is_sorted(visits_, std::less_equal<>()) && visits_.back() < end;
+    }
     auto operator<=>(const TapPoints &) const = default;
 
 private:
-    std::array<std::size_t, 3> visits_;
+    std::array<std::size_t, count> visits_;
 };
 
 using Taps = std::variant<NoTaps, TapPoints>;

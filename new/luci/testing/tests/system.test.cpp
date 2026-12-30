@@ -2,6 +2,7 @@
 // signal interrupts. The failures are real ones: a resource limit, a descriptor
 // that is not open, a process that is not there.
 #include <luci/testing/check.h>
+#include <luci/testing/child_process.h>
 #include <luci/testing/start.h>
 #include <luci/testing/system.h>
 
@@ -26,6 +27,7 @@ namespace {
 
 using luci::testing::Case;
 using luci::testing::Check;
+using luci::testing::ChildProcess;
 using luci::testing::Ending;
 using luci::testing::FileDescriptor;
 using luci::testing::Isolation;
@@ -174,6 +176,22 @@ public:
         Check::that(interruption.delivered());
     }
 
+    // A ChildProcess that goes ends its child and leaves no zombie: a child that
+    // still ran or had not been waited for could be looked at.
+    void child_is_ended() {
+        // Long enough to outlast the test, and ends by itself if nobody ends it.
+        constexpr std::chrono::seconds child_lifetime{5};
+        const pid_t child = Check::value(System::fork());
+        if (child == 0) {
+            std::this_thread::sleep_for(child_lifetime);
+            std::_Exit(EXIT_SUCCESS);
+        }
+        {
+            const ChildProcess owner(child);
+        }
+        Check::fails(System::wait(child, Wait::only_look), "wait failed: No child processes");
+    }
+
     void wait_is_repeated() {
         constexpr std::chrono::milliseconds child_runs{300};
         const pid_t child = Check::value(System::fork());
@@ -232,6 +250,7 @@ int main(int argc, char ** argv) {
         {"read_is_repeated", &SystemTest::read_is_repeated},
         {"write_is_repeated", &SystemTest::write_is_repeated},
         {"wait_is_repeated", &SystemTest::wait_is_repeated},
+        {"child_is_ended", &SystemTest::child_is_ended},
         {"poll_is_interrupted", &SystemTest::poll_is_interrupted},
         {"core_dump_is_named", &SystemTest::core_dump_is_named},
     };

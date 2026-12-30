@@ -20,9 +20,8 @@ public:
     ChildProcess(ChildProcess &&) = delete;
     ChildProcess & operator=(ChildProcess &&) = delete;
     ~ChildProcess() {
-        // A destructor has nobody to give an Error to.
-        if (!ending_ && System::kill(id_)) {
-            static_cast<void>(System::wait(id_, Wait::until_ended));
+        if (!ending_) {
+            System::end(id_);
         }
     }
 

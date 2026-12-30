@@ -1,17 +1,17 @@
 name: Env flag policy
 
-# Every new LUCE_* / GGML_* env flag read in production source must be
-# documented in server/docs/ENVIRONMENT.md, and every new KILL SWITCH / BURN-IN
-# row must carry `remove-by: YYYY-MM-DD`. Diff-scoped ratchet; see
+# Every new env variable read in new/luci or new/app/src must be documented in
+# new/docs/environment.md, and every new KILL SWITCH / BURN-IN row must carry
+# `remove-by: YYYY-MM-DD`. Diff-scoped ratchet; see
 # .github/ci/check_env_flags.py.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
-      - 'server/src/**'
-      - 'server/deps/llama.cpp/ggml/src/**'
-      - 'server/docs/ENVIRONMENT.md'
+      - 'new/luci/**'
+      - 'new/app/src/**'
+      - 'new/docs/environment.md'
       - '.github/ci/check_env_flags.py'
       - '.github/workflows/env-flags.yml'
 
@@ -34,4 +34,4 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: python3 .github/ci/check_env_flags.py --base "$BASE" --head "$HEAD"
+        run: python3 .github/ci/check_env_flags.py --scope new --base "$BASE" --head "$HEAD"

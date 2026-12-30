@@ -1,6 +1,6 @@
 name: Architecture names ratchet
 
-# common/, pflash/ and placement/ name no architecture. Per-file counts of
+# new/luci/graph and new/luci/testing name no architecture. Per-file counts of
 # identifiers and string literals that do may only go down; see
 # .github/ci/check_arch_names.py and its baseline.
 
@@ -8,12 +8,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
-      - 'server/src/common/**'
-      - 'server/src/pflash/**'
-      - 'server/src/placement/**'
+      - 'new/luci/graph/**'
+      - 'new/luci/testing/**'
       - '.github/ci/check_arch_names.py'
       - '.github/ci/ratchet.py'
-      - '.github/ci/arch_names_baseline.json'
+      - '.github/ci/arch_names_baseline_new.json'
       - '.github/workflows/arch-names.yml'
 
 permissions:
@@ -34,4 +33,4 @@ jobs:
       - name: Check architecture names against the baseline
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: python3 .github/ci/check_arch_names.py --base "$BASE"
+        run: python3 .github/ci/check_arch_names.py --scope new --base "$BASE"

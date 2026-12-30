@@ -33,6 +33,10 @@ if(LUCI_BACKEND STREQUAL "hip")
     target_include_directories(ggml-hip BEFORE PRIVATE hip_compat)
 endif()
 
+# Any warning of our code fails the build. Set here, once, for every directory
+# that is added below; ggml above keeps its own flags.
+add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+
 option(LUCI_BUILD_TESTS "Build the tests of new/" ON)
 if(LUCI_BUILD_TESTS)
     enable_testing()

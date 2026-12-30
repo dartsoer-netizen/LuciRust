@@ -8,8 +8,6 @@
 #include <luci/inkling2/target_key.h>
 #include <luci/inkling2/target_step.h>
 
-#include <vector>
-
 namespace luci::inkling2 {
 
 // Builds the graph of a step of the target model over the layer visits. It
@@ -29,19 +27,7 @@ public:
     Result<StepGraph> build(Backend & backend) const;
 
 private:
-    // Bounds of the tensors and nodes of a step: for one visit, of which the
-    // recorded steps take about 40, and for what is outside the visits.
-    static constexpr std::size_t tensors_per_visit = 96;
-    static constexpr std::size_t tensors_besides = 1024;
-    static std::size_t capacity(std::size_t visits) {
-        return tensors_besides + visits * tensors_per_visit;
-    }
-
     Result<void> accepts() const;
-    static Tensor last_row(const Tensor & rows, std::int64_t tokens);
-    // Runs every visit. Returns the inputs of the tap visits.
-    std::vector<Tensor> run_layers(TargetStep & step, Stream & stream) const;
-    static Tensor packed(const std::vector<Tensor> & taps, std::int64_t tokens);
 
     const Inkling2Model & model_;
     const KvStorage & kv_;

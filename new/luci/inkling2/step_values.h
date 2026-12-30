@@ -31,6 +31,14 @@ public:
     }
     std::array<Feed, 3> feeds(const StepGraph & graph) const && = delete;
 
+    // For a graph that embeds no token ids, such as the last layers of a
+    // wavefront. Valid as `feeds` are.
+    std::array<Feed, 2> cache_feeds(const StepGraph & graph) const & {
+        return {Feed(graph.input(StepInput::positions), positions_),
+                Feed(graph.input(StepInput::meta), meta_)};
+    }
+    std::array<Feed, 2> cache_feeds(const StepGraph & graph) const && = delete;
+
 private:
     std::vector<std::int32_t> ids_;
     std::vector<std::int32_t> positions_;

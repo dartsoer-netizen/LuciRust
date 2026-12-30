@@ -52,6 +52,13 @@ if(LUCI_BACKEND STREQUAL "hip")
         ENVIRONMENT "GGML_CUDA_DISABLE_GRAPHS=1")
 endif()
 
+add_executable(luci_wavefront_graphs_test wavefront_graphs.test.cpp)
+target_compile_options(luci_wavefront_graphs_test PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(luci_wavefront_graphs_test
+    PRIVATE luci_inkling2 luci_synthetic luci_fixtures)
+add_test(NAME inkling2_wavefront_graphs COMMAND luci_wavefront_graphs_test
+    "${CMAKE_CURRENT_BINARY_DIR}" "${PROJECT_SOURCE_DIR}/tests/fixtures/inkling2_fingerprint")
+
 add_executable(luci_linear_decoder_test linear_decoder.test.cpp)
 target_link_libraries(luci_linear_decoder_test PRIVATE luci_inkling2 luci_synthetic)
 set(linear_decoder_test luci_linear_decoder_test "${CMAKE_CURRENT_BINARY_DIR}")

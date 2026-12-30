@@ -29,8 +29,8 @@ public:
     Inkling2Model(Config config, LoopSchedule schedule, TensorSet embedding,
                   std::vector<Layer> layers, Head head);
 
-    // The stream of `step.ids()`: their embeddings with the input norm, [H, T].
-    Tensor embed(TargetStep & step) const;
+    // The embeddings of the token `ids` with the input norm, [H, T].
+    Tensor embed(TargetStep & step, const Tensor & ids) const;
     const Head & head() const { return head_; }
     const Config & config() const { return config_; }
     const LoopSchedule & schedule() const { return schedule_; }

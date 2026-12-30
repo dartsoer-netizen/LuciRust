@@ -1,6 +1,6 @@
 name: Model isolation ratchet
 
-# Outside builder/, a file reaches no model but its own through #include,
+# Outside c_api/, a file of new/ reaches no model but its own through #include,
 # directly or through non-model files. Per-file counts of the models reached
 # may only go down; see .github/ci/check_model_isolation.py and its baseline.
 
@@ -8,11 +8,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
-      - 'server/src/**'
-      - 'server/CMakeLists.txt'
+      - 'new/luci/**'
+      - 'new/tests/**'
+      - 'new/CMakeLists.txt'
       - '.github/ci/check_model_isolation.py'
       - '.github/ci/ratchet.py'
-      - '.github/ci/model_isolation_baseline.json'
+      - '.github/ci/model_isolation_baseline_new.json'
       - '.github/workflows/model-isolation.yml'
 
 permissions:
@@ -33,4 +34,4 @@ jobs:
       - name: Check include reach against the baseline
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: python3 .github/ci/check_model_isolation.py --base "$BASE"
+        run: python3 .github/ci/check_model_isolation.py --scope new --base "$BASE"
