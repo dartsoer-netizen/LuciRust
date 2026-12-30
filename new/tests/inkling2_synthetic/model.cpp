@@ -151,10 +151,11 @@ void Model::add_changed_keys() {
 }
 
 void Model::add_window_pattern() {
-    std::vector<bool> windowed;
-    windowed.reserve(static_cast<std::size_t>(layers));
+    // Sized at once: GCC 13 reports -Warray-bounds for a reserve and push_back of
+    // std::vector<bool>.
+    std::vector<bool> windowed(static_cast<std::size_t>(layers));
     for (int layer = 0; layer < layers; ++layer) {
-        windowed.push_back(!Rules::is_global(layer));
+        windowed[static_cast<std::size_t>(layer)] = !Rules::is_global(layer);
     }
     if (defect_ != Defect::no_window_pattern) {
         file_.flags(Rules::key("attention.sliding_window_pattern", defect_), windowed);
